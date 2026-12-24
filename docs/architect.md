@@ -6,28 +6,19 @@ Backend điều phối sạc và đổi pin cho đội xe điện. API viết b�
 
 ```
 contracts/openapi.yaml       hợp đồng API, nguồn để sinh model Pydantic
-backend/
-  pyproject.toml             dependency, cấu hình pytest và ruff
-  .importlinter              quy tắc chiều phụ thuộc giữa các tầng
-  db/schema.sql              nguồn duy nhất của cấu trúc bảng (DB first), chưa có công cụ migration
-  src/evfleet/
-    host/                    main.py và nơi duy nhất nối các tầng (DI viết tay)
-    api/                     middleware, controller/<module>, event/<module>, response, apigen (sinh tự động)
-    core/domain/             entity, lỗi nghiệp vụ; shared/ dùng chung
-    core/application/        use case; ports_in.py cho api gọi, ports_out.py cho infrastructure hiện thực
-    core/infrastructure/
-      persistence/           transaction trong ContextVar
-      repositories/<module>/ câu SQL
-      gateway/<module>/      chỗ duy nhất được gọi sang module khác
-      services/              outbox, stream (Redis)
-  tests/test_arch.py         bảng ALLOWED: module nào được gọi module nào
+db/                          schema.sql và sql/, nguồn duy nhất của cấu trúc database (DB first)
+backend/                     API và nghiệp vụ, cây thư mục nằm trong backend/CLAUDE.md
 agent/src/                   consumer, infrastructure, orchestration/{graphs,nodes,session,state}
 agent/tests/e2e_worker.py    worker cho test luồng sự kiện, không phải test pytest
 ```
 
 ## Chiều phụ thuộc
 
-`host` → `api`, `infrastructure` → `application` → `domain`. `api` và `infrastructure` không import nhau, chỉ gặp nhau qua interface (`typing.Protocol`) của `application`.
+`host` → `api`, `infrastructure` → `application` → `domain`. `api` và `infrastructure` không import nhau, chỉ gặp nhau qua interface (`abc.ABC`) của `application`.
+
+## Đọc và ghi database
+
+`api` → service → repository → function hoặc procedure trong PostgreSQL. Service mở transaction và dùng cache Redis cho phần đọc; repository chỉ gọi routine. Lớp cha nằm trong `core/application/shared` và `core/infrastructure/persistence`. Quy ước: [backend/CLAUDE.md](../backend/CLAUDE.md).
 
 ## Luồng sự kiện
 

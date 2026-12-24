@@ -142,10 +142,11 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 
 - Chỉ gọi qua `shared/api/client.ts` (`baseURL: '/api/v1'`, có `timeout`). Component không import axios; mỗi feature có thư mục `api/` với hàm đặt theo `operationId` của hợp đồng, ví dụ `listProposals`.
 - Hợp đồng là `contracts/openapi.yaml` ở repo BE. Kiểu dữ liệu giữ nguyên snake_case, không tự đoán trường.
-- Interceptor đổi lỗi axios thành `ApiError { status, code, requestId }`, trừ request đã hủy. Dạng lỗi của BE: `{"error":{"code","message","details","request_id"}}`.
+- Interceptor đổi lỗi axios thành `ApiError { status, code, requestId }`, trừ request đã hủy. Dạng lỗi của BE: `{"error":{"code","message","request_id"}}`.
 - Rẽ nhánh theo `code`, không theo `message`. Mã chưa biết thì hiện câu chung kèm `request_id`.
 - `POST /reservations` cần header `Idempotency-Key` (UUID): tạo một lần cho mỗi lần người dùng bấm, thử lại thì dùng lại khóa đó.
-- Danh sách phân trang bằng `cursor` / `next_cursor`, không có số trang hay tổng số.
+- Danh sách nhận `page`, `page_size`, `search`, `sort_by`, `sort_dir` và trả `{"items", "page", "page_size", "total"}`. Riêng bảng tăng liên tục (sự kiện, log, lịch sử) dùng `cursor` / `next_cursor`, không có tổng số.
+- Thêm, sửa, xóa chỉ trả `{"id"}`. Cần dữ liệu mới thì gọi lại API danh sách hoặc chi tiết. Dòng trong danh sách ít trường hơn chi tiết, là hai kiểu riêng.
 
 ### Hiển thị
 
