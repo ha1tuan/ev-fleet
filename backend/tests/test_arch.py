@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).parents[1] / "src"
+ROOTS = {"api", "core", "host"}
 
 # Module nào được gọi module nào, và chỉ gọi từ infrastructure/gateway/<module>.
 ALLOWED: dict[str, set[str]] = {
@@ -33,7 +34,7 @@ def imports(source: str, package: list[str]) -> list[list[str]]:
             base = package[: len(package) - node.level + 1] if node.level else []
             base = base + (node.module.split(".") if node.module else [])
             found += [[*base, a.name] for a in node.names]
-    return [f for f in found if f[0] == "evfleet"]
+    return [f for f in found if f[0] in ROOTS]
 
 
 def violations(path: str, source: str) -> list[str]:
@@ -46,7 +47,7 @@ def violations(path: str, source: str) -> list[str]:
         other = owner(target)
         if other in (None, me):
             continue
-        via_gateway = "gateway" in package and target[1:3] == ["core", "application"]
+        via_gateway = "gateway" in package and target[:2] == ["core", "application"]
         if not (via_gateway and other in ALLOWED[me]):
             bad.append(f"{path}: {'.'.join(target)}")
     return bad
@@ -70,14 +71,18 @@ def test_allowed_has_no_cycle() -> None:
 
 
 def test_checker_catches_bad_imports() -> None:
-    app = "evfleet/core/application/dispatch/reserve.py"
-    gateway = "evfleet/core/infrastructure/gateway/dispatch/station.py"
-    good = "from evfleet.core.application.station import ports_in"
+    app = "core/application/dispatch/reserve.py"
+    gateway = "core/infrastructure/gateway/dispatch/station.py"
+    good = "from core.application.station import ports_in"
     assert violations(gateway, good) == []
     assert violations(app, good)
     assert violations(app, "from ..station import ports_in")
-    assert violations(app, "from evfleet.core.domain import station")
-    assert violations(app, "import evfleet.core.domain.station")
+    assert violations(app, "from core.domain import station")
+    assert violations(app, "import core.domain.station")
     assert violations(app, "from ...domain.dispatch import x") == []
-    assert violations(gateway, "from evfleet.core.application.scenario import x")
-    assert violations(gateway, "from evfleet.core.infrastructure.repositories.station import x")
+    assert violations(gateway, "from core.application.scenario import x")
+    assert violations(gateway, "from core.infrastructure.repositories.station import x")
+
+
+def test_checker_sees_real_roots() -> None:
+    assert imports("import core.domain.station", []) == [["core", "domain", "station"]]

@@ -1,1 +1,0 @@
--- Toàn bộ bảng của hệ thống. Chưa có bảng nào.

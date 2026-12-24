@@ -29,7 +29,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "-ra"
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["src/evfleet/api/apigen/models.py"]
+extend-exclude = ["src/api/apigen/models.py"]

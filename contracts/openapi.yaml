@@ -4,3 +4,33 @@ info:
   title: EV Fleet API
   version: 0.1.0
 paths: {}
+components:
+  schemas:
+    IdResponse:
+      description: Kết quả của thêm, sửa, xóa.
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+    ErrorResponse:
+      description: Dạng chung của mọi lỗi.
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorDetail"
+    ErrorDetail:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          description: Client rẽ nhánh theo trường này, không theo message.
+          type: string
+          example: STATION_NOT_FOUND
+        message:
+          type: string
+        request_id:
+          type: string
+          format: uuid
