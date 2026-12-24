@@ -1,0 +1,6 @@
+# Hợp đồng API, nguồn để sinh model Python. Chưa có endpoint nào.
+openapi: 3.0.3
+info:
+  title: EV Fleet API
+  version: 0.1.0
+paths: {}

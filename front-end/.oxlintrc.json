@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "ignorePatterns": ["prototype/**"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/forbid-dom-props": ["error", { "forbid": ["style"] }],
+    "react/forbid-component-props": ["error", { "forbid": ["style"] }],
+    "no-restricted-imports": ["error", { "patterns": [{ "group": ["@/features/*/**"] }] }]
+  },
+  "overrides": [
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{ "group": ["@/features/**", "@/app/**", "@/mocks/**"] }] }]
+      }
+    }
+  ]
+}

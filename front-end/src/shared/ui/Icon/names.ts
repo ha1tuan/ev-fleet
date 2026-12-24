@@ -1,0 +1,32 @@
+// Mỗi tên là id của một <symbol> trong icons.svg.
+export const iconNames = [
+  'home',
+  'pin',
+  'sparkle',
+  'clock',
+  'note',
+  'help',
+  'userCheck',
+  'car',
+  'bike',
+  'search',
+  'chevronDown',
+  'menu',
+  'close',
+  'check',
+  'arrowLeft',
+  'plus',
+  'minus',
+  'warning',
+  'star',
+  'station',
+  'battery',
+  'chart',
+  'sliders',
+  'calendar',
+  'branch',
+  'collapse',
+  'expand',
+] as const
+
+export type IconName = (typeof iconNames)[number]

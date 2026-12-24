@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EV Fleet: bản prototype</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./sidebar.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="open-menu" aria-label="Mở menu"></button>
+        <strong>EV Fleet</strong>
+      </header>
+      <aside id="sidebar"></aside>
+      <div class="scrim" id="scrim" hidden></div>
+      <main id="main">
+        <section id="view-overview" class="overview" hidden></section>
+        <section id="view-map" class="map-view" hidden></section>
+        <section id="view-other" class="other" hidden></section>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

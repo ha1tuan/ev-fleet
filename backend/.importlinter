@@ -1,0 +1,28 @@
+[importlinter]
+root_packages =
+    evfleet
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = chieu phu thuoc giua cac tang
+type = layers
+layers =
+    evfleet.host
+    evfleet.api | evfleet.core.infrastructure
+    evfleet.core.application
+    evfleet.core.domain
+
+[importlinter:contract:core-stdlib]
+name = domain va application khong dung thu vien ngoai
+type = forbidden
+source_modules =
+    evfleet.core.domain
+    evfleet.core.application
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    uvicorn
+    psycopg
+    psycopg_pool
+    redis

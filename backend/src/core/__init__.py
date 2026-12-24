@@ -1,0 +1,1 @@
+"""Lõi: domain, application, infrastructure."""

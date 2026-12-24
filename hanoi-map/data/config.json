@@ -1,0 +1,23 @@
+{
+  "options": {
+    "paths": {
+      "root": "/data",
+      "fonts": "fonts",
+      "styles": "styles",
+      "mbtiles": "."
+    }
+  },
+  "styles": {
+    "hanoi-basic": {
+      "style": "hanoi-basic/style.json",
+      "tilejson": {
+        "type": "overlay"
+      }
+    }
+  },
+  "data": {
+    "hanoi": {
+      "mbtiles": "hanoi.mbtiles"
+    }
+  }
+}

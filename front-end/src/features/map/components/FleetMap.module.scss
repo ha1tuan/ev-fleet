@@ -1,0 +1,17 @@
+/* Ghi đè class của MapLibre. */
+.map {
+  :global(.maplibregl-ctrl-attrib) {
+    font: 400 0.6875rem/1rem var(--font-sans);
+  }
+}
+
+.overVehicle :global(.maplibregl-canvas-container.maplibregl-interactive) {
+  cursor: pointer;
+}
+
+/* Màn hình hẹp: khung danh sách cao 48% ở đáy, đẩy dòng ghi nguồn lên trên khung để không đè nhau. */
+@media (width < 49.625rem) {
+  .map :global(.maplibregl-ctrl-bottom-right) {
+    bottom: calc(48% + var(--spacing) * 3);
+  }
+}

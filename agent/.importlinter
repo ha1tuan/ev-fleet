@@ -1,0 +1,22 @@
+[importlinter]
+root_packages =
+    consumer
+    infrastructure
+    orchestration
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = orchestration khong phu thuoc tang ngoai
+type = layers
+layers =
+    consumer
+    infrastructure
+    orchestration
+
+[importlinter:contract:core-no-redis]
+name = orchestration khong dung redis truc tiep
+type = forbidden
+source_modules =
+    orchestration
+forbidden_modules =
+    redis

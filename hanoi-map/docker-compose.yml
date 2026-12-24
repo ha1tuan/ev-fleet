@@ -1,0 +1,21 @@
+services:
+  tileserver:
+    image: maptiler/tileserver-gl:latest
+    container_name: hanoi-tileserver
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    command: ["-c", "/data/config.json", "--public_url", "http://localhost:8080/"]
+    restart: unless-stopped
+
+  graphhopper:
+    image: israelhikingmap/graphhopper:11.0
+    container_name: hanoi-graphhopper
+    ports:
+      - "8989:8989"
+    volumes:
+      - ./graphhopper:/data
+      - ./raw/hanoi.osm.pbf:/data/hanoi.osm.pbf:ro
+    command: ["-c", "/data/config.yml", "-i", "/data/hanoi.osm.pbf", "-o", "/data/graph-cache"]
+    restart: unless-stopped

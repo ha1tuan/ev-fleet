@@ -1,0 +1,35 @@
+# --- Bí mật, cấu hình máy cá nhân ---
+.env
+.env.*
+!.env.example
+.claude/
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+
+# --- Front-end (bổ sung cho front-end/.gitignore) ---
+node_modules/
+
+# --- Dữ liệu bản đồ: file nặng, tải về hoặc sinh ra ---
+hanoi-map/raw/
+hanoi-map/graphhopper/graph-cache/
+*.osm.pbf
+*.mbtiles
+
+# --- Log, IDE, hệ điều hành ---
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
