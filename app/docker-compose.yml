@@ -1,0 +1,51 @@
+# Các dịch vụ nền của EV Fleet. Chạy trong thư mục app: docker compose up -d
+name: ev-fleet
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    container_name: evfleet-postgis
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_DB: evfleet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?chưa đặt trong app/.env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=vi"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Hai dòng dưới chỉ có tác dụng ở lần chạy đầu, khi volume còn trống.
+      # Thay script mặc định của image để không tạo thêm các extension không dùng.
+      - ./db/docker-init.sh:/docker-entrypoint-initdb.d/10_postgis.sh:ro
+      - ./db/sql:/sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "evfleet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  tileserver:
+    image: maptiler/tileserver-gl:latest
+    container_name: hanoi-tileserver
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./hanoi-map/data:/data
+    command: ["-c", "/data/config.json", "--public_url", "http://localhost:8080/"]
+    restart: unless-stopped
+
+  graphhopper:
+    image: israelhikingmap/graphhopper:11.0
+    container_name: hanoi-graphhopper
+    ports:
+      - "8989:8989"
+    volumes:
+      - ./hanoi-map/graphhopper:/data
+      - ./hanoi-map/raw/hanoi.osm.pbf:/data/hanoi.osm.pbf:ro
+    command: ["-c", "/data/config.yml", "-i", "/data/hanoi.osm.pbf", "-o", "/data/graph-cache"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+    name: evfleet-pgdata

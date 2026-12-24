@@ -1,0 +1,2 @@
+# Script chạy trong container Linux, xuống dòng kiểu Windows sẽ làm hỏng.
+*.sh text eol=lf

@@ -25,7 +25,7 @@ Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu
 - **Ngôn ngữ:** tên trong code dùng tiếng Anh, comment và tài liệu dùng tiếng Việt.
 - **Hợp đồng API:** `contracts/openapi.yaml` là nguồn chung của backend và web. Đổi API thì sửa file này trước.
 - **JSON:** snake_case, thời gian RFC 3339 UTC, mét, giây, phần trăm pin (SoC) 0–100. Lỗi có dạng `{"error":{"code","message","request_id"}}`.
-- **Cổng:** TileServer GL 8080, GraphHopper 8989, web 5173, API 8000.
+- **Cổng:** PostgreSQL trong Docker 5434, TileServer GL 8080, GraphHopper 8989, web 5173, API 8000.
 - Khi tài liệu khác code, tin code và sửa lại tài liệu.
 
 ## 3. Backend và agent
@@ -54,8 +54,8 @@ pip install -e app/backend --group app/backend/pyproject.toml:dev
 # kết nối PostgreSQL và Redis: chép mẫu (không ghi đè .env đang có) rồi sửa
 cp -n app/.env.example app/.env
 
-# bản đồ và tìm đường
-(cd app/hanoi-map && docker compose up -d)
+# database, bản đồ và tìm đường (project ev-fleet, cần POSTGRES_PASSWORD trong app/.env)
+(cd app && docker compose up -d)
 
 # web
 (cd app/front-end && npm install && npm run dev)
@@ -73,6 +73,8 @@ cp -n app/.env.example app/.env
 ```
 
 `hanoi-map` cần `data/hanoi.mbtiles` và `raw/hanoi.osm.pbf`. Hai file này nặng nên không nằm trong git. Sửa `style.json` thì chạy `docker restart hanoi-tileserver`.
+
+Database nằm trong volume `evfleet-pgdata`. Lần chạy đầu, `db/docker-init.sh` tự áp mọi file trong `db/sql/`; file thêm về sau phải tự áp. Chạy `docker compose down -v` là mất hết dữ liệu.
 
 Chưa có: CI, Dockerfile cho backend và agent.
 
