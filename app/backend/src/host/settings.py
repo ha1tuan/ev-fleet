@@ -1,4 +1,4 @@
-"""Đọc cấu hình từ file .env ở thư mục gốc của repo và từ biến môi trường."""
+"""Đọc cấu hình từ file .env trong thư mục app và từ biến môi trường."""
 
 import os
 from pathlib import Path

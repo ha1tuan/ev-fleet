@@ -5,11 +5,11 @@ Backend điều phối sạc và đổi pin cho đội xe điện. API viết b�
 ## Cây thư mục
 
 ```
-contracts/openapi.yaml       hợp đồng API, nguồn để sinh model Pydantic
-db/                          schema.sql và sql/, nguồn duy nhất của cấu trúc database (DB first)
-backend/                     API và nghiệp vụ, cây thư mục nằm trong backend/CLAUDE.md
-agent/src/                   consumer, infrastructure, orchestration/{graphs,nodes,session,state}
-agent/tests/e2e_worker.py    worker cho test luồng sự kiện, không phải test pytest
+app/contracts/openapi.yaml       hợp đồng API, nguồn để sinh model Pydantic
+app/db/                          schema.sql và sql/, nguồn duy nhất của cấu trúc database (DB first)
+app/backend/                     API và nghiệp vụ, cây thư mục nằm trong app/backend/CLAUDE.md
+app/agent/src/                   consumer, infrastructure, orchestration/{graphs,nodes,session,state}
+app/agent/tests/e2e_worker.py    worker cho test luồng sự kiện, không phải test pytest
 ```
 
 ## Chiều phụ thuộc
@@ -18,7 +18,7 @@ agent/tests/e2e_worker.py    worker cho test luồng sự kiện, không phải 
 
 ## Đọc và ghi database
 
-`api` → service → repository → function hoặc procedure trong PostgreSQL. Service mở transaction và dùng cache Redis cho phần đọc; repository chỉ gọi routine. Lớp cha nằm trong `core/application/shared` và `core/infrastructure/persistence`. Quy ước: [backend/CLAUDE.md](../backend/CLAUDE.md).
+`api` → service → repository → function hoặc procedure trong PostgreSQL. Service mở transaction và dùng cache Redis cho phần đọc; repository chỉ gọi routine. Lớp cha nằm trong `core/application/shared` và `core/infrastructure/persistence`. Quy ước: [app/backend/CLAUDE.md](../app/backend/CLAUDE.md).
 
 ## Luồng sự kiện
 

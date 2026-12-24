@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-> Nguyên tắc viết code backend. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../CLAUDE.md). Đã có **phần dùng chung** (lớp cha, cache, dạng lỗi), chưa có module nghiệp vụ, bảng hay endpoint nào.
+> Nguyên tắc viết code backend. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Đã có **phần dùng chung** (lớp cha, cache, dạng lỗi), chưa có module nghiệp vụ, bảng hay endpoint nào.
 
 ## 1. Tổng quan
 
-API điều phối sạc và đổi pin cho đội xe điện, viết bằng Python (FastAPI) theo Clean Architecture. Kiến trúc đầy đủ: [docs/architect.md](../docs/architect.md).
+API điều phối sạc và đổi pin cho đội xe điện, viết bằng Python (FastAPI) theo Clean Architecture. Kiến trúc đầy đủ: [docs/architect.md](../../docs/architect.md).
 
 ## 2. Cấu trúc
 
@@ -28,7 +28,7 @@ tests/
 
 Import bắt đầu từ `api`, `core` hoặc `host`, ví dụ `from core.application.shared.dto import PageDto`.
 
-Database nằm ở thư mục gốc của repo:
+Database nằm trong `app/`, ngang hàng với `backend/`:
 
 ```
 db/
@@ -255,23 +255,23 @@ Mỗi API đọc hoặc ghi cần một routine, nên thường phải làm quy 
 
 ## 5. Lệnh
 
-Cài môi trường: xem [CLAUDE.md gốc](../CLAUDE.md). Các lệnh dưới chạy từ thư mục gốc của repo.
+Cài môi trường: xem [CLAUDE.md gốc](../../CLAUDE.md). Các lệnh dưới chạy từ thư mục gốc của repo.
 
-Kết nối PostgreSQL và Redis khai báo trong `.env` ở thư mục gốc, mẫu và tên biến nằm trong [.env.example](../.env.example). Code đọc qua `load_settings()` trong `host/settings.py`, không gọi `os.environ` ở nơi khác. Thêm biến thì thêm vào cả `Settings` và `.env.example`.
+Kết nối PostgreSQL và Redis khai báo trong `app/.env`, mẫu và tên biến nằm trong [.env.example](../.env.example). Code đọc qua `load_settings()` trong `host/settings.py`, không gọi `os.environ` ở nơi khác. Thêm biến thì thêm vào cả `Settings` và `.env.example`.
 
 ```bash
 # kiểm tra kết nối trong .env (chưa có API để chạy)
-(cd backend && PYTHONPATH=src python -m host.main)
+(cd app/backend && PYTHONPATH=src python -m host.main)
 
 # áp một thay đổi vào database dev, dừng ngay khi có lỗi
-set -a; source .env; set +a
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/sql/0002_add_station_status.sql
+set -a; source app/.env; set +a
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/sql/0002_add_station_status.sql
 
 # sinh lại model sau khi sửa contracts/openapi.yaml (lỗi nếu file chưa có schema nào)
-datamodel-codegen --input contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --target-python-version 3.13 --disable-timestamp --output backend/src/api/apigen/models.py
+datamodel-codegen --input app/contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --target-python-version 3.13 --disable-timestamp --output app/backend/src/api/apigen/models.py
 
 # bắt buộc qua trước khi báo xong, không cần database
-(cd backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
+(cd app/backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
 ```
 
 `pytest` bỏ qua `tests/test_database.py` khi `.env` chưa có `TEST_DATABASE_URL`. **Sửa routine, repository cha hoặc transaction thì phải chạy có biến này:**
@@ -279,7 +279,7 @@ datamodel-codegen --input contracts/openapi.yaml --input-file-type openapi --out
 ```bash
 # database riêng cho test; mỗi test tạo một schema tên ngẫu nhiên rồi xóa schema đó
 createdb --template=template0 --locale-provider=icu --icu-locale=vi evfleet_test
-(cd backend && pytest)
+(cd app/backend && pytest)
 ```
 
 Chưa có: test với Redis thật, typecheck.
@@ -313,4 +313,4 @@ Chưa có: test với Redis thật, typecheck.
 **Nghiệp vụ**
 - Giữ chỗ có hạn 15 phút.
 - Mỗi `unit_id` chỉ có một giữ chỗ `active`. Chọn chỗ bằng `FOR UPDATE SKIP LOCKED`; hết chỗ trả 409 `SLOT_UNAVAILABLE`.
-- Quy tắc sự kiện và proposal giữa backend với agent: xem [CLAUDE.md gốc](../CLAUDE.md).
+- Quy tắc sự kiện và proposal giữa backend với agent: xem [CLAUDE.md gốc](../../CLAUDE.md).

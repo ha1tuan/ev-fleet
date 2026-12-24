@@ -18,12 +18,12 @@ dist/
 .coverage
 htmlcov/
 
-# --- Front-end (bổ sung cho front-end/.gitignore) ---
+# --- Front-end (bổ sung cho app/front-end/.gitignore) ---
 node_modules/
 
 # --- Dữ liệu bản đồ: file nặng, tải về hoặc sinh ra ---
-hanoi-map/raw/
-hanoi-map/graphhopper/graph-cache/
+app/hanoi-map/raw/
+app/hanoi-map/graphhopper/graph-cache/
 *.osm.pbf
 *.mbtiles
 
@@ -33,3 +33,4 @@ hanoi-map/graphhopper/graph-cache/
 .idea/
 .DS_Store
 Thumbs.db
+superpowers/

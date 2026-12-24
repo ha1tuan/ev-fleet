@@ -8,13 +8,15 @@ EV Fleet điều phối sạc và đổi pin cho đội xe điện: backend theo
 
 | Thư mục | Vai trò | Công nghệ | Hướng dẫn |
 |---|---|---|---|
-| `backend/` | API và nghiệp vụ | Python, FastAPI, PostgreSQL, Redis | [backend/CLAUDE.md](backend/CLAUDE.md) |
-| `front-end/` | Web điều hành | React, TypeScript, Vite, MapLibre | [front-end/CLAUDE.md](front-end/CLAUDE.md) |
-| `agent/` | Chọn trạm, viết lý do cho đề xuất | Python, LangGraph | mục 3 |
-| `hanoi-map/` | Nền bản đồ và tìm đường Hà Nội | TileServer GL, GraphHopper (Docker) | mục 4 |
-| `db/` | Bảng, function, procedure | PostgreSQL | [backend/CLAUDE.md](backend/CLAUDE.md) |
-| `contracts/` | `openapi.yaml`, hợp đồng API | OpenAPI 3.0 | |
+| `app/backend/` | API và nghiệp vụ | Python, FastAPI, PostgreSQL, Redis | [app/backend/CLAUDE.md](app/backend/CLAUDE.md) |
+| `app/front-end/` | Web điều hành | React, TypeScript, Vite, MapLibre | [app/front-end/CLAUDE.md](app/front-end/CLAUDE.md) |
+| `app/agent/` | Chọn trạm, viết lý do cho đề xuất | Python, LangGraph | mục 3 |
+| `app/hanoi-map/` | Nền bản đồ và tìm đường Hà Nội | TileServer GL, GraphHopper (Docker) | mục 4 |
+| `app/db/` | Bảng, function, procedure | PostgreSQL | [app/backend/CLAUDE.md](app/backend/CLAUDE.md) |
+| `app/contracts/` | `openapi.yaml`, hợp đồng API | OpenAPI 3.0 | |
 | `docs/` | Kiến trúc, hệ thiết kế | | [architect.md](docs/architect.md), [design-system.md](docs/design-system.md) |
+
+Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu và comment đều tính từ `app/`. Riêng lệnh thì chạy từ thư mục gốc của repo.
 
 **Hiện trạng:** backend có phần dùng chung (danh sách, thêm, sửa, xóa, cache, dạng lỗi), chưa có endpoint nào. Agent là khung thư mục. Web có trang Tổng quan và Bản đồ, dùng dữ liệu mẫu.
 
@@ -47,27 +49,27 @@ Chạy từ thư mục gốc của repo, trong Bash. Trên Windows dùng Git Bas
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -U pip
 pip install -r requirements-dev.txt
-pip install -e backend --group backend/pyproject.toml:dev
+pip install -e app/backend --group app/backend/pyproject.toml:dev
 
 # kết nối PostgreSQL và Redis: chép mẫu (không ghi đè .env đang có) rồi sửa
-cp -n .env.example .env
+cp -n app/.env.example app/.env
 
 # bản đồ và tìm đường
-(cd hanoi-map && docker compose up -d)
+(cd app/hanoi-map && docker compose up -d)
 
 # web
-(cd front-end && npm install && npm run dev)
+(cd app/front-end && npm install && npm run dev)
 
 # agent (hiện chỉ in thông báo rồi thoát)
-(cd agent && PYTHONPATH=src python src/main.py)
+(cd app/agent && PYTHONPATH=src python src/main.py)
 ```
 
 **Kiểm tra trước khi hoàn thành task**, chạy phần đã sửa:
 
 ```bash
-(cd backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
-(cd agent && PYTHONPATH=src lint-imports)
-(cd front-end && npm run lint && npm run build && npx vitest run)
+(cd app/backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
+(cd app/agent && PYTHONPATH=src lint-imports)
+(cd app/front-end && npm run lint && npm run build && npx vitest run)
 ```
 
 `hanoi-map` cần `data/hanoi.mbtiles` và `raw/hanoi.osm.pbf`. Hai file này nặng nên không nằm trong git. Sửa `style.json` thì chạy `docker restart hanoi-tileserver`.
