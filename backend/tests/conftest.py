@@ -2,7 +2,6 @@
 
 import asyncio
 import inspect
-import os
 from collections.abc import Iterator
 from pathlib import Path
 from uuid import uuid4
@@ -11,6 +10,7 @@ import pytest
 from psycopg import AsyncConnection, sql
 
 from core.infrastructure.persistence.transactor import PgTransactor, create_pool
+from host.settings import read_env
 
 REPO = Path(__file__).parents[2]
 
@@ -35,9 +35,9 @@ def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
 @pytest.fixture
 def db(runner: asyncio.Runner) -> Iterator[PgTransactor]:
     """Database có sẵn module giả, nằm trong schema riêng của từng test."""
-    dsn = os.environ.get("TEST_DATABASE_URL")
+    dsn = read_env().get("TEST_DATABASE_URL")
     if not dsn:
-        pytest.skip("chưa đặt TEST_DATABASE_URL, bỏ qua test cần PostgreSQL")
+        pytest.skip("chưa đặt TEST_DATABASE_URL trong .env, bỏ qua test cần PostgreSQL")
     schema = sql.Identifier(f"test_{uuid4().hex}")
 
     async def use_schema(conn: AsyncConnection) -> None:

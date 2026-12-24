@@ -49,6 +49,9 @@ python -m pip install -U pip
 pip install -r requirements-dev.txt
 pip install -e backend --group backend/pyproject.toml:dev
 
+# kết nối PostgreSQL và Redis: chép mẫu (không ghi đè .env đang có) rồi sửa
+cp -n .env.example .env
+
 # bản đồ và tìm đường
 (cd hanoi-map && docker compose up -d)
 

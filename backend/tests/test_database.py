@@ -21,7 +21,9 @@ from support.widget import (
 from support.widget_api import create_app
 from support.widget_repository import WidgetRepository
 
+from core.application.shared.ports_out import Cache
 from core.infrastructure.persistence.transactor import PgTransactor
+from core.infrastructure.services.cache.memory_cache import MemoryCache
 from core.infrastructure.services.cache.redis_cache import RedisCache
 
 
@@ -254,9 +256,11 @@ async def test_signature_check_catches_missing_parameter(db: PgTransactor) -> No
         await check_signatures(db)
 
 
-async def test_http_to_database(db: PgTransactor) -> None:
-    redis = MemoryRedis()
-    app = create_app(CachedWidgetService(WidgetRepository(db), db, RedisCache(redis)))
+@pytest.mark.parametrize(
+    "cache", [MemoryCache(), RedisCache(MemoryRedis())], ids=["memory", "redis"]
+)
+async def test_http_to_database(db: PgTransactor, cache: Cache) -> None:
+    app = create_app(CachedWidgetService(WidgetRepository(db), db, cache))
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app), base_url="http://test"
     ) as client:

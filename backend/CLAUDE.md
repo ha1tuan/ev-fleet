@@ -10,7 +10,7 @@ API điều phối sạc và đổi pin cho đội xe điện, viết bằng Pyt
 
 ```
 src/
-  host/                              main.py, nơi duy nhất nối các tầng (DI viết tay)
+  host/                              main.py, settings.py; nơi duy nhất nối các tầng (DI viết tay)
   api/
     controller/<module>/             router.py, request.py, mapper.py, errors.py; shared/ có request cha
     event/<module>/                  nơi nhận sự kiện
@@ -199,6 +199,8 @@ Class của một dòng trong danh sách và class chi tiết là hai class riê
 - Tắt theo mặc định. Bật bằng `cache_namespace` và `cache_ttl_s` ở service, áp dụng cho danh sách và chi tiết.
 - Ghi qua lớp cha thì cache tự làm mới sau commit. Tự viết phần ghi thì phải gọi `_refresh_cache_on_commit()` trong transaction.
 - Dữ liệu hiện trong danh sách của module khác thì khai báo `cache_also_invalidates`.
+- `CACHE_BACKEND` trong `.env` chọn nơi lưu: `memory` (mặc định, dùng khi phát triển) hoặc `redis`. Chạy nhiều tiến trình thì phải dùng `redis`, vì cache `memory` của tiến trình này không biết tiến trình kia vừa ghi.
+- `host` gọi `create_cache()` một lần lúc khởi động và dùng chung cho mọi service.
 - Redis lỗi thì đọc thẳng database.
 - Sửa database bằng `psql` không làm mới cache, dữ liệu cũ còn tối đa `cache_ttl_s`.
 - Không cache giữ chỗ, số chỗ trống và dữ liệu phụ thuộc người đang đăng nhập.
@@ -255,11 +257,14 @@ Mỗi API đọc hoặc ghi cần một routine, nên thường phải làm quy 
 
 Cài môi trường: xem [CLAUDE.md gốc](../CLAUDE.md). Các lệnh dưới chạy từ thư mục gốc của repo.
 
+Kết nối PostgreSQL và Redis khai báo trong `.env` ở thư mục gốc, mẫu và tên biến nằm trong [.env.example](../.env.example). Code đọc qua `load_settings()` trong `host/settings.py`, không gọi `os.environ` ở nơi khác. Thêm biến thì thêm vào cả `Settings` và `.env.example`.
+
 ```bash
-# chạy API (hiện chỉ in thông báo rồi thoát)
+# kiểm tra kết nối trong .env (chưa có API để chạy)
 (cd backend && PYTHONPATH=src python -m host.main)
 
 # áp một thay đổi vào database dev, dừng ngay khi có lỗi
+set -a; source .env; set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/sql/0002_add_station_status.sql
 
 # sinh lại model sau khi sửa contracts/openapi.yaml (lỗi nếu file chưa có schema nào)
@@ -269,12 +274,12 @@ datamodel-codegen --input contracts/openapi.yaml --input-file-type openapi --out
 (cd backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
 ```
 
-`pytest` bỏ qua `tests/test_database.py` khi chưa đặt `TEST_DATABASE_URL`. **Sửa routine, repository cha hoặc transaction thì phải chạy có biến này:**
+`pytest` bỏ qua `tests/test_database.py` khi `.env` chưa có `TEST_DATABASE_URL`. **Sửa routine, repository cha hoặc transaction thì phải chạy có biến này:**
 
 ```bash
 # database riêng cho test; mỗi test tạo một schema tên ngẫu nhiên rồi xóa schema đó
 createdb --template=template0 --locale-provider=icu --icu-locale=vi evfleet_test
-(cd backend && TEST_DATABASE_URL=postgresql://user@localhost/evfleet_test pytest)
+(cd backend && pytest)
 ```
 
 Chưa có: test với Redis thật, typecheck.
