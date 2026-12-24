@@ -42,13 +42,13 @@ Luồng: backend ghi `alert.raised.v1` vào outbox → stream `agent.requests` �
 
 ## 4. Lệnh
 
-Chạy từ thư mục gốc của repo, trong Bash. Trên Windows dùng Git Bash và thay `.venv/bin` bằng `.venv/Scripts`.
+Chạy từ thư mục gốc của repo, trong Bash. Trên Windows dùng Git Bash và thay `app/.venv/bin` bằng `app/.venv/Scripts`.
 
 ```bash
 # môi trường Python cho backend và agent (pip 25.1 trở lên mới có --group)
-python3 -m venv .venv && source .venv/bin/activate
+python3 -m venv app/.venv && source app/.venv/bin/activate
 python -m pip install -U pip
-pip install -r requirements-dev.txt
+pip install -r app/requirements-dev.txt
 pip install -e app/backend --group app/backend/pyproject.toml:dev
 
 # kết nối PostgreSQL và Redis: chép mẫu (không ghi đè .env đang có) rồi sửa

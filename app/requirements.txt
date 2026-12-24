@@ -1,5 +1,5 @@
 # Thư viện để CHẠY backend GSM360. Cần Python 3.13 trở lên.
-# Cài: python -m pip install -r requirements.txt
+# Cài: python -m pip install -r app/requirements.txt
 
 # API
 fastapi==0.168.4
