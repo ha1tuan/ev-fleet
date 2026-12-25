@@ -1,5 +1,7 @@
 """Đổi giữa request, DTO của use case và response."""
 
+from decimal import Decimal
+
 from api.apigen.models import IdResponse, StationDetail, StationPage
 from api.controller.station.request import (
     CreateStationRequest,
@@ -24,7 +26,15 @@ def to_list_input(request: ListStationsRequest) -> ListStationsInputDto:
 
 
 def to_create_input(request: CreateStationRequest) -> CreateStationInputDto:
-    return CreateStationInputDto(**request.model_dump(), h3_res8=PENDING_CELL, h3_res9=PENDING_CELL)
+    fields = request.model_dump()
+    power_kw = fields.pop("power_kw")
+    return CreateStationInputDto(
+        **fields,
+        # numeric của PostgreSQL không nhận float, phải qua Decimal.
+        power_kw=None if power_kw is None else Decimal(str(power_kw)),
+        h3_res8=PENDING_CELL,
+        h3_res9=PENDING_CELL,
+    )
 
 
 def to_update_input(request: UpdateStationRequest) -> UpdateStationInputDto:

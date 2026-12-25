@@ -109,7 +109,9 @@ paths:
       operationId: createStation
       summary: Thêm trạm nhập tay.
       description: >-
-        Ô H3 do backend tính từ `lat`, `lng`. Nguồn của trạm nhập tay là `manual`.
+        Ô H3 do backend tính từ `lat`, `lng`. Nguồn của trạm nhập tay là `manual`. Database tạo
+        kèm một trụ sạc hoặc một tủ pin theo loại trạm; thiếu hoặc khai lẫn hai loại thì trả 400
+        `STATION_EQUIPMENT_INVALID`.
       requestBody:
         required: true
         content:
@@ -121,6 +123,36 @@ paths:
               properties:
                 kind:
                   $ref: "#/components/schemas/StationKind"
+                vehicle_type:
+                  description: Loại xe của trụ đầu tiên. Bắt buộc với trạm sạc, phải trống với điểm đổi pin.
+                  type: string
+                  enum: [car, motorbike]
+                  nullable: true
+                power_kw:
+                  description: Công suất của trụ đầu tiên. Bắt buộc với trạm sạc.
+                  type: number
+                  format: double
+                  exclusiveMinimum: 0
+                  maximum: 1000
+                  nullable: true
+                port_count:
+                  description: Số cổng của trụ đầu tiên. Bắt buộc với trạm sạc.
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  nullable: true
+                slot_count:
+                  description: Số ngăn của tủ đầu tiên. Bắt buộc với điểm đổi pin, phải trống với trạm sạc.
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  nullable: true
+                battery_type:
+                  description: Loại pin của tủ đầu tiên. Bắt buộc với điểm đổi pin.
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                  nullable: true
                 name: {type: string, minLength: 1, maxLength: 200}
                 status:
                   $ref: "#/components/schemas/StationStatus"

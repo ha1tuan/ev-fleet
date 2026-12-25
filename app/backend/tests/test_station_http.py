@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -260,6 +261,9 @@ async def test_list_rejects_unknown_category(client: httpx.AsyncClient) -> None:
 
 # Thêm, sửa, xóa
 
+CHARGER = {"vehicle_type": "car", "power_kw": 60, "port_count": 4}
+CABINET = {"slot_count": 12, "battery_type": "LFP-48V"}
+
 BODY = {
     "name": "Trạm Mỹ Đình",
     "status": "operational",
@@ -274,24 +278,60 @@ BODY = {
 async def test_create_returns_201_and_computed_cells(
     client: httpx.AsyncClient, repo: FakeStationRepository
 ) -> None:
-    response = await client.post("/stations", json=BODY | {"kind": "charging"})
+    response = await client.post("/stations", json=BODY | {"kind": "charging"} | CHARGER)
     assert (response.status_code, response.json()) == (201, {"id": str(NEW_ID)})
     [dto] = repo.created
     # Ô H3 do service tính, không lấy từ client.
     assert (dto.h3_res8, dto.h3_res9) == ("res8:21.03,105.85", "res9:21.03,105.85")
     assert (dto.name, dto.kind, dto.status) == ("Trạm Mỹ Đình", "charging", "operational")
+    # power_kw phải là Decimal, vì tham số của procedure là numeric.
+    assert (dto.vehicle_type, dto.power_kw, dto.port_count) == ("car", Decimal(60), 4)
 
 
 async def test_create_rejects_bad_body(client: httpx.AsyncClient) -> None:
     for body in (
-        BODY,  # thiếu kind
-        BODY | {"kind": "xe_dap"},
-        BODY | {"kind": "charging", "name": ""},
-        BODY | {"kind": "charging", "lat": 91},
-        BODY | {"kind": "charging", "status": "dong_cua"},
-        BODY | {"kind": "charging", "mau": "xanh"},
+        BODY | CHARGER,  # thiếu kind
+        BODY | {"kind": "xe_dap"} | CHARGER,
+        BODY | {"kind": "charging", "name": ""} | CHARGER,
+        BODY | {"kind": "charging", "lat": 91} | CHARGER,
+        BODY | {"kind": "charging", "status": "dong_cua"} | CHARGER,
+        BODY | {"kind": "charging", "mau": "xanh"} | CHARGER,
+        BODY | {"kind": "charging"} | CHARGER | {"port_count": 0},
+        BODY | {"kind": "charging"} | CHARGER | {"power_kw": 0},
     ):
         check_error(await client.post("/stations", json=body), 400, "INVALID_REQUEST")
+
+
+async def test_create_swap_station_needs_cabinet(
+    client: httpx.AsyncClient, repo: FakeStationRepository
+) -> None:
+    response = await client.post("/stations", json=BODY | {"kind": "swap"} | CABINET)
+    assert response.status_code == 201
+    [dto] = repo.created
+    assert (dto.slot_count, dto.battery_type, dto.power_kw) == (12, "LFP-48V", None)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"kind": "charging"},  # trạm sạc không khai trụ
+        {"kind": "swap"},  # điểm đổi pin không khai tủ
+        {
+            "kind": "charging",
+            "vehicle_type": "car",
+            "power_kw": 60,
+            "port_count": 4,
+            "slot_count": 12,
+            "battery_type": "LFP-48V",
+        },  # khai lẫn hai loại
+        {"kind": "swap", "slot_count": 12, "battery_type": "LFP-48V", "vehicle_type": "car"},
+    ],
+)
+async def test_create_rejects_wrong_equipment(
+    client: httpx.AsyncClient, repo: FakeStationRepository, body: dict[str, object]
+) -> None:
+    check_error(await client.post("/stations", json=BODY | body), 400, "STATION_EQUIPMENT_INVALID")
+    assert repo.created == []
 
 
 async def test_update_passes_fields_and_cells(

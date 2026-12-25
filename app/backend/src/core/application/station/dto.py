@@ -1,6 +1,7 @@
 """DTO của trạm. Tên trường khớp tham số và cột của các function `station_*`."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -26,7 +27,12 @@ class ListStationsInputDto(PageQueryDto):
 
 
 class CreateStationInputDto(BaseModel):
-    """`h3_res8`, `h3_res9` do service tính từ `lat`, `lng`, không nhận từ client."""
+    """`h3_res8`, `h3_res9` do service tính từ `lat`, `lng`, không nhận từ client.
+
+    Trạm sạc cần `vehicle_type`, `power_kw`, `port_count`; điểm đổi pin cần `slot_count`,
+    `battery_type`. Database tạo sẵn một trụ hoặc một tủ, nếu không trạm mới không khớp
+    bộ lọc nhóm và biến mất khỏi chính trang vừa thêm.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -40,6 +46,12 @@ class CreateStationInputDto(BaseModel):
     lng: float
     h3_res8: str
     h3_res9: str
+    vehicle_type: Literal["car", "motorbike"] | None
+    # Decimal vì tham số của procedure là numeric; float sẽ không khớp kiểu.
+    power_kw: Decimal | None
+    port_count: int | None
+    slot_count: int | None
+    battery_type: str | None
 
 
 class UpdateStationInputDto(BaseModel):

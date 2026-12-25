@@ -2,6 +2,7 @@
 
 import unicodedata
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from itertools import groupby
 from typing import Any
 from uuid import UUID, uuid4
@@ -372,8 +373,20 @@ def new_station(**changes: object) -> CreateStationInputDto:
         "lng": 105.85,
         "h3_res8": "88283082fffffff",
         "h3_res9": "89283082e73ffff",
+        "vehicle_type": "car",
+        "power_kw": Decimal(60),
+        "port_count": 4,
+        "slot_count": None,
+        "battery_type": None,
     }
     return CreateStationInputDto(**(fields | changes))
+
+
+def to_update_fields(**changes: object) -> dict[str, object]:
+    """Sửa không nhận loại trạm và thiết bị, chỉ còn phần thông tin chung."""
+    return new_station(**changes).model_dump(
+        exclude={"kind", "vehicle_type", "power_kw", "port_count", "slot_count", "battery_type"}
+    )
 
 
 async def test_write_round_trip(station_db: PgTransactor) -> None:
@@ -383,11 +396,11 @@ async def test_write_round_trip(station_db: PgTransactor) -> None:
     id = await repo.create(new_station())
     station = await repo.get_detail(id)
     assert (station.name, station.kind, station.status) == ("Trạm thử", "charging", "operational")
+    # Trạm sạc mới có sẵn một trụ bốn cổng, nên khớp bộ lọc nhóm của chính trang vừa thêm.
+    assert (station.car_chargers, station.ports_total) == (1, 4)
     assert (await repo.get_list(ListStationsInputDto(page=1, page_size=1))).total == before + 1
 
-    update = UpdateStationInputDto(
-        **new_station(name="Trạm đã sửa", status="maintenance").model_dump(exclude={"kind"})
-    )
+    update = UpdateStationInputDto(**to_update_fields(name="Trạm đã sửa", status="maintenance"))
     assert await repo.update(id, update) == id
     assert (await repo.get_detail(id)).name == "Trạm đã sửa"
 
@@ -415,7 +428,7 @@ async def test_soft_delete_hides_station_everywhere(station_db: PgTransactor) ->
 async def test_writes_on_missing_station_raise_not_found(station_db: PgTransactor) -> None:
     repo = StationRepositoryImpl(station_db)
     missing = uuid4()
-    update = UpdateStationInputDto(**new_station().model_dump(exclude={"kind"}))
+    update = UpdateStationInputDto(**to_update_fields())
     with pytest.raises(StationNotFoundError):
         await repo.update(missing, update)
     with pytest.raises(StationNotFoundError):

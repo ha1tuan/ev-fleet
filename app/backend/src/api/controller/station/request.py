@@ -5,6 +5,7 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from api.controller.shared.request import BaseRequest, PageRequest
+from core.domain.station.equipment import check_station_equipment
 
 type Category = Literal["swap", "charging_motorbike", "charging_car"]
 
@@ -41,7 +42,26 @@ class _StationFieldsRequest(BaseRequest):
 
 
 class CreateStationRequest(_StationFieldsRequest):
+    """Thiết bị ban đầu của trạm: trạm sạc khai trụ, điểm đổi pin khai tủ."""
+
     kind: Literal["charging", "swap"]
+    vehicle_type: Literal["car", "motorbike"] | None = None
+    power_kw: float | None = Field(default=None, gt=0, le=1000, allow_inf_nan=False)
+    port_count: int | None = Field(default=None, ge=1, le=100)
+    slot_count: int | None = Field(default=None, ge=1, le=100)
+    battery_type: str | None = Field(default=None, min_length=1, max_length=50)
+
+    @model_validator(mode="after")
+    def check_equipment(self) -> Self:
+        check_station_equipment(
+            self.kind,
+            vehicle_type=self.vehicle_type,
+            power_kw=self.power_kw,
+            port_count=self.port_count,
+            slot_count=self.slot_count,
+            battery_type=self.battery_type,
+        )
+        return self
 
 
 class UpdateStationRequest(_StationFieldsRequest):
