@@ -10,6 +10,8 @@ from core.application.shared.dto import PageQueryDto
 
 type Kind = Literal["charging", "swap"]
 type Status = Literal["operational", "maintenance", "planned", "closed"]
+"""Nhóm trạm người dùng chọn trên bản đồ. Một trạm sạc có cả hai loại trụ thuộc cả hai nhóm."""
+type Category = Literal["swap", "charging_motorbike", "charging_car"]
 
 
 class ListStationsInputDto(PageQueryDto):
@@ -20,6 +22,7 @@ class ListStationsInputDto(PageQueryDto):
     has_free: bool | None = None
     near_lat: float | None = None
     near_lng: float | None = None
+    categories: list[Category] | None = None
 
 
 class StationListItemDto(BaseModel):

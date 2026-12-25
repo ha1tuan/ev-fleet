@@ -13,7 +13,9 @@ from core.application.station.dto import (
 
 class StationUseCase(ReadUseCase[ListStationsInputDto, StationListItemDto, StationDetailDto]):
     @abstractmethod
-    async def get_tile(self, z: int, x: int, y: int) -> StationTileDto:
+    async def get_tile(
+        self, z: int, x: int, y: int, categories: list[str] | None
+    ) -> StationTileDto:
         """Lấy ô vector, ô không có trạm thì `content` rỗng.
 
         Ô ngoài giới hạn thì báo `TileOutOfRangeError`.

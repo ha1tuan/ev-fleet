@@ -63,7 +63,7 @@ class FakeStationRepository(StationRepository):
 
     def __init__(self) -> None:
         self.queries: list[ListStationsInputDto] = []
-        self.tiles: list[tuple[int, int, int]] = []
+        self.tiles: list[tuple[int, int, int, list[str] | None]] = []
         self.tile = b"\x1a\x00\xff"
 
     async def get_list(self, query: ListStationsInputDto) -> PageDto[StationListItemDto]:
@@ -76,8 +76,8 @@ class FakeStationRepository(StationRepository):
             raise StationNotFoundError
         return DETAIL
 
-    async def get_tile(self, z: int, x: int, y: int) -> bytes:
-        self.tiles.append((z, x, y))
+    async def get_tile(self, z: int, x: int, y: int, categories: list[str] | None) -> bytes:
+        self.tiles.append((z, x, y, categories))
         return self.tile
 
 
@@ -124,7 +124,7 @@ async def test_list_passes_filters(client: httpx.AsyncClient, repo: FakeStationR
         "near_lng": 105.8,
     }
     assert (await client.get("/stations", params=params)).status_code == 200
-    expected = params | {"search": "mỹ đình", "has_free": True}
+    expected = params | {"search": "mỹ đình", "has_free": True, "categories": None}
     assert repo.queries[0].model_dump() == expected
 
 
@@ -176,7 +176,7 @@ async def test_tile_response(
     prefix, _, seconds = response.headers["cache-control"].rpartition("=")
     assert prefix == "private, max-age"
     assert 1 <= int(seconds) <= 600
-    assert repo.tiles == [(9, 406, 225)]
+    assert repo.tiles == [(9, 406, 225, None)]
 
 
 @pytest.mark.parametrize(
@@ -237,3 +237,24 @@ def test_request_matches_contract() -> None:
     declared = {p["name"]: {k: v for k, v in p["schema"].items() if k in keys} for p in parameters}
     actual = {name: _describe(field) for name, field in ListStationsRequest.model_fields.items()}
     assert actual == declared
+
+
+async def test_tile_passes_categories(
+    client: httpx.AsyncClient, repo: FakeStationRepository
+) -> None:
+    response = await client.get("/stations/tiles/9/406/225?categories=swap&categories=charging_car")
+    assert response.status_code == 200
+    assert repo.tiles == [(9, 406, 225, ["swap", "charging_car"])]
+
+
+async def test_tile_rejects_unknown_category(
+    client: httpx.AsyncClient, repo: FakeStationRepository
+) -> None:
+    check_error(
+        await client.get("/stations/tiles/9/406/225?categories=xe_dap"), 400, "INVALID_REQUEST"
+    )
+    assert repo.tiles == []
+
+
+async def test_list_rejects_unknown_category(client: httpx.AsyncClient) -> None:
+    check_error(await client.get("/stations?categories=xe_dap"), 400, "INVALID_REQUEST")

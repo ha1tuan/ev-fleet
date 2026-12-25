@@ -340,5 +340,7 @@ async def test_repository_reads_database(station_db: PgTransactor) -> None:
     assert (await repo.get_detail(E)).batteries_total == 3
     with pytest.raises(StationNotFoundError):
         await repo.get_detail(UUID(int=999))
-    assert b"stations" in await repo.get_tile(9, 406, 225)
-    assert await repo.get_tile(9, 0, 0) == b""
+    assert b"stations" in await repo.get_tile(9, 406, 225, None)
+    assert await repo.get_tile(9, 0, 0, None) == b""
+    # Lọc nhóm không có trạm nào trong ô thì ô rỗng, không lỗi.
+    assert await repo.get_tile(9, 406, 225, ["swap"]) != await repo.get_tile(9, 406, 225, None)

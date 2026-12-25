@@ -48,6 +48,17 @@ paths:
         - name: near_lng
           in: query
           schema: {type: number, format: double, minimum: -180, maximum: 180}
+        - name: categories
+          in: query
+          description: >-
+            Nhóm trạm muốn xem, lặp lại tham số để chọn nhiều nhóm, ví dụ
+            `categories=swap&categories=charging_car`. Không gửi là lấy mọi nhóm; gửi rỗng thì
+            không trạm nào khớp. Một trạm sạc có cả trụ xe máy lẫn trụ ô tô thuộc về cả hai nhóm.
+          schema:
+            type: array
+            items: {type: string, enum: [swap, charging_motorbike, charging_car]}
+          style: form
+          explode: true
       responses:
         "200":
           description: Một trang. Trang vượt quá dữ liệu thì `items` rỗng.
@@ -96,6 +107,17 @@ paths:
           in: path
           required: true
           schema: {type: integer, minimum: 0}
+        - name: categories
+          in: query
+          description: >-
+            Nhóm trạm muốn xem, lặp lại tham số để chọn nhiều nhóm, ví dụ
+            `categories=swap&categories=charging_car`. Không gửi là lấy mọi nhóm; gửi rỗng thì
+            không trạm nào khớp. Một trạm sạc có cả trụ xe máy lẫn trụ ô tô thuộc về cả hai nhóm.
+          schema:
+            type: array
+            items: {type: string, enum: [swap, charging_motorbike, charging_car]}
+          style: form
+          explode: true
       responses:
         "200":
           description: >-

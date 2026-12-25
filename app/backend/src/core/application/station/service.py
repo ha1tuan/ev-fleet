@@ -25,9 +25,11 @@ class StationServiceImpl(
         super().__init__(repo, tx, cache)
         self._station_repo = repo
 
-    async def get_tile(self, z: int, x: int, y: int) -> StationTileDto:
+    async def get_tile(
+        self, z: int, x: int, y: int, categories: list[str] | None
+    ) -> StationTileDto:
         check_tile(z, x, y)
         # Tính trước khi đọc: nếu số đổi giữa chừng thì ô cũ cũng chỉ sống thêm vài giây.
         max_age_s = seconds_to_next_slot(datetime.now(UTC))
-        content = await self._station_repo.get_tile(z, x, y)
+        content = await self._station_repo.get_tile(z, x, y, categories)
         return StationTileDto(content=content, max_age_s=max_age_s)

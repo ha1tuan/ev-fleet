@@ -20,7 +20,9 @@ class StationRepositoryImpl(
     detail_model = StationDetailDto
     not_found = StationNotFoundError
 
-    async def get_tile(self, z: int, x: int, y: int) -> bytes:
+    async def get_tile(self, z: int, x: int, y: int, categories: list[str] | None) -> bytes:
         async with self._db.connection() as conn:
-            [row] = await call_function(conn, "station_tile", {"z": z, "x": x, "y": y})
+            [row] = await call_function(
+                conn, "station_tile", {"z": z, "x": x, "y": y, "categories": categories}
+            )
         return row["station_tile"]
