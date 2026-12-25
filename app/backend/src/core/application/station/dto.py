@@ -79,6 +79,7 @@ class StationListItemDto(BaseModel):
     status: Status
     lat: float
     lng: float
+    address: str | None
     free: int
     charging: int
     distance_m: float | None
@@ -95,6 +96,9 @@ class StationDetailDto(BaseModel):
     status: Status
     lat: float
     lng: float
+    address: str | None
+    operator: str | None
+    opening_hours: str | None
     free: int
     charging: int
     car_chargers: int

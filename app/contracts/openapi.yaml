@@ -376,7 +376,7 @@ components:
       enum: [operational, maintenance, planned, closed]
     StationListItem:
       type: object
-      required: [id, name, kind, status, lat, lng, free, charging, distance_m]
+      required: [id, name, kind, status, lat, lng, address, free, charging, distance_m]
       properties:
         id:
           type: string
@@ -394,6 +394,9 @@ components:
         lng:
           type: number
           format: double
+        address:
+          type: string
+          nullable: true
         free:
           description: Cổng còn trống hoặc pin sẵn sàng. Số mô phỏng, trạm không hoạt động là 0.
           type: integer
@@ -421,7 +424,7 @@ components:
           type: integer
     StationDetail:
       type: object
-      required: [id, name, kind, status, lat, lng, free, charging, car_chargers, motorbike_chargers,
+      required: [id, name, kind, status, lat, lng, address, operator, opening_hours, free, charging, car_chargers, motorbike_chargers,
         power_kw_min, power_kw_max, power_estimated, ports_total, ports_out_of_service,
         batteries_total, simulated, simulated_at]
       properties:
@@ -441,6 +444,15 @@ components:
         lng:
           type: number
           format: double
+        address:
+          type: string
+          nullable: true
+        operator:
+          type: string
+          nullable: true
+        opening_hours:
+          type: string
+          nullable: true
         free:
           description: Cổng còn trống hoặc pin sẵn sàng. Số mô phỏng, trạm không hoạt động là 0.
           type: integer

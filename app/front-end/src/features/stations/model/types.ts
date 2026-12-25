@@ -16,6 +16,9 @@ export type StationListItem = StationRef & {
 /** Trường không áp dụng cho loại trạm thì là null. */
 export type StationDetail = StationRef & {
   status: StationStatus
+  address: string | null
+  operator: string | null
+  opening_hours: string | null
   free: number
   charging: number
   car_chargers: number
@@ -49,3 +52,26 @@ export type StationQuery = {
   near_lat?: number
   near_lng?: number
 }
+
+/** Thân của POST /stations. Trạm sạc khai trụ, điểm đổi pin khai tủ, không khai lẫn. */
+export type CreateStationBody = {
+  name: string
+  kind: StationKind
+  status: StationStatus
+  address: string | null
+  operator: string | null
+  opening_hours: string | null
+  lat: number
+  lng: number
+  vehicle_type?: 'car' | 'motorbike' | null
+  power_kw?: number | null
+  port_count?: number | null
+  slot_count?: number | null
+  battery_type?: string | null
+}
+
+/** Thân của PUT /stations/{id}. Không có `kind`: không đổi được loại trạm. */
+export type UpdateStationBody = Omit<
+  CreateStationBody,
+  'kind' | 'vehicle_type' | 'power_kw' | 'port_count' | 'slot_count' | 'battery_type'
+>

@@ -46,6 +46,9 @@ COMMON = {
 }
 DETAIL = StationDetailDto(
     **COMMON,
+    address="Số 1 Lê Phụng Hiểu",
+    operator="Green SM",
+    opening_hours="24/7",
     car_chargers=2,
     motorbike_chargers=0,
     power_kw_min=60,
@@ -74,7 +77,7 @@ class FakeStationRepository(StationRepository):
 
     async def get_list(self, query: ListStationsInputDto) -> PageDto[StationListItemDto]:
         self.queries.append(query)
-        item = StationListItemDto(**COMMON, distance_m=None)
+        item = StationListItemDto(**COMMON, address="Số 1 Lê Phụng Hiểu", distance_m=None)
         return PageDto(items=[item], page=query.page, page_size=query.page_size, total=1)
 
     async def get_detail(self, id: UUID) -> StationDetailDto:
