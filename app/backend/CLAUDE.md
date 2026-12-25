@@ -121,7 +121,7 @@ class UpdateStationRequest(BaseModel):
   - File đã áp vào database dùng chung thì không sửa, không xóa. Sai thì viết file mới.
   - Mỗi file chạy trong một transaction và ghi số của mình vào bảng `schema_migrations`, nên chạy lại lần hai sẽ báo lỗi và không đổi gì.
   - `schema.sql` tạo bảng `schema_migrations` và ghi sẵn các số đã gộp, để database mới không chạy lại file cũ.
-  - Ngoại lệ: `schema.sql` chưa gộp `0002_core_tables.sql` và `0003_station_read.sql`, vì hai file này cần PostGIS. Database mới phải áp thêm hai file đó; Docker tự làm ở lần chạy đầu.
+  - Ngoại lệ: `schema.sql` mới gộp tới `0001`. Chưa gộp `0002_core_tables.sql`, `0003_station_read.sql` (cần PostGIS) và `0004_category_tables.sql`. Database mới tạo bằng `db/init-local.sh`, script này áp lần lượt mọi file trong `db/sql/` nên không dùng tới `schema.sql`; gộp thêm file vào `schema.sql` sẽ làm database mới áp hai lần.
   - Thêm cột `NOT NULL` vào bảng đã có dữ liệu: phải có `DEFAULT`, hoặc điền dữ liệu trước rồi mới đặt `NOT NULL`.
   - Lệnh làm mất dữ liệu (`DROP`, `DELETE`, thu hẹp kiểu) phải hỏi trước.
 
