@@ -22,7 +22,12 @@ export function MapLegend({ layers }: { layers: LayerVisibility }) {
           </ul>
         </div>
       )}
-      {layers.stations && <p className="font-semibold text-ink-soft">Số trên trạm là số chỗ còn trống</p>}
+      {layers.stations && (
+        <div className="max-w-48">
+          <p className="font-semibold text-ink-soft">Số trên trạm là số chỗ còn trống. Số mô phỏng.</p>
+          <p>Vòng tròn là cụm, số bên trong là số trạm.</p>
+        </div>
+      )}
       {layers.demand && (
         <div>
           <p className="font-semibold text-ink-soft">Nhu cầu sạc 1 giờ tới</p>

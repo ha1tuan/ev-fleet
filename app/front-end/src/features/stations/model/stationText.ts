@@ -1,35 +1,67 @@
-import { formatMinutes } from '@/shared/lib/format'
-import type { Station, StationKind, UnitStatus } from './types'
+import { formatNumber } from '@/shared/lib/format'
+import type { StationDetail, StationKind, StationRef, StationStatus } from './types'
 
-export const kindLabel: Record<StationKind, string> = { charge: 'Trạm sạc', swap: 'Tủ đổi pin' }
+export const kindLabel: Record<StationKind, string> = { charging: 'Trạm sạc', swap: 'Điểm đổi pin' }
 
-export const unitLabel: Record<StationKind, Record<UnitStatus, string>> = {
-  charge: { charging: 'Đang sạc', reserved: 'Đã giữ chỗ', free: 'Trống', fault: 'Hỏng' },
-  swap: { charging: 'Pin đang sạc', reserved: 'Đã giữ', free: 'Pin sẵn sàng', fault: 'Hỏng' },
+export const statusLabel: Record<StationStatus, string> = {
+  operational: 'Đang hoạt động',
+  maintenance: 'Bảo trì',
+  planned: 'Sắp mở',
+  closed: 'Đã đóng',
 }
 
-export const countUnits = (station: Station, status: UnitStatus) =>
-  station.units.filter((unit) => unit.status === status).length
+export const stationName = ({ name, kind }: Pick<StationRef, 'name' | 'kind'>) =>
+  name?.trim() || `${kindLabel[kind]} chưa có tên`
 
-export type Availability = { text: string; tone: 'normal' | 'danger' | 'inactive' }
+type Occupancy = { status: StationStatus; free: number }
+export type StationTone = 'normal' | 'danger' | 'inactive'
 
-export function availability(station: Station): Availability {
-  if (station.status === 'offline') return { text: 'Ngừng hoạt động', tone: 'inactive' }
-  const free = countUnits(station, 'free')
-  if (free === 0) return { text: 'Hết chỗ', tone: 'danger' }
-  return { text: station.kind === 'swap' ? `${free} pin sẵn sàng` : `${free} trụ trống`, tone: 'normal' }
+export const pinTone = ({ status, free }: Occupancy): StationTone =>
+  status !== 'operational' ? 'inactive' : free === 0 ? 'danger' : 'normal'
+
+export const pinText = ({ status, free }: Occupancy) =>
+  status === 'operational' ? formatNumber(free) : statusLabel[status]
+
+export function availability(station: Occupancy & { kind: StationKind }): { text: string; tone: StationTone } {
+  const tone = pinTone(station)
+  if (tone === 'inactive') return { text: statusLabel[station.status], tone }
+  if (tone === 'danger') return { text: 'Hết chỗ', tone }
+  const free = formatNumber(station.free)
+  return { text: station.kind === 'swap' ? `${free} pin sẵn sàng` : `${free} cổng trống`, tone }
 }
 
-export function stationNote(station: Station) {
-  const fault = countUnits(station, 'fault')
-  if (station.status === 'offline') return 'Không nhận xe'
-  if (station.wait_s > 0) return `Chờ khoảng ${formatMinutes(station.wait_s)}`
-  if (fault > 0) return `${fault} ${station.kind === 'swap' ? 'ngăn' : 'trụ'} hỏng`
-  return 'Không phải chờ'
+const kwFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
+
+export function powerText(
+  station: Pick<StationDetail, 'power_kw_min' | 'power_kw_max' | 'power_estimated'>,
+): string | null {
+  const { power_kw_min: min, power_kw_max: max, power_estimated } = station
+  if (min === null || max === null) return null
+  const range = min === max ? kwFormat.format(min) : `${kwFormat.format(min)}–${kwFormat.format(max)}`
+  return `${range} kW${power_estimated ? ' (ước tính)' : ''}`
 }
 
-/** Trạm ngừng hoạt động lên đầu, sau đó đến trạm còn ít chỗ nhất. */
-export function byPressure(a: Station, b: Station) {
-  const score = (s: Station) => (s.status === 'offline' ? -1 : countUnits(s, 'free') / Math.max(1, s.units.length))
-  return score(a) - score(b)
+type Fact = { label: string; value: string }
+
+/** `equipment` là dữ liệu của trạm, `live` là số mô phỏng và trống khi trạm không hoạt động. */
+export function stationFacts(station: StationDetail): { equipment: Fact[]; live: Fact[] } {
+  const equipment: Fact[] = []
+  const add = (label: string, count: number | null) => {
+    if (count) equipment.push({ label, value: formatNumber(count) })
+  }
+  add('Trụ sạc ô tô', station.car_chargers)
+  add('Trụ sạc xe máy', station.motorbike_chargers)
+  const power = powerText(station)
+  if (power) equipment.push({ label: 'Công suất mỗi trụ', value: power })
+  add('Cổng ngừng hoạt động', station.ports_out_of_service)
+
+  const [charging, free] = station.kind === 'swap' ? ['Pin đang sạc', 'Pin sẵn sàng'] : ['Cổng đang sạc', 'Cổng còn trống']
+  const live =
+    station.status === 'operational'
+      ? [
+          { label: charging, value: formatNumber(station.charging) },
+          { label: free, value: formatNumber(station.free) },
+        ]
+      : []
+  return { equipment, live }
 }

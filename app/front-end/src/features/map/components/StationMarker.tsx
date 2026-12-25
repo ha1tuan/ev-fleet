@@ -1,16 +1,15 @@
 import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { Station } from '@/features/stations'
 import { toLngLat } from '../model/geojson'
-import { StationPin } from './StationPin'
+import { StationPin, type PinnedStation } from './StationPin'
 
-type Props = { map: MapLibreMap; station: Station; to: string; selected: boolean; dimmed: boolean }
+type Props = PinnedStation & { map: MapLibreMap; to: string }
 
-/** MapLibre giữ vị trí của phần tử, React vẽ nội dung bên trong. */
-export function StationMarker({ map, station, to, selected, dimmed }: Props) {
+/** Ghim của trạm đang chọn. MapLibre giữ vị trí của phần tử, React vẽ nội dung bên trong. */
+export function StationMarker({ map, ...pin }: Props) {
   const [element] = useState(() => document.createElement('div'))
-  const { lat, lng } = station
+  const { lat, lng } = pin.station
 
   useEffect(() => {
     const marker = new Marker({ element, anchor: 'bottom' }).setLngLat(toLngLat({ lat, lng })).addTo(map)
@@ -21,9 +20,5 @@ export function StationMarker({ map, station, to, selected, dimmed }: Props) {
     }
   }, [map, element, lat, lng])
 
-  useEffect(() => {
-    element.classList.toggle('z-10', selected)
-  }, [element, selected])
-
-  return createPortal(<StationPin station={station} to={to} selected={selected} dimmed={dimmed} />, element)
+  return createPortal(<StationPin {...pin} />, element)
 }

@@ -1,5 +1,5 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from 'maplibre-gl'
-import { readToken } from '@/shared/map'
+import { readToken } from '@/shared/map/readToken'
 import { demandFeatures, lineFeatures, vehicleFeatures } from './geojson'
 
 export type LayerName = 'stations' | 'vehicles' | 'demand'

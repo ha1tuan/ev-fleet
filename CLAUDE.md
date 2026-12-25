@@ -18,7 +18,7 @@ EV Fleet điều phối sạc và đổi pin cho đội xe điện: backend theo
 
 Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu và comment đều tính từ `app/`. Riêng lệnh thì chạy từ thư mục gốc của repo.
 
-**Hiện trạng:** backend có phần dùng chung (danh sách, thêm, sửa, xóa, cache, dạng lỗi), chưa có endpoint nào. Agent là khung thư mục. Web có trang Tổng quan và Bản đồ, dùng dữ liệu mẫu.
+**Hiện trạng:** backend có phần dùng chung và ba endpoint đọc trạm (danh sách, chi tiết, ô bản đồ), chưa có đăng nhập. Agent là khung thư mục. Web có trang Tổng quan và Bản đồ: trạm lấy từ API, còn xe, đề xuất và nhu cầu là dữ liệu mẫu. Số chỗ trống và đang sạc của trạm là **số mô phỏng**, luôn phải ghi rõ trên màn hình.
 
 ## 2. Quy ước chung
 
@@ -57,7 +57,10 @@ cp -n app/.env.example app/.env
 # database, bản đồ và tìm đường (project ev-fleet, cần POSTGRES_PASSWORD trong app/.env)
 (cd app && docker compose up -d)
 
-# web
+# API ở http://127.0.0.1:8000 (thêm --check để chỉ kiểm tra kết nối)
+(cd app/backend && PYTHONPATH=src python -m host.main)
+
+# web, cần DEV_API_TARGET trong app/front-end/.env.local thì mới có dữ liệu trạm
 (cd app/front-end && npm install && npm run dev)
 
 # agent (hiện chỉ in thông báo rồi thoát)

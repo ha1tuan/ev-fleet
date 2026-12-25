@@ -9,9 +9,9 @@ import { BusyStations } from './BusyStations'
 import { FleetBattery } from './FleetBattery'
 
 export function OverviewPage() {
-  const { vehicles, stations, proposals, forecast, loadedAt } = useLoaderData<typeof loader>()
+  const { vehicles, busyStations, proposals, forecast, loadedAt } = useLoaderData<typeof loader>()
   const now = useExpiryClock(proposals)
-  const views = useMemo(() => joinProposals(proposals, vehicles, stations), [proposals, vehicles, stations])
+  const views = useMemo(() => joinProposals(proposals, vehicles), [proposals, vehicles])
   const low = vehicles.filter((v) => batteryBand(v.battery_pct) === 'low').length
   const open = openProposals(proposals, now).length
 
@@ -22,7 +22,7 @@ export function OverviewPage() {
           {low} xe dưới {LOW_PCT}% pin, {open > 0 ? `${open} đề xuất đang chờ duyệt` : 'không còn đề xuất chờ duyệt'}
         </h1>
         <p className="mt-1">
-          Dữ liệu mẫu, cập nhật lúc {formatClock(loadedAt)} ngày {formatDate(loadedAt)}
+          Xe, đề xuất và nhu cầu là dữ liệu mẫu, cập nhật lúc {formatClock(loadedAt)} ngày {formatDate(loadedAt)}
         </p>
       </header>
       <FleetBattery vehicles={vehicles} />
@@ -38,7 +38,7 @@ export function OverviewPage() {
             <h2 id="stations-title" className="mb-3 text-xl font-bold">
               Trạm sắp hết chỗ
             </h2>
-            <BusyStations stations={stations} />
+            <BusyStations initial={busyStations} />
           </section>
           <section aria-labelledby="demand-title" className="mt-9 border-t border-line pt-7">
             <h2 id="demand-title" className="mb-3 text-xl font-bold">

@@ -1,27 +1,33 @@
 import { Link } from 'react-router'
-import { byPressure, kindLabel, StationRow, stationNote, UnitLegend, type Station } from '@/features/stations'
+import { kindLabel, nextSlot, SimulatedNote, slotStart, StationRow, type StationPage } from '@/features/stations'
+import type { Result } from '@/shared/api/result'
+import { formatNumber } from '@/shared/lib/format'
+import { useResult } from '@/shared/lib/useResult'
+import { LoadError } from '@/shared/ui/LoadError'
+import { listBusyStations } from '../model/loader'
 
-const LIMIT = 6
-
-export function BusyStations({ stations }: { stations: Station[] }) {
-  if (stations.length === 0) return <p>Chưa có trạm nào.</p>
-  const note = (s: Station) =>
-    s.kind === 'swap' ? `${kindLabel.swap}, ${stationNote(s).toLowerCase()}` : stationNote(s)
+export function BusyStations({ initial }: { initial: Promise<Result<StationPage>> }) {
+  const { data, loadedAt, error, loading, retry } = useResult('busy', initial, listBusyStations, nextSlot)
+  const slot = loadedAt === undefined ? undefined : slotStart(loadedAt)
   return (
     <>
-      <UnitLegend />
-      <ul className="-mx-3 mt-2">
-        {[...stations]
-          .sort(byPressure)
-          .slice(0, LIMIT)
-          .map((station) => (
-            <li key={station.id}>
-              <StationRow station={station} to={`/map?station=${station.id}`} note={note(station)} />
-            </li>
-          ))}
-      </ul>
+      {error && <LoadError error={error} retry={retry} loading={loading} staleAt={slot} className="mb-3" />}
+      {!data && loading && <p role="status">Đang tải trạm</p>}
+      {data?.items.length === 0 && <p>Chưa có trạm nào.</p>}
+      {data && data.items.length > 0 && (
+        <>
+          <SimulatedNote at={slot} />
+          <ul className="-mx-3 mt-2">
+            {data.items.map((station) => (
+              <li key={station.id}>
+                <StationRow station={station} to={`/map?station=${station.id}`} note={kindLabel[station.kind]} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <Link to="/map" className="mt-2 inline-block font-semibold text-action underline">
-        Xem cả {stations.length} trạm trên bản đồ
+        {data ? `Xem cả ${formatNumber(data.total)} trạm trên bản đồ` : 'Xem trạm trên bản đồ'}
       </Link>
     </>
   )

@@ -1,12 +1,14 @@
 import { Countdown, describeProposal, ProposalActions, TemplateNote, type ProposalView } from '@/features/proposals'
-import { kindLabel, StationRow } from '@/features/stations'
+import { kindLabel, SimulatedNote, StationRow, type StationDetail } from '@/features/stations'
 import { BatteryLevel, VehicleImage } from '@/features/vehicles'
+import type { Loadable } from '@/shared/lib/useResult'
 import { mapLink, type MapQuery } from '../model/mapQuery'
 import { DetailPanel, DetailSection } from './DetailPanel'
 
-type Props = { view: ProposalView; open: boolean; query: MapQuery }
+/** `detail` là trạm đến; chưa tải được thì vẫn hiện tên trạm từ đề xuất. */
+type Props = { view: ProposalView; detail: Loadable<StationDetail>; open: boolean; query: MapQuery }
 
-export function ProposalDetail({ view, open, query }: Props) {
+export function ProposalDetail({ view, detail, open, query }: Props) {
   const { proposal, vehicle, to } = view
   return (
     <DetailPanel query={query}>
@@ -23,8 +25,9 @@ export function ProposalDetail({ view, open, query }: Props) {
       <ProposalActions key={proposal.id} view={view} open={open} />
       <DetailSection title="Trạm đến">
         <div className="-mx-3">
-          <StationRow station={to} to={mapLink(query, { station: to.id })} note={kindLabel[to.kind]} />
+          <StationRow station={detail.data ?? to} to={mapLink(query, { station: to.id })} note={kindLabel[to.kind]} />
         </div>
+        {detail.data?.status === 'operational' && <SimulatedNote at={detail.data.simulated_at} />}
       </DetailSection>
       <p className="mt-1.5 text-xs/4.5 text-muted">Đường nét đứt là đường thẳng, chưa phải lộ trình thật.</p>
     </DetailPanel>

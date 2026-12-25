@@ -1,13 +1,32 @@
 import { batteryBands, type BatteryBand } from '@/features/vehicles'
+import type { LatLng } from '@/shared/lib/geo'
+
+export const MAX_PAGES = 10
 
 /** Bộ lọc và mục đang chọn nằm hết trên URL, để gửi link được. */
 export type MapQuery = {
   tab: 'stations' | 'vehicles'
   band?: BatteryBand
   q?: string
+  /** Vị trí có nhiều trạm trùng nhau, danh sách xếp theo khoảng cách tới đây. */
+  at?: LatLng
+  /** Số trang danh sách trạm đang mở. */
+  pages: number
   station?: string
   vehicle?: string
   proposal?: string
+}
+
+function readAt(value: string | null): LatLng | undefined {
+  const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(value ?? '')
+  if (!match) return undefined
+  const [lat, lng] = [Number(match[1]), Number(match[2])]
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined
+}
+
+function readPages(value: string | null) {
+  const pages = Number(value)
+  return Number.isInteger(pages) && pages > 1 ? Math.min(pages, MAX_PAGES) : 1
 }
 
 export function readMapQuery(params: URLSearchParams): MapQuery {
@@ -16,6 +35,8 @@ export function readMapQuery(params: URLSearchParams): MapQuery {
     tab: params.get('tab') === 'vehicles' ? 'vehicles' : 'stations',
     band: batteryBands.find((b) => b.key === params.get('band'))?.key,
     q: get('q'),
+    at: readAt(params.get('at')),
+    pages: readPages(params.get('pages')),
     station: get('station'),
     vehicle: get('vehicle'),
     proposal: get('proposal'),
@@ -25,9 +46,18 @@ export function readMapQuery(params: URLSearchParams): MapQuery {
 /** Link giữ nguyên bộ lọc, chỉ đổi phần được truyền vào. Chọn mục mới thì bỏ mục đang chọn. */
 export function mapLink(query: MapQuery, change: Partial<MapQuery>) {
   const next = { ...query, station: undefined, vehicle: undefined, proposal: undefined, ...change }
+  if (next.tab !== 'stations') next.at = undefined
+  // Danh sách khác đi thì mở lại từ trang đầu.
+  if (next.tab !== query.tab || next.q !== query.q || next.at !== query.at) next.pages = change.pages ?? 1
   const params = new URLSearchParams()
   if (next.tab === 'vehicles') params.set('tab', 'vehicles')
-  for (const key of ['band', 'q', 'station', 'vehicle', 'proposal'] as const) {
+  for (const key of ['band', 'q'] as const) {
+    const value = next[key]
+    if (value) params.set(key, value)
+  }
+  if (next.at) params.set('at', `${next.at.lat},${next.at.lng}`)
+  if (next.pages > 1) params.set('pages', String(next.pages))
+  for (const key of ['station', 'vehicle', 'proposal'] as const) {
     const value = next[key]
     if (value) params.set(key, value)
   }

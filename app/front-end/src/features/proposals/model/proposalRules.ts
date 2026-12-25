@@ -1,4 +1,4 @@
-import type { Station } from '@/features/stations'
+import { stationName } from '@/features/stations'
 import type { Vehicle } from '@/features/vehicles'
 import type { Proposal, ProposalView } from './types'
 
@@ -16,43 +16,38 @@ export const sortProposals = (views: ProposalView[], now: number) =>
       a.proposal.expires_at.localeCompare(b.proposal.expires_at),
   )
 
-/** Bỏ qua đề xuất trỏ tới trạm không có trong danh sách. */
-export function joinProposals(proposals: Proposal[], vehicles: Vehicle[], stations: Station[]): ProposalView[] {
+export function joinProposals(proposals: Proposal[], vehicles: Vehicle[]): ProposalView[] {
   const vehicleById = new Map(vehicles.map((v) => [v.id, v]))
-  const stationById = new Map(stations.map((s) => [s.id, s]))
-  return proposals.flatMap((proposal) => {
-    const to = stationById.get(proposal.to_station_id)
-    if (!to) return []
-    return {
-      proposal,
-      to,
-      vehicle: 'vehicle_id' in proposal ? vehicleById.get(proposal.vehicle_id) : undefined,
-      from: 'from_station_id' in proposal ? stationById.get(proposal.from_station_id) : undefined,
-    }
-  })
+  return proposals.map((proposal) => ({
+    proposal,
+    to: proposal.to_station,
+    vehicle: 'vehicle_id' in proposal ? vehicleById.get(proposal.vehicle_id) : undefined,
+    from: 'from_station' in proposal ? proposal.from_station : undefined,
+  }))
 }
 
 /** Duyệt là thực thi ngay, nên nút phải nói rõ việc sẽ làm. */
 export function describeProposal({ proposal, vehicle, from, to }: ProposalView) {
   const plate = vehicle?.plate ?? 'không rõ biển số'
+  const toName = stationName(to)
   switch (proposal.type) {
     case 'reserve': {
       const unit = `${to.kind === 'swap' ? 'ngăn' : 'trụ'} ${proposal.unit_label}`
       return {
-        title: `Đưa xe ${plate} đến ${to.name}${to.kind === 'swap' ? ' đổi pin' : ''}, giữ ${unit}`,
+        title: `Đưa xe ${plate} đến ${toName}${to.kind === 'swap' ? ' đổi pin' : ''}, giữ ${unit}`,
         approve: `Duyệt và giữ ${unit}`,
-        done: `Đã giữ ${unit} tại ${to.name}`,
+        done: `Đã giữ ${unit} tại ${toName}`,
       }
     }
     case 'redirect':
       return {
-        title: `Chuyển xe ${plate} từ ${from?.name ?? 'trạm cũ'} sang ${to.name}`,
+        title: `Chuyển xe ${plate} từ ${from ? stationName(from) : 'trạm cũ'} sang ${toName}`,
         approve: 'Duyệt và đổi trạm',
-        done: `Đã đổi trạm sang ${to.name}`,
+        done: `Đã đổi trạm sang ${toName}`,
       }
     case 'battery_transfer':
       return {
-        title: `Chuyển ${proposal.battery_count} pin đã sạc từ ${from?.name ?? 'trạm khác'} đến ${to.name}`,
+        title: `Chuyển ${proposal.battery_count} pin đã sạc từ ${from ? stationName(from) : 'trạm khác'} đến ${toName}`,
         approve: `Duyệt và chuyển ${proposal.battery_count} pin`,
         done: `Đã tạo lệnh chuyển ${proposal.battery_count} pin`,
       }

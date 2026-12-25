@@ -1,47 +1,86 @@
+import { Link } from 'react-router'
 import type { ProposalView } from '@/features/proposals'
-import { countUnits, kindLabel, stationNote, UnitCells, unitLabel, type Station, type UnitStatus } from '@/features/stations'
+import {
+  kindLabel,
+  SimulatedNote,
+  stationFacts,
+  stationName,
+  statusLabel,
+  type StationDetail as Station,
+} from '@/features/stations'
 import { MID_PCT, VehicleRow, type Vehicle } from '@/features/vehicles'
 import { formatDistance } from '@/shared/lib/format'
 import { distanceMeters } from '@/shared/lib/geo'
+import type { Loadable } from '@/shared/lib/useResult'
+import { LoadError } from '@/shared/ui/LoadError'
 import { mapLink, type MapQuery } from '../model/mapQuery'
 import { DetailFact, DetailPanel, DetailSection } from './DetailPanel'
 import { RelatedProposals } from './RelatedProposals'
 
-const statuses: UnitStatus[] = ['charging', 'reserved', 'free', 'fault']
 const NEAR_LIMIT = 4
+// Link có id gõ sai cũng là không có trạm này.
+const missingCodes = new Set(['STATION_NOT_FOUND', 'INVALID_REQUEST'])
 
-type Props = { station: Station; vehicles: Vehicle[]; views: ProposalView[]; query: MapQuery }
+type Props = { detail: Loadable<Station>; vehicles: Vehicle[]; views: ProposalView[]; query: MapQuery }
 
-export function StationDetail({ station, vehicles, views, query }: Props) {
+export function StationDetail({ detail, vehicles, views, query }: Props) {
+  const { data: station, error, loading, retry } = detail
+  if (error && missingCodes.has(error.code)) {
+    return (
+      <DetailPanel query={query}>
+        <h2 className="text-lg font-bold">Không tìm thấy trạm này</h2>
+        <p className="mt-1.5">
+          Trạm có thể đã bị xóa hoặc link bị sai.{' '}
+          <Link to="/map" className="font-semibold text-action underline">
+            Xem danh sách trạm
+          </Link>
+        </p>
+      </DetailPanel>
+    )
+  }
+  return (
+    <DetailPanel query={query}>
+      {error && (
+        <LoadError error={error} retry={retry} loading={loading} staleAt={station?.simulated_at} className="mb-4" />
+      )}
+      {!station && loading && <p role="status">Đang tải trạm</p>}
+      {station && <StationFacts station={station} vehicles={vehicles} views={views} query={query} />}
+    </DetailPanel>
+  )
+}
+
+function StationFacts({ station, vehicles, views, query }: Omit<Props, 'detail'> & { station: Station }) {
+  const { equipment, live } = stationFacts(station)
   const near = vehicles
     .filter((v) => v.battery_pct < MID_PCT)
     .map((vehicle) => ({ vehicle, distance: distanceMeters(vehicle, station) }))
     .sort((a, b) => a.distance - b.distance)
     .slice(0, NEAR_LIMIT)
   return (
-    <DetailPanel query={query}>
-      <h2 className="text-lg font-bold">{station.name}</h2>
-      <p className="mt-1.5 mb-4">
-        {kindLabel[station.kind]}, {stationNote(station).toLowerCase()}
+    <>
+      <h2 className="text-lg font-bold wrap-break-word">{stationName(station)}</h2>
+      <p className="mt-1.5">
+        {kindLabel[station.kind]}, {statusLabel[station.status].toLocaleLowerCase('vi')}
       </p>
-      <UnitCells units={station.units.map((u) => u.status)} large />
-      <dl className="mt-2">
-        {statuses
-          .filter((status) => countUnits(station, status) > 0)
-          .map((status) => (
-            <DetailFact
-              key={status}
-              label={
-                <>
-                  <UnitCells units={[status]} />
-                  {unitLabel[station.kind][status]}
-                </>
-              }
-            >
-              {countUnits(station, status)}
-            </DetailFact>
-          ))}
+      <dl className="mt-3">
+        {equipment.map(({ label, value }) => (
+          <DetailFact key={label} label={label}>
+            {value}
+          </DetailFact>
+        ))}
       </dl>
+      {live.length > 0 && (
+        <>
+          <SimulatedNote at={station.simulated_at} className="mt-5" />
+          <dl>
+            {live.map(({ label, value }) => (
+              <DetailFact key={label} label={label}>
+                {value}
+              </DetailFact>
+            ))}
+          </dl>
+        </>
+      )}
       <RelatedProposals
         views={views.filter((v) => v.to.id === station.id || v.from?.id === station.id)}
         query={query}
@@ -61,6 +100,6 @@ export function StationDetail({ station, vehicles, views, query }: Props) {
           </ul>
         </DetailSection>
       )}
-    </DetailPanel>
+    </>
   )
 }

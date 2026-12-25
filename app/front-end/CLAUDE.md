@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Đã có khung chung, trang **Tổng quan** (`/`) và **Bản đồ** (`/map`), chạy bằng **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
+> Đã có khung chung, trang **Tổng quan** (`/`) và **Bản đồ** (`/map`). Trạm lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
 
 ## 1. Tổng quan
 
@@ -19,9 +19,9 @@ src/
       index.ts             những gì feature cho bên ngoài dùng
     ...
   shared/
-    ui/<Tên>/              component nền của hệ thiết kế: Button, Icon, Sidebar, Toast
-    api/                   chưa có; tạo cùng endpoint thật đầu tiên: client.ts, auth, errors.ts
-    lib/                   hàm thật sự dùng chung: định dạng giờ, số, polling
+    ui/<Tên>/              component nền của hệ thiết kế: Button, Icon, LoadError, Sidebar, Toast
+    api/                   client.ts (axios), errors.ts (ApiError), result.ts (Result)
+    lib/                   hàm thật sự dùng chung: định dạng giờ, số, useResult (tải lại theo giờ)
     map/                   useBaseMap (tạo bản đồ nền), tintStyle (đổi màu nền), readToken
   mocks/                   dữ liệu mẫu, chỉ features/*/api được import; xóa khi có API thật
 ```
@@ -39,7 +39,7 @@ Tên feature (đề xuất, theo hợp đồng API): `account` (tài khoản đa
 | Việc | Dùng |
 |---|---|
 | Điều hướng, tải dữ liệu trang | React Router 8, chế độ data (`createBrowserRouter`) |
-| Gọi API | axios (chưa cài, thêm cùng endpoint thật đầu tiên) |
+| Gọi API | axios, chỉ qua `shared/api/client.ts` |
 | Style | Tailwind CSS 4 là chính, SCSS Modules (`*.module.scss`) cho phần phức tạp, ghép class bằng `clsx` |
 | Nền tảng (đề xuất) | React 19, TypeScript, Vite 8, oxlint, Vitest |
 | Bản đồ | MapLibre GL JS 6, nền từ TileServer GL |
@@ -60,11 +60,11 @@ Cần Node từ 22.22 trở lên. Lần đầu chép `.env.example` thành `.env
 
 | Biến (`.env.local`) | Ý nghĩa |
 |---|---|
-| `DEV_API_TARGET` | địa chỉ BE khi dev, ví dụ `http://localhost:8000` |
+| `DEV_API_TARGET` | địa chỉ BE khi dev, `http://127.0.0.1:8000`. Thiếu biến này thì phần trạm báo lỗi, phần còn lại vẫn chạy. Đổi xong phải chạy lại `npm run dev` |
 | `DEV_API_TOKEN` | một token có trong `API_TOKENS` của BE. Không đặt tiền tố `VITE_`, vì biến `VITE_` bị đóng gói vào mã gửi cho trình duyệt |
 | `VITE_MAP_STYLE` | URL `style.json` của TileServer GL |
 
-BE và TileServer GL đều mặc định cổng 8080. Chạy một bên ở cổng khác.
+BE chạy ở cổng 8000, TileServer GL ở cổng 8080.
 
 ## 4. Quy ước
 
@@ -136,6 +136,7 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - Import từ `react-router`; riêng `RouterProvider` lấy từ `react-router/dom`. Không cài `react-router-dom`.
 - Khai báo mọi route trong `app/router.tsx`, có `errorElement`. Tải trang bằng `lazy: () => import('@/features/proposals')`; `index.ts` của feature export `Component` và `loader`. Feature có nhiều trang thì dùng `lazy` dạng object để chọn từng export.
 - Dữ liệu đầu trang lấy trong `loader`, truyền `request.signal` cho axios. Không gọi API lần đầu bằng `useEffect`.
+- Dữ liệu từ API thật: loader trả thẳng promise `toResult(...)`, không `await`, component đọc bằng `useResult`. Trang hiện ngay, API lỗi thì chỉ khung liên quan hiện `LoadError` chứ không mất cả trang.
 - Bộ lọc, tab, mục đang chọn để trên URL (`useSearchParams`), để gửi link được.
 
 ### API
@@ -167,7 +168,10 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 ## 6. Dễ sai
 
 **BE hiện tại**
-- Chưa có endpoint nào và `contracts/openapi.yaml` chưa có schema, nên kiểu dữ liệu trong `features/*/model/types.ts` là tạm. Có hợp đồng thì sửa kiểu theo hợp đồng, đổi hàm trong `features/*/api` sang gọi API. Quyết định duyệt, từ chối hiện chỉ lưu trong bộ nhớ, tải lại trang là mất.
+- Mới có endpoint của trạm. Kiểu dữ liệu của các feature khác trong `features/*/model/types.ts` là tạm. Có hợp đồng thì sửa kiểu theo hợp đồng, đổi hàm trong `features/*/api` sang gọi API.
+- Số đang sạc và còn trống của trạm là số mô phỏng, đổi mỗi 10 phút. Nơi nào hiện số này phải có `SimulatedNote` hoặc ghi "Số mô phỏng".
+- Trạm trên bản đồ là ô vector (`/stations/tiles`), BE gom cụm sẵn. Không tải hết trạm về trình duyệt.
+- Quyết định duyệt, từ chối hiện chỉ lưu trong bộ nhớ, tải lại trang là mất.
 - BE không bật CORS, nên phải đi qua proxy của Vite.
 - Chưa có API đăng nhập hay lấy vai trò; cách đăng nhập thật chưa chốt. `DEV_API_TOKEN` chỉ dùng khi dev.
 
@@ -181,7 +185,7 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - `main` là vùng cuộn và phải có `relative`. Bỏ đi thì phần tử `sr-only` kéo dài cả trang, sinh ra thanh cuộn thứ hai.
 - CSS của MapLibre đặt `position: relative` cho khung bản đồ. Muốn định vị thì bọc thêm một `div` bên ngoài.
 - Đường nối trong đề xuất là đường thẳng, vì chưa nối GraphHopper.
-- Không cập nhật định kỳ bằng `useRevalidator`: loader lỗi một lần là `errorElement` thay cả trang. Dùng một hook polling trong `shared/lib`, giữ dữ liệu cũ khi lỗi và hiện giờ cập nhật cuối.
+- Không cập nhật định kỳ bằng `useRevalidator`: loader lỗi một lần là `errorElement` thay cả trang. Dùng `useResult` trong `shared/lib`: giữ dữ liệu cũ khi lỗi và cho biết giờ của số đang hiện.
 - Tailwind 4 không hỗ trợ chính thức Sass và khuyên hạn chế dùng cùng CSS Modules. Hai bên chạy được cùng nhau ở đây vì `global.css` là CSS thường và module chỉ đọc biến CSS. Không dùng `@apply`, `@reference`, `theme()` trong `.module.scss`: build không báo lỗi nhưng style không có tác dụng.
 - Tailwind 4 cần Chrome 111, Safari 16.4, Firefox 128 trở lên.
 - Gõ sai tên class trong CSS Modules không báo lỗi, chỉ ra `undefined`.

@@ -5,7 +5,7 @@
   }
 }
 
-.overVehicle :global(.maplibregl-canvas-container.maplibregl-interactive) {
+.overItem :global(.maplibregl-canvas-container.maplibregl-interactive) {
   cursor: pointer;
 }
 
