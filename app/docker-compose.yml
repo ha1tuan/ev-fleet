@@ -1,28 +1,23 @@
 # Các dịch vụ nền của EV Fleet. Chạy trong thư mục app: docker compose up -d
+# PostgreSQL không nằm ở đây: dùng bản cài trên máy, xem db/init-local.sh.
 name: ev-fleet
 
 services:
-  db:
-    image: postgis/postgis:17-3.5
-    container_name: evfleet-postgis
+  redis:
+    image: redis:8-alpine
+    container_name: evfleet-redis
     ports:
-      - "127.0.0.1:5434:5432"
-    environment:
-      POSTGRES_DB: evfleet
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?chưa đặt trong app/.env}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=vi"
+      - "127.0.0.1:6379:6379"
+    # Cache và Redis Streams giữa backend với agent. Bật AOF để sự kiện chưa xử lý
+    # không mất khi khởi động lại container.
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      # Hai dòng dưới chỉ có tác dụng ở lần chạy đầu, khi volume còn trống.
-      # Thay script mặc định của image để không tạo thêm các extension không dùng.
-      - ./db/docker-init.sh:/docker-entrypoint-initdb.d/10_postgis.sh:ro
-      - ./db/sql:/sql:ro
+      - redisdata:/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "evfleet"]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
     restart: unless-stopped
 
   tileserver:
@@ -47,5 +42,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:
-    name: evfleet-pgdata
+  redisdata:
+    name: evfleet-redisdata

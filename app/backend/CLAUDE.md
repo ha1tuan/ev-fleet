@@ -286,7 +286,7 @@ createdb --template=template0 --locale-provider=icu --icu-locale=vi evfleet_test
 (cd app/backend && pytest)
 ```
 
-Test của trạm (`tests/test_station_database.py`) cần PostGIS nên dùng biến riêng `TEST_POSTGIS_URL`, trỏ vào container `evfleet-postgis`. Mỗi lần chạy tạo database `evfleet_tmp_<mã>` rồi xóa chính nó, không đụng tới `evfleet`. Thiếu biến này thì các test đó bị bỏ qua.
+Test của trạm (`tests/test_station_database.py`) cần PostGIS nên dùng biến riêng `TEST_POSTGIS_URL`, trỏ vào database `postgres` của PostgreSQL trên máy. Mỗi lần chạy tạo database `evfleet_tmp_<mã>` rồi xóa chính nó, không đụng tới `evfleet`. Thiếu biến này thì các test đó bị bỏ qua.
 
 Chưa có: test với Redis thật, typecheck.
 

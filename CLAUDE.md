@@ -25,7 +25,7 @@ Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu
 - **Ngôn ngữ:** tên trong code dùng tiếng Anh, comment và tài liệu dùng tiếng Việt.
 - **Hợp đồng API:** `contracts/openapi.yaml` là nguồn chung của backend và web. Đổi API thì sửa file này trước.
 - **JSON:** snake_case, thời gian RFC 3339 UTC, mét, giây, phần trăm pin (SoC) 0–100. Lỗi có dạng `{"error":{"code","message","request_id"}}`.
-- **Cổng:** PostgreSQL trong Docker 5434, TileServer GL 8080, GraphHopper 8989, web 5173, API 8000.
+- **Cổng:** PostgreSQL trên máy 5432, Redis trong Docker 6379, TileServer GL 8080, GraphHopper 8989, web 5173, API 8000.
 - Khi tài liệu khác code, tin code và sửa lại tài liệu.
 
 ## 3. Backend và agent
@@ -54,8 +54,15 @@ pip install -e app/backend --group app/backend/pyproject.toml:dev
 # kết nối PostgreSQL và Redis: chép mẫu (không ghi đè .env đang có) rồi sửa
 cp -n app/.env.example app/.env
 
-# database, bản đồ và tìm đường (project ev-fleet, cần POSTGRES_PASSWORD trong app/.env)
+# Redis, bản đồ và tìm đường (project ev-fleet). PostgreSQL không chạy trong Docker.
 (cd app && docker compose up -d)
+
+# database: dùng PostgreSQL cài trên máy, phải có PostGIS. Chỉ làm một lần
+set -a; source app/.env; set +a
+# ${DATABASE_URL%/*}/postgres là cùng máy chủ nhưng nối vào database postgres
+psql "${DATABASE_URL%/*}/postgres" -c "CREATE DATABASE evfleet TEMPLATE template0 ENCODING UTF8 LOCALE_PROVIDER icu ICU_LOCALE 'vi'"
+bash app/db/init-local.sh
+for f in app/db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 
 # API ở http://127.0.0.1:8000 (thêm --check để chỉ kiểm tra kết nối)
 (cd app/backend && PYTHONPATH=src python -m host.main)
@@ -77,7 +84,9 @@ cp -n app/.env.example app/.env
 
 `hanoi-map` cần `data/hanoi.mbtiles` và `raw/hanoi.osm.pbf`. Hai file này nặng nên không nằm trong git. Sửa `style.json` thì chạy `docker restart hanoi-tileserver`.
 
-Database nằm trong volume `evfleet-pgdata`. Lần chạy đầu, `db/docker-init.sh` tự áp mọi file trong `db/sql/`; file thêm về sau phải tự áp. Chạy `docker compose down -v` là mất hết dữ liệu.
+Database là PostgreSQL cài trên máy, không nằm trong Docker và không bị `docker compose down -v` xóa. `db/init-local.sh` áp mọi file trong `db/sql/` vào `DATABASE_URL`; file thêm về sau phải tự áp. PostgreSQL này phải có PostGIS (`postgresql-NN-postgis-3`), bản snap không thêm được PostGIS.
+
+Redis chạy trong Docker (container `evfleet-redis`, volume `evfleet-redisdata`). Máy có sẵn `redis-server` của hệ thống thì phải tắt, nếu không cổng 6379 bị chiếm: `sudo systemctl disable --now redis-server`.
 
 Chưa có: CI, Dockerfile cho backend và agent.
 
