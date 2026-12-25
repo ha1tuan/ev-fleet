@@ -64,7 +64,7 @@ Cần Node từ 22.22 trở lên. Lần đầu chép `.env.example` thành `.env
 | `DEV_API_TOKEN` | một token có trong `API_TOKENS` của BE. Không đặt tiền tố `VITE_`, vì biến `VITE_` bị đóng gói vào mã gửi cho trình duyệt |
 | `VITE_MAP_STYLE` | URL `style.json` của TileServer GL |
 
-BE chạy ở cổng 8000, TileServer GL ở cổng 8080.
+BE chạy ở cổng 8000, TileServer GL ở cổng 8081.
 
 ## 4. Quy ước
 

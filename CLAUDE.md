@@ -25,7 +25,7 @@ Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu
 - **Ngôn ngữ:** tên trong code dùng tiếng Anh, comment và tài liệu dùng tiếng Việt.
 - **Hợp đồng API:** `contracts/openapi.yaml` là nguồn chung của backend và web. Đổi API thì sửa file này trước.
 - **JSON:** snake_case, thời gian RFC 3339 UTC, mét, giây, phần trăm pin (SoC) 0–100. Lỗi có dạng `{"error":{"code","message","request_id"}}`.
-- **Cổng:** PostgreSQL trên máy 5432, Redis trong Docker 6379, TileServer GL 8080, GraphHopper 8989, web 5173, API 8000.
+- **Cổng:** PostgreSQL trên máy 5432, Redis trong Docker 6379, TileServer GL 8081, GraphHopper 8989, web 5173, API 8000.
 - Khi tài liệu khác code, tin code và sửa lại tài liệu.
 
 ## 3. Backend và agent

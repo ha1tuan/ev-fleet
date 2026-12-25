@@ -314,7 +314,7 @@ Chưa có: test với Redis thật, typecheck.
 - PostgreSQL không tự đổi `double precision` sang `numeric` khi gọi routine. Trường ứng với tham số `numeric` phải là `Decimal`, không dùng `float`.
 - Bắt rồi bỏ qua lỗi bên trong `in_tx()` thì cả transaction bị hủy và `in_tx()` báo `RuntimeError`.
 - GraphHopper trả thời gian bằng mili giây và tọa độ `[lng, lat]`, còn tham số `point` nhận `lat,lng`.
-- Cổng 8080 là của TileServer GL, 8989 là của GraphHopper. API chạy ở cổng khác, ví dụ 8000.
+- Cổng 8081 là của TileServer GL, 8989 là của GraphHopper. API chạy ở cổng khác, ví dụ 8000.
 
 **Nghiệp vụ**
 - Số đang sạc và còn trống của trạm là **mô phỏng**: `station_port_busy` tính từng cổng theo giờ, `station_counts` cộng lại theo trạm (routine nằm ở schema `public`, bảng ở `core`). Số đổi mỗi 10 phút và không lưu vào bảng nào. Có dữ liệu thật thì thay hai function này và bỏ trường `simulated`.
