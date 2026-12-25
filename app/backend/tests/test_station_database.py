@@ -4,13 +4,18 @@ import unicodedata
 from datetime import UTC, datetime, timedelta
 from itertools import groupby
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from psycopg.rows import dict_row
 from support.routines import assert_routines_match
 
-from core.application.station.dto import ListStationsInputDto, StationDetailDto
+from core.application.station.dto import (
+    CreateStationInputDto,
+    ListStationsInputDto,
+    StationDetailDto,
+    UpdateStationInputDto,
+)
 from core.domain.station.errors import StationNotFoundError
 from core.infrastructure.persistence.transactor import PgTransactor
 from core.infrastructure.repositories.station.repository import StationRepositoryImpl
@@ -329,7 +334,13 @@ async def test_postgis_in_extensions_schema(station_db_extensions: PgTransactor)
 async def test_signatures_match(station_db: PgTransactor) -> None:
     async with station_db.connection() as conn:
         await assert_routines_match(
-            conn, "station", query=ListStationsInputDto, detail=StationDetailDto
+            conn,
+            "station",
+            query=ListStationsInputDto,
+            detail=StationDetailDto,
+            create=CreateStationInputDto,
+            update=UpdateStationInputDto,
+            delete_extra=frozenset({"p_deleted_by"}),
         )
 
 
@@ -344,3 +355,80 @@ async def test_repository_reads_database(station_db: PgTransactor) -> None:
     assert await repo.get_tile(9, 0, 0, None) == b""
     # Lọc nhóm không có trạm nào trong ô thì ô rỗng, không lỗi.
     assert await repo.get_tile(9, 406, 225, ["swap"]) != await repo.get_tile(9, 406, 225, None)
+
+
+# Ghi
+
+
+def new_station(**changes: object) -> CreateStationInputDto:
+    fields: dict[str, object] = {
+        "name": "Trạm thử",
+        "kind": "charging",
+        "status": "operational",
+        "address": "Số 1",
+        "operator": "Green SM",
+        "opening_hours": "24/7",
+        "lat": 21.03,
+        "lng": 105.85,
+        "h3_res8": "88283082fffffff",
+        "h3_res9": "89283082e73ffff",
+    }
+    return CreateStationInputDto(**(fields | changes))
+
+
+async def test_write_round_trip(station_db: PgTransactor) -> None:
+    repo = StationRepositoryImpl(station_db)
+    before = (await repo.get_list(ListStationsInputDto(page=1, page_size=1))).total
+
+    id = await repo.create(new_station())
+    station = await repo.get_detail(id)
+    assert (station.name, station.kind, station.status) == ("Trạm thử", "charging", "operational")
+    assert (await repo.get_list(ListStationsInputDto(page=1, page_size=1))).total == before + 1
+
+    update = UpdateStationInputDto(
+        **new_station(name="Trạm đã sửa", status="maintenance").model_dump(exclude={"kind"})
+    )
+    assert await repo.update(id, update) == id
+    assert (await repo.get_detail(id)).name == "Trạm đã sửa"
+
+    assert await repo.set_status(id, "closed") == id
+    assert (await repo.get_detail(id)).status == "closed"
+
+
+async def test_soft_delete_hides_station_everywhere(station_db: PgTransactor) -> None:
+    repo = StationRepositoryImpl(station_db)
+    id = await repo.create(new_station(name="Trạm sắp xóa", lat=21.0, lng=105.8))
+    before = (await repo.get_list(ListStationsInputDto(page=1, page_size=1))).total
+
+    assert await repo.soft_delete(id, "Trần Minh Anh") == id
+    assert (await repo.get_list(ListStationsInputDto(page=1, page_size=1))).total == before - 1
+    with pytest.raises(StationNotFoundError):
+        await repo.get_detail(id)
+
+    # Bản ghi vẫn còn, kèm người xóa và thời điểm xóa.
+    [row] = await fetch(
+        station_db, "SELECT deleted_by, deleted_on FROM core.station WHERE station_id = %s", id
+    )
+    assert row["deleted_by"] == "Trần Minh Anh" and row["deleted_on"] is not None
+
+
+async def test_writes_on_missing_station_raise_not_found(station_db: PgTransactor) -> None:
+    repo = StationRepositoryImpl(station_db)
+    missing = uuid4()
+    update = UpdateStationInputDto(**new_station().model_dump(exclude={"kind"}))
+    with pytest.raises(StationNotFoundError):
+        await repo.update(missing, update)
+    with pytest.raises(StationNotFoundError):
+        await repo.set_status(missing, "closed")
+    with pytest.raises(StationNotFoundError):
+        await repo.soft_delete(missing, "ai do")
+
+
+async def test_deleted_station_cannot_be_written_again(station_db: PgTransactor) -> None:
+    repo = StationRepositoryImpl(station_db)
+    id = await repo.create(new_station(name="Trạm xóa hai lần"))
+    await repo.soft_delete(id, "Trần Minh Anh")
+    with pytest.raises(StationNotFoundError):
+        await repo.soft_delete(id, "Trần Minh Anh")
+    with pytest.raises(StationNotFoundError):
+        await repo.set_status(id, "operational")

@@ -28,6 +28,36 @@ class ListStationsRequest(PageRequest):
         return self
 
 
+class _StationFieldsRequest(BaseRequest):
+    """Phần dùng chung của thêm và sửa."""
+
+    name: str = Field(min_length=1, max_length=200)
+    status: Literal["operational", "maintenance", "planned", "closed"]
+    address: str | None = Field(max_length=300)
+    operator: str | None = Field(max_length=200)
+    opening_hours: str | None = Field(max_length=100)
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lng: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+class CreateStationRequest(_StationFieldsRequest):
+    kind: Literal["charging", "swap"]
+
+
+class UpdateStationRequest(_StationFieldsRequest):
+    """Không có `kind`: trụ sạc và tủ pin gắn theo loại trạm nên không cho đổi loại."""
+
+
+class SetStationStatusRequest(BaseRequest):
+    status: Literal["operational", "maintenance", "planned", "closed"]
+
+
+class DeleteStationRequest(BaseRequest):
+    """Chưa có đăng nhập nên người xóa do client gửi lên."""
+
+    deleted_by: str = Field(min_length=1, max_length=100)
+
+
 class GetStationTileRequest(BaseRequest):
     """Bộ lọc của ô vector. z, x, y nằm trên đường dẫn nên không khai báo ở đây."""
 

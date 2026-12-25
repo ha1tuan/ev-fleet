@@ -15,6 +15,7 @@ from core.application.station.service import StationServiceImpl
 from core.infrastructure.persistence.transactor import PgTransactor, create_pool
 from core.infrastructure.repositories.category.repository import CategoryRepositoryImpl
 from core.infrastructure.repositories.station.repository import StationRepositoryImpl
+from core.infrastructure.services.geo.h3_indexer import H3CellIndexer
 from host.cache import create_cache
 from host.settings import Settings
 
@@ -35,7 +36,9 @@ def create_app(settings: Settings) -> FastAPI:
     app = FastAPI(title="EV Fleet API", lifespan=lifespan)
     api = APIRouter(prefix="/api/v1")
     api.include_router(
-        create_station_router(StationServiceImpl(StationRepositoryImpl(db), db, cache))
+        create_station_router(
+            StationServiceImpl(StationRepositoryImpl(db), db, cache, H3CellIndexer())
+        )
     )
     api.include_router(
         create_category_router(CategoryServiceImpl(CategoryRepositoryImpl(db), db, cache))

@@ -105,6 +105,39 @@ paths:
                 $ref: "#/components/schemas/StationPage"
         default:
           $ref: "#/components/responses/Error"
+    post:
+      operationId: createStation
+      summary: Thêm trạm nhập tay.
+      description: >-
+        Ô H3 do backend tính từ `lat`, `lng`. Nguồn của trạm nhập tay là `manual`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind, status, address, operator, opening_hours, lat, lng]
+              additionalProperties: false
+              properties:
+                kind:
+                  $ref: "#/components/schemas/StationKind"
+                name: {type: string, minLength: 1, maxLength: 200}
+                status:
+                  $ref: "#/components/schemas/StationStatus"
+                address: {type: string, maxLength: 300, nullable: true}
+                operator: {type: string, maxLength: 200, nullable: true}
+                opening_hours: {type: string, maxLength: 100, nullable: true}
+                lat: {type: number, format: double, minimum: -90, maximum: 90}
+                lng: {type: number, format: double, minimum: -180, maximum: 180}
+      responses:
+        "201":
+          description: Đã thêm.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
   /stations/{id}:
     get:
       operationId: getStation
@@ -121,6 +154,94 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StationDetail"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: updateStation
+      summary: Sửa trạm. Không đổi được loại trạm vì trụ sạc và tủ pin gắn theo loại.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, status, address, operator, opening_hours, lat, lng]
+              additionalProperties: false
+              properties:
+              name: {type: string, minLength: 1, maxLength: 200}
+              status:
+                $ref: "#/components/schemas/StationStatus"
+              address: {type: string, maxLength: 300, nullable: true}
+              operator: {type: string, maxLength: 200, nullable: true}
+              opening_hours: {type: string, maxLength: 100, nullable: true}
+              lat: {type: number, format: double, minimum: -90, maximum: 90}
+              lng: {type: number, format: double, minimum: -180, maximum: 180}
+      responses:
+        "200":
+          description: Đã sửa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteStation
+      summary: Xóa mềm trạm.
+      description: >-
+        Trạm biến mất khỏi danh sách, chi tiết và bản đồ nhưng bản ghi vẫn còn, vì trụ, cổng và
+        giữ chỗ tham chiếu tới. Chưa có đăng nhập nên `deleted_by` do client gửi lên.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: deleted_by
+          in: query
+          required: true
+          description: Tên người vận hành thực hiện xóa.
+          schema: {type: string, minLength: 1, maxLength: 100}
+      responses:
+        "200":
+          description: Đã xóa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /stations/{id}/status:
+    put:
+      operationId: setStationStatus
+      summary: Đổi riêng trạng thái trạm, ví dụ đóng hoặc mở lại.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status:
+                  $ref: "#/components/schemas/StationStatus"
+      responses:
+        "200":
+          description: Đã đổi trạng thái.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
         default:
           $ref: "#/components/responses/Error"
   /stations/tiles/{z}/{x}/{y}:

@@ -18,7 +18,7 @@ from core.infrastructure.persistence.routine import call_function, call_procedur
 from core.infrastructure.persistence.transactor import PgTransactor
 
 
-def _fields(dto: BaseModel) -> dict[str, object]:
+def routine_fields(dto: BaseModel) -> dict[str, object]:
     return {name: getattr(dto, name) for name in type(dto).model_fields}
 
 
@@ -31,7 +31,7 @@ class BaseReadRepository[Q: PageQueryDto, I: BaseModel, D: BaseModel](ReadReposi
 
     async def get_list(self, query: Q) -> PageDto[I]:
         async with self._db.connection() as conn:
-            [row] = await call_function(conn, f"{self.routine_prefix}_list", _fields(query))
+            [row] = await call_function(conn, f"{self.routine_prefix}_list", routine_fields(query))
         return PageDto[self.item_model](
             items=row["items"], page=query.page, page_size=query.page_size, total=row["total"]
         )
@@ -51,13 +51,13 @@ class BaseCrudRepository[Q: PageQueryDto, I: BaseModel, D: BaseModel, C: BaseMod
     constraint_errors: ClassVar[Mapping[str, type[DomainError]]] = {}
 
     async def create(self, dto: C) -> UUID:
-        id = await self._write("create", {**_fields(dto), "id": None})
+        id = await self._write("create", {**routine_fields(dto), "id": None})
         if id is None:
             raise RuntimeError(f"{self.routine_prefix}_create không trả về p_id")
         return id
 
     async def update(self, id: UUID, dto: U) -> UUID:
-        return self._found(await self._write("update", {**_fields(dto), "id": id}))
+        return self._found(await self._write("update", {**routine_fields(dto), "id": id}))
 
     async def delete(self, id: UUID) -> UUID:
         return self._found(await self._write("delete", {"id": id}))

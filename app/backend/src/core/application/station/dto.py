@@ -25,6 +25,39 @@ class ListStationsInputDto(PageQueryDto):
     categories: list[Category] | None = None
 
 
+class CreateStationInputDto(BaseModel):
+    """`h3_res8`, `h3_res9` do service tính từ `lat`, `lng`, không nhận từ client."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    kind: Kind
+    status: Status
+    address: str | None
+    operator: str | None
+    opening_hours: str | None
+    lat: float
+    lng: float
+    h3_res8: str
+    h3_res9: str
+
+
+class UpdateStationInputDto(BaseModel):
+    """Không có `kind`: đổi loại trạm thì trụ sạc và tủ pin đang gắn sẽ sai."""
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    status: Status
+    address: str | None
+    operator: str | None
+    opening_hours: str | None
+    lat: float
+    lng: float
+    h3_res8: str
+    h3_res9: str
+
+
 class StationListItemDto(BaseModel):
     model_config = ConfigDict(frozen=True)
 

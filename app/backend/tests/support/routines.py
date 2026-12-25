@@ -38,7 +38,9 @@ async def assert_routines_match(
     detail: type[BaseModel],
     create: type[BaseModel] | None = None,
     update: type[BaseModel] | None = None,
+    delete_extra: frozenset[str] = frozenset(),
 ) -> None:
+    """`delete_extra` là tham số ngoài `p_id` của delete, ví dụ người xóa khi xóa mềm."""
     kind, params, _ = await _signature(conn, f"{prefix}_list")
     assert (kind, params) == ("f", _params(query)), f"{prefix}_list không khớp {query.__name__}"
 
@@ -54,7 +56,9 @@ async def assert_routines_match(
             )
     if create or update:
         kind, params, _ = await _signature(conn, f"{prefix}_delete")
-        assert (kind, params) == ("p", {"p_id"}), f"{prefix}_delete phải là procedure nhận p_id"
+        assert (kind, params) == ("p", {"p_id"} | delete_extra), (
+            f"{prefix}_delete phải là procedure nhận p_id{''.join(f', {p}' for p in delete_extra)}"
+        )
 
     columns_allowed = get_args(query.model_fields["sort_by"].annotation)
     assert columns_allowed, f"{query.__name__}.sort_by phải là Literal"

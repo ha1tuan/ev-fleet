@@ -8,6 +8,8 @@ dependencies = [
     "psycopg[binary]==3.3.10",
     "psycopg-pool==3.3.4",
     "redis==8.2.1",
+    # Tính ô H3 cho trạm nhập tay; database không có extension H3.
+    "h3==4.5.1",
 ]
 
 [dependency-groups]
