@@ -5,12 +5,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
+from api.controller.category.router import create_category_router
 from api.controller.station.errors import STATION_ERRORS
 from api.controller.station.router import create_station_router
 from api.middleware.request_id import RequestIdMiddleware
 from api.response.errors import register_error_handlers
+from core.application.category.service import CategoryServiceImpl
 from core.application.station.service import StationServiceImpl
 from core.infrastructure.persistence.transactor import PgTransactor, create_pool
+from core.infrastructure.repositories.category.repository import CategoryRepositoryImpl
 from core.infrastructure.repositories.station.repository import StationRepositoryImpl
 from host.cache import create_cache
 from host.settings import Settings
@@ -33,6 +36,9 @@ def create_app(settings: Settings) -> FastAPI:
     api = APIRouter(prefix="/api/v1")
     api.include_router(
         create_station_router(StationServiceImpl(StationRepositoryImpl(db), db, cache))
+    )
+    api.include_router(
+        create_category_router(CategoryServiceImpl(CategoryRepositoryImpl(db), db, cache))
     )
     app.include_router(api)
     app.add_middleware(RequestIdMiddleware)

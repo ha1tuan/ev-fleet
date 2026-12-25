@@ -18,7 +18,7 @@ EV Fleet điều phối sạc và đổi pin cho đội xe điện: backend theo
 
 Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu và comment đều tính từ `app/`. Riêng lệnh thì chạy từ thư mục gốc của repo.
 
-**Hiện trạng:** backend có phần dùng chung và ba endpoint đọc trạm (danh sách, chi tiết, ô bản đồ), chưa có đăng nhập. Agent là khung thư mục. Web có trang Tổng quan và Bản đồ: trạm lấy từ API, còn xe, đề xuất và nhu cầu là dữ liệu mẫu. Số chỗ trống và đang sạc của trạm là **số mô phỏng**, luôn phải ghi rõ trên màn hình.
+**Hiện trạng:** backend có phần dùng chung, ba endpoint đọc trạm (danh sách, chi tiết, ô bản đồ) và endpoint đọc danh mục, chưa có đăng nhập. Agent là khung thư mục. Web có trang Tổng quan và Bản đồ: trạm lấy từ API, còn xe, đề xuất và nhu cầu là dữ liệu mẫu. Số chỗ trống và đang sạc của trạm là **số mô phỏng**, luôn phải ghi rõ trên màn hình.
 
 ## 2. Quy ước chung
 

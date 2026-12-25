@@ -9,6 +9,23 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, Field
 
 
+class CategoryListItem(BaseModel):
+    id: UUID
+    group_code: str = Field(..., description='Mã nhóm danh mục chứa mục này.')
+    code: str = Field(..., description='Mã dùng trong tham số của API, ví dụ `swap`.')
+    name: str = Field(..., description='Nhãn tiếng Việt để hiện lên màn hình.')
+    description: str | None = Field(...)
+    sort_order: int = Field(..., description='Thứ tự hiện trong nhóm, nhỏ lên trước.')
+    is_active: bool
+
+
+class CategoryPage(BaseModel):
+    items: list[CategoryListItem]
+    page: int
+    page_size: int
+    total: int
+
+
 class StationKind(StrEnum):
     charging = 'charging'
     swap = 'swap'
