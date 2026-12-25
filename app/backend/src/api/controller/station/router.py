@@ -1,0 +1,33 @@
+"""Endpoint đọc trạm."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Response
+
+from api.apigen.models import StationDetail, StationPage
+from api.controller.station.mapper import to_detail, to_list_input, to_page
+from api.controller.station.request import ListStationsRequest
+from core.application.station.ports_in import StationUseCase
+
+TILE_TYPE = "application/vnd.mapbox-vector-tile"
+
+
+def create_station_router(service: StationUseCase) -> APIRouter:
+    router = APIRouter(prefix="/stations", tags=["stations"])
+
+    @router.get("")
+    async def list_stations(request: Annotated[ListStationsRequest, Query()]) -> StationPage:
+        return to_page(await service.get_list(to_list_input(request)))
+
+    @router.get("/{id}")
+    async def get_station(id: UUID) -> StationDetail:
+        return to_detail(await service.get_detail(id))
+
+    @router.get("/tiles/{z}/{x}/{y}", response_class=Response)
+    async def get_station_tile(z: int, x: int, y: int) -> Response:
+        tile = await service.get_tile(z, x, y)
+        headers = {"Cache-Control": f"private, max-age={tile.max_age_s}"}
+        return Response(tile.content, media_type=TILE_TYPE, headers=headers)
+
+    return router

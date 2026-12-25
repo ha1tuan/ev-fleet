@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Nguyên tắc viết code backend. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Đã có **phần dùng chung** (lớp cha, cache, dạng lỗi), chưa có module nghiệp vụ, bảng hay endpoint nào.
+> Nguyên tắc viết code backend. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Đã có **phần dùng chung** (lớp cha, cache, dạng lỗi) và module `station` chỉ đọc: `GET /stations`, `/stations/{id}`, `/stations/tiles/{z}/{x}/{y}`. Chưa có đăng nhập, nên API chỉ nghe ở `127.0.0.1`.
 
 ## 1. Tổng quan
 
@@ -10,7 +10,7 @@ API điều phối sạc và đổi pin cho đội xe điện, viết bằng Pyt
 
 ```
 src/
-  host/                              main.py, settings.py; nơi duy nhất nối các tầng (DI viết tay)
+  host/                              main.py, app.py, settings.py; nơi duy nhất nối các tầng (DI viết tay)
   api/
     controller/<module>/             router.py, request.py, mapper.py, errors.py; shared/ có request cha
     event/<module>/                  nơi nhận sự kiện
@@ -121,6 +121,7 @@ class UpdateStationRequest(BaseModel):
   - File đã áp vào database dùng chung thì không sửa, không xóa. Sai thì viết file mới.
   - Mỗi file chạy trong một transaction và ghi số của mình vào bảng `schema_migrations`, nên chạy lại lần hai sẽ báo lỗi và không đổi gì.
   - `schema.sql` tạo bảng `schema_migrations` và ghi sẵn các số đã gộp, để database mới không chạy lại file cũ.
+  - Ngoại lệ: `schema.sql` chưa gộp `0002_core_tables.sql` và `0003_station_read.sql`, vì hai file này cần PostGIS. Database mới phải áp thêm hai file đó; Docker tự làm ở lần chạy đầu.
   - Thêm cột `NOT NULL` vào bảng đã có dữ liệu: phải có `DEFAULT`, hoặc điền dữ liệu trước rồi mới đặt `NOT NULL`.
   - Lệnh làm mất dữ liệu (`DROP`, `DELETE`, thu hẹp kiểu) phải hỏi trước.
 
@@ -260,15 +261,18 @@ Cài môi trường: xem [CLAUDE.md gốc](../../CLAUDE.md). Các lệnh dưới
 Kết nối PostgreSQL và Redis khai báo trong `app/.env`, mẫu và tên biến nằm trong [.env.example](../.env.example). Code đọc qua `load_settings()` trong `host/settings.py`, không gọi `os.environ` ở nơi khác. Thêm biến thì thêm vào cả `Settings` và `.env.example`.
 
 ```bash
-# kiểm tra kết nối trong .env (chưa có API để chạy)
+# chạy API ở http://127.0.0.1:8000, dừng bằng Ctrl+C
 (cd app/backend && PYTHONPATH=src python -m host.main)
+
+# chỉ kiểm tra kết nối trong .env rồi thoát
+(cd app/backend && PYTHONPATH=src python -m host.main --check)
 
 # áp một thay đổi vào database dev, dừng ngay khi có lỗi
 set -a; source app/.env; set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/sql/0002_add_station_status.sql
 
 # sinh lại model sau khi sửa contracts/openapi.yaml (lỗi nếu file chưa có schema nào)
-datamodel-codegen --input app/contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --target-python-version 3.13 --disable-timestamp --output app/backend/src/api/apigen/models.py
+datamodel-codegen --strict-nullable --input app/contracts/openapi.yaml --input-file-type openapi --output-model-type pydantic_v2.BaseModel --target-python-version 3.13 --disable-timestamp --output app/backend/src/api/apigen/models.py
 
 # bắt buộc qua trước khi báo xong, không cần database
 (cd app/backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
@@ -281,6 +285,8 @@ datamodel-codegen --input app/contracts/openapi.yaml --input-file-type openapi -
 createdb --template=template0 --locale-provider=icu --icu-locale=vi evfleet_test
 (cd app/backend && pytest)
 ```
+
+Test của trạm (`tests/test_station_database.py`) cần PostGIS nên dùng biến riêng `TEST_POSTGIS_URL`, trỏ vào container `evfleet-postgis`. Mỗi lần chạy tạo database `evfleet_tmp_<mã>` rồi xóa chính nó, không đụng tới `evfleet`. Thiếu biến này thì các test đó bị bỏ qua.
 
 Chưa có: test với Redis thật, typecheck.
 
@@ -311,6 +317,7 @@ Chưa có: test với Redis thật, typecheck.
 - Cổng 8080 là của TileServer GL, 8989 là của GraphHopper. API chạy ở cổng khác, ví dụ 8000.
 
 **Nghiệp vụ**
+- Số đang sạc và còn trống của trạm là **mô phỏng**: `core.station_port_busy` tính từng cổng theo giờ, `core.station_counts` cộng lại theo trạm. Số đổi mỗi 10 phút và không lưu vào bảng nào. Có dữ liệu thật thì thay hai function này và bỏ trường `simulated`.
 - Giữ chỗ có hạn 15 phút.
 - Mỗi `unit_id` chỉ có một giữ chỗ `active`. Chọn chỗ bằng `FOR UPDATE SKIP LOCKED`; hết chỗ trả 409 `SLOT_UNAVAILABLE`.
 - Quy tắc sự kiện và proposal giữa backend với agent: xem [CLAUDE.md gốc](../../CLAUDE.md).

@@ -1,13 +1,25 @@
-"""Điểm khởi động của API. Chưa có endpoint, hiện chỉ kiểm tra kết nối trong .env."""
+"""Điểm khởi động: kiểm tra kết nối trong .env rồi chạy API.
 
+`python -m host.main --check` chỉ kiểm tra kết nối rồi thoát.
+"""
+
+import argparse
 import asyncio
+import logging
 import sys
 
 import psycopg
+import uvicorn
 from redis.exceptions import RedisError
 
+from api.middleware.request_id import RequestIdFilter
 from core.infrastructure.services.cache.redis_cache import create_redis
+from host.app import create_app
 from host.settings import Settings, SettingsError, load_settings
+
+# API chưa có đăng nhập nên chỉ nghe trên máy này.
+HOST = "127.0.0.1"
+PORT = 8000
 
 
 async def check_connections(settings: Settings) -> dict[str, str | None]:
@@ -33,7 +45,26 @@ async def check_connections(settings: Settings) -> dict[str, str | None]:
     return results
 
 
+def setup_logging() -> None:
+    handler = logging.StreamHandler()
+    handler.addFilter(RequestIdFilter())
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s",
+        handlers=[handler],
+    )
+
+
+async def serve(settings: Settings) -> None:
+    config = uvicorn.Config(create_app(settings), host=HOST, port=PORT, log_config=None)
+    await uvicorn.Server(config).serve()
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="API EV Fleet")
+    parser.add_argument("--check", action="store_true", help="chỉ kiểm tra kết nối rồi thoát")
+    args = parser.parse_args()
+
     sys.stdout.reconfigure(encoding="utf-8")  # Python 3.13, 3.14 trên Windows chưa mặc định UTF-8
     try:
         settings = load_settings()
@@ -42,11 +73,18 @@ def main() -> None:
     # psycopg async không chạy với ProactorEventLoop, loop mặc định trên Windows.
     with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
         results = runner.run(check_connections(settings))
-    print(f"Cache: {settings.cache_backend}")
-    for service, error in results.items():
-        print(f"{service}: {'kết nối được' if error is None else f'LỖI - {error}'}")
-    if any(results.values()):
-        raise SystemExit(1)
+        print(f"Cache: {settings.cache_backend}")
+        for service, error in results.items():
+            print(f"{service}: {'kết nối được' if error is None else f'LỖI - {error}'}", flush=True)
+        if any(results.values()):
+            raise SystemExit(1)
+        if args.check:
+            return
+        setup_logging()
+        try:
+            runner.run(serve(settings))
+        except KeyboardInterrupt:
+            pass  # Ctrl+C là cách dừng bình thường
 
 
 if __name__ == "__main__":

@@ -3,9 +3,86 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
+
+
+class StationKind(StrEnum):
+    charging = 'charging'
+    swap = 'swap'
+
+
+class StationStatus(StrEnum):
+    operational = 'operational'
+    maintenance = 'maintenance'
+    planned = 'planned'
+    closed = 'closed'
+
+
+class StationListItem(BaseModel):
+    id: UUID
+    name: str | None = Field(...)
+    kind: StationKind
+    status: StationStatus
+    lat: float
+    lng: float
+    free: int = Field(
+        ...,
+        description='Cổng còn trống hoặc pin sẵn sàng. Số mô phỏng, trạm không hoạt động là 0.',
+    )
+    charging: int = Field(
+        ...,
+        description='Cổng hoặc pin đang sạc. Số mô phỏng, trạm không hoạt động là 0.',
+    )
+    distance_m: float | None = Field(
+        ..., description='Khoảng cách đường chim bay tới `near_lat`, `near_lng`.'
+    )
+
+
+class StationPage(BaseModel):
+    items: list[StationListItem]
+    page: int
+    page_size: int
+    total: int
+
+
+class StationDetail(BaseModel):
+    id: UUID
+    name: str | None = Field(...)
+    kind: StationKind
+    status: StationStatus
+    lat: float
+    lng: float
+    free: int = Field(
+        ...,
+        description='Cổng còn trống hoặc pin sẵn sàng. Số mô phỏng, trạm không hoạt động là 0.',
+    )
+    charging: int = Field(
+        ...,
+        description='Cổng hoặc pin đang sạc. Số mô phỏng, trạm không hoạt động là 0.',
+    )
+    car_chargers: int = Field(..., description='Số trụ sạc ô tô.')
+    motorbike_chargers: int = Field(..., description='Số trụ sạc xe máy.')
+    power_kw_min: float | None = Field(
+        ..., description='Công suất trụ nhỏ nhất. Điểm đổi pin để trống.'
+    )
+    power_kw_max: float | None = Field(...)
+    power_estimated: bool = Field(
+        ..., description='Có trụ mà công suất là số ước tính.'
+    )
+    ports_total: int | None = Field(
+        ..., description='Tổng số cổng sạc. Điểm đổi pin để trống.'
+    )
+    ports_out_of_service: int | None = Field(...)
+    batteries_total: int | None = Field(
+        ..., description='Tổng số pin trong tủ. Trạm sạc để trống.'
+    )
+    simulated: bool = Field(
+        ..., description='true khi `free` và `charging` là số mô phỏng.'
+    )
+    simulated_at: AwareDatetime = Field(..., description='Mốc 10 phút của số mô phỏng.')
 
 
 class IdResponse(BaseModel):

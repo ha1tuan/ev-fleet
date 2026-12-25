@@ -3,9 +3,12 @@
 import asyncio
 import inspect
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
+import psycopg
 import pytest
 from psycopg import AsyncConnection, sql
 
@@ -64,3 +67,68 @@ def db(runner: asyncio.Runner) -> Iterator[PgTransactor]:
     finally:
         runner.run(pool.close())
         runner.run(run_admin(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(schema)))
+
+
+@contextmanager
+def station_database(postgis_schema: str) -> Iterator[str]:
+    """Tạo database tạm có bảng core và trạm mẫu, xong thì xóa chính database đó."""
+    admin = read_env().get("TEST_POSTGIS_URL")
+    if not admin:
+        pytest.skip("chưa đặt TEST_POSTGIS_URL trong .env, bỏ qua test trạm")
+    name = f"evfleet_tmp_{uuid4().hex}"
+    dsn = urlsplit(admin)._replace(path=f"/{name}").geturl()
+    files = [*sorted((REPO / "db/sql").glob("*.sql")), REPO / "backend/tests/support/station.sql"]
+    with psycopg.connect(admin, autocommit=True) as conn:
+        conn.execute(
+            sql.SQL(
+                "CREATE DATABASE {} TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'vi'"
+            ).format(sql.Identifier(name))
+        )
+        try:
+            with psycopg.connect(dsn, autocommit=True) as fresh:
+                fresh.execute("CREATE SCHEMA core")
+                fresh.execute(
+                    sql.SQL(
+                        "CREATE SCHEMA IF NOT EXISTS {0}; CREATE EXTENSION postgis SCHEMA {0}"
+                    ).format(sql.Identifier(postgis_schema))
+                )
+                if not fresh.execute("SELECT 1 FROM pg_roles WHERE rolname = 'da_ro'").fetchone():
+                    fresh.execute("CREATE ROLE da_ro NOLOGIN")
+                fresh.execute("SET search_path = public, extensions")
+                for file in files:
+                    fresh.execute(file.read_text(encoding="utf-8"))
+            yield dsn
+        finally:
+            conn.execute(
+                sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name))
+            )
+
+
+@pytest.fixture(scope="session")
+def station_dsn() -> Iterator[str]:
+    with station_database("public") as dsn:
+        yield dsn
+
+
+@contextmanager
+def open_transactor(runner: asyncio.Runner, dsn: str) -> Iterator[PgTransactor]:
+    pool = create_pool(dsn, min_size=1, max_size=4)
+    try:
+        runner.run(pool.open(wait=True, timeout=10))
+        yield PgTransactor(pool)
+    finally:
+        runner.run(pool.close())
+
+
+@pytest.fixture
+def station_db(runner: asyncio.Runner, station_dsn: str) -> Iterator[PgTransactor]:
+    """Database tạm có PostGIS và các trạm trong support/station.sql."""
+    with open_transactor(runner, station_dsn) as db:
+        yield db
+
+
+@pytest.fixture
+def station_db_extensions(runner: asyncio.Runner) -> Iterator[PgTransactor]:
+    """Như `station_db` nhưng PostGIS nằm trong schema `extensions`, giống Supabase."""
+    with station_database("extensions") as dsn, open_transactor(runner, dsn) as db:
+        yield db
