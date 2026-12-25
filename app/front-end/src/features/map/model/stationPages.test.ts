@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { Vehicle } from '@/features/vehicles'
 import { readMapQuery } from './mapQuery'
 import { nearbyQuery, pickSelection } from './selection'
-import { pageRequests } from './stationPages'
+import { listingQuery, pageRequests } from './stationPages'
 
 it('gộp các trang thành ít request, không quá 100 dòng mỗi request', () => {
   expect(pageRequests(1)).toEqual([{ page: 1, page_size: 20 }])
@@ -24,4 +24,12 @@ it('chọn trạm thắng chọn xe, đề xuất lạ thì bỏ qua', () => {
   expect(pick('station=S&vehicle=V&proposal=X')).toEqual({ detailId: 'S' })
   expect(pick('vehicle=V')).toEqual({ vehicle: car })
   expect(pick('vehicle=X')).toEqual({})
+})
+
+it('chưa chọn vị trí thì xếp trạm còn nhiều chỗ lên trước, chọn rồi thì xếp theo khoảng cách', () => {
+  // BE mặc định sort_dir='asc', nên thiếu sort_dir là danh sách toàn trạm hết chỗ.
+  expect(listingQuery({ q: undefined, at: undefined })).toMatchObject({ sort_by: 'free', sort_dir: 'desc' })
+  expect(listingQuery({ q: 'a', at: { lat: 21, lng: 105 } })).toMatchObject({
+    search: 'a', sort_by: 'distance', sort_dir: 'asc', near_lat: 21, near_lng: 105,
+  })
 })
