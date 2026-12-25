@@ -42,7 +42,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   else if (vehicle) stations.nearbyStations = toResult(listStations(nearbyQuery(vehicle), signal))
   else {
     if (query.tab === 'stations') stations.stationList = toResult(listStationPages(query, signal))
-    const filtered = query.q || query.categories.length !== ALL_CATEGORIES.length
+    const filtered = query.categories.length !== ALL_CATEGORIES.length
     const unfiltered = filtered ? undefined : stations.stationList
     stations.stationTotal = unfiltered ?? toResult(countStations(signal))
   }

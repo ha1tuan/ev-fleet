@@ -9,7 +9,7 @@ export type MapQuery = {
   tab: 'stations' | 'vehicles'
   band?: BatteryBand
   q?: string
-  /** Vị trí có nhiều trạm trùng nhau, danh sách xếp theo khoảng cách tới đây. */
+  /** Biển số đang tìm. Chỉ tab Xe dùng: bản đồ không tra cứu trạm theo tên. */
   at?: LatLng
   /** Nhóm trạm đang xem. Đủ ba nhóm là không lọc, rỗng là không hiện trạm nào. */
   categories: StationCategory[]
@@ -43,7 +43,7 @@ export function readMapQuery(params: URLSearchParams): MapQuery {
   return {
     tab: params.get('tab') === 'vehicles' ? 'vehicles' : 'stations',
     band: batteryBands.find((b) => b.key === params.get('band'))?.key,
-    q: get('q'),
+    q: params.get('tab') === 'vehicles' ? get('q') : undefined,
     at: readAt(params.get('at')),
     categories: readCategories(params.get('cat')),
     pages: readPages(params.get('pages')),
@@ -57,6 +57,7 @@ export function readMapQuery(params: URLSearchParams): MapQuery {
 export function mapLink(query: MapQuery, change: Partial<MapQuery>) {
   const next = { ...query, station: undefined, vehicle: undefined, proposal: undefined, ...change }
   if (next.tab !== 'stations') next.at = undefined
+  if (next.tab === 'stations') next.q = undefined
   // Danh sách khác đi thì mở lại từ trang đầu.
   if (next.tab !== query.tab || next.q !== query.q || next.at !== query.at || next.categories !== query.categories)
     next.pages = change.pages ?? 1

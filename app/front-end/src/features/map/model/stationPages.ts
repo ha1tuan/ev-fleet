@@ -13,10 +13,10 @@ export function pageRequests(pages: number) {
 
 /**
  * Chưa chọn vị trí thì xếp trạm còn nhiều chỗ lên trước, chọn rồi thì xếp theo khoảng cách.
+ * Không có `search`: bản đồ chỉ theo dõi xe, không tìm trạm theo tên.
  * Luôn ghi rõ `sort_dir`: mặc định của BE là `asc`, thiếu nó thì danh sách toàn trạm hết chỗ.
  */
-export const listingQuery = ({ q, at, categories }: Pick<MapQuery, 'q' | 'at' | 'categories'>) => ({
-  search: q,
+export const listingQuery = ({ at, categories }: Pick<MapQuery, 'at' | 'categories'>) => ({
   categories: categoryParam(categories),
   ...(at
     ? ({ sort_by: 'distance', sort_dir: 'asc', near_lat: at.lat, near_lng: at.lng } as const)
@@ -25,12 +25,12 @@ export const listingQuery = ({ q, at, categories }: Pick<MapQuery, 'q' | 'at' | 
 
 /** Mọi trạm của danh sách bên trái, từ trang đầu tới trang đang mở. */
 export async function listStationPages(
-  { q, at, categories, pages }: Pick<MapQuery, 'q' | 'at' | 'categories' | 'pages'>,
+  { at, categories, pages }: Pick<MapQuery, 'at' | 'categories' | 'pages'>,
   signal?: AbortSignal,
 ): Promise<StationPage> {
   // Bỏ chọn hết nhóm nghĩa là không trạm nào khớp, khỏi gọi API.
   if (categories.length === 0) return { items: [], page: 1, page_size: PAGE_SIZE, total: 0 }
-  const base = listingQuery({ q, at, categories })
+  const base = listingQuery({ at, categories })
   const parts = await Promise.all(pageRequests(pages).map((request) => listStations({ ...base, ...request }, signal)))
   // Số mô phỏng đổi giữa hai request thì một trạm có thể nằm ở cả hai phần.
   const byId = new Map(parts.flatMap((part) => part.items).map((station) => [station.id, station]))

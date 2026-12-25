@@ -14,7 +14,6 @@ import { SearchBox } from './SearchBox'
 import { StationList } from './StationList'
 
 const VEHICLE_LIMIT = 60
-const TYPING_MS = 300
 
 type Props = {
   query: MapQuery
@@ -42,14 +41,14 @@ export function BrowsePanel({ query, stationList, stationTotal, stationCategorie
   return (
     <>
       <div className="border-b border-line px-4 pt-4 pb-3">
-        <SearchBox
-          key={query.tab}
-          label={byVehicle ? 'Tìm biển số' : 'Tìm trạm'}
-          value={query.q ?? ''}
-          delayMs={byVehicle ? 0 : TYPING_MS}
-          onSearch={(q) => void navigate(mapLink(query, { q: q || undefined }), { replace: true })}
-        />
-        <div className="my-3 flex gap-2">
+        {byVehicle && (
+          <SearchBox
+            label="Tìm biển số"
+            value={query.q ?? ''}
+            onSearch={(q) => void navigate(mapLink(query, { q: q || undefined }), { replace: true })}
+          />
+        )}
+        <div className={clsx('mb-3 flex gap-2', byVehicle && 'mt-3')}>
           <Link to="/map" aria-current={byVehicle ? undefined : 'true'} className={tabClass(!byVehicle)}>
             Trạm {total.data && formatNumber(total.data.total)}
           </Link>

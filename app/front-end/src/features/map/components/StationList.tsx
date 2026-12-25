@@ -27,8 +27,8 @@ type Props = {
 }
 
 export function StationList({ query, initial, onRetry }: Props) {
-  const { q, at, pages } = query
-  const key = JSON.stringify([q, at])
+  const { at, pages } = query
+  const key = JSON.stringify([at, query.categories])
   const { data, loadedAt, error, loading, retry } = useResult(
     key,
     initial,
