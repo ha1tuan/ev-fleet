@@ -5,7 +5,7 @@
 # Chạy từ thư mục gốc của repo, một lần cho mỗi database mới:
 #
 #   set -a; source app/.env; set +a
-#   psql "${DATABASE_URL%/*}/postgres" -c "CREATE DATABASE evfleet TEMPLATE template0 \
+#   psql "${DATABASE_URL%/*}/postgres" -c "CREATE DATABASE \"ev-fleet-db\" TEMPLATE template0 \
 #       ENCODING UTF8 LOCALE_PROVIDER icu ICU_LOCALE 'vi'"
 #   bash app/db/init-local.sh
 #

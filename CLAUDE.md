@@ -60,7 +60,8 @@ cp -n app/.env.example app/.env
 # database: dùng PostgreSQL cài trên máy, phải có PostGIS. Chỉ làm một lần
 set -a; source app/.env; set +a
 # ${DATABASE_URL%/*}/postgres là cùng máy chủ nhưng nối vào database postgres
-psql "${DATABASE_URL%/*}/postgres" -c "CREATE DATABASE evfleet TEMPLATE template0 ENCODING UTF8 LOCALE_PROVIDER icu ICU_LOCALE 'vi'"
+# Tên database có dấu gạch nên phải đặt trong dấu nháy kép ở mọi câu SQL
+psql "${DATABASE_URL%/*}/postgres" -c "CREATE DATABASE \"ev-fleet-db\" TEMPLATE template0 ENCODING UTF8 LOCALE_PROVIDER icu ICU_LOCALE 'vi'"
 bash app/db/init-local.sh
 for f in app/db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 

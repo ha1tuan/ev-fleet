@@ -282,11 +282,11 @@ datamodel-codegen --strict-nullable --input app/contracts/openapi.yaml --input-f
 
 ```bash
 # database riêng cho test; mỗi test tạo một schema tên ngẫu nhiên rồi xóa schema đó
-createdb --template=template0 --locale-provider=icu --icu-locale=vi evfleet_test
+createdb --template=template0 --locale-provider=icu --icu-locale=vi ev-fleet-db-test
 (cd app/backend && pytest)
 ```
 
-Test của trạm (`tests/test_station_database.py`) cần PostGIS nên dùng biến riêng `TEST_POSTGIS_URL`, trỏ vào database `postgres` của PostgreSQL trên máy. Mỗi lần chạy tạo database `evfleet_tmp_<mã>` rồi xóa chính nó, không đụng tới `evfleet`. Thiếu biến này thì các test đó bị bỏ qua.
+Test của trạm (`tests/test_station_database.py`) cần PostGIS nên dùng biến riêng `TEST_POSTGIS_URL`, trỏ vào database `postgres` của PostgreSQL trên máy. Mỗi lần chạy tạo database `evfleet_tmp_<mã>` rồi xóa chính nó, không đụng tới `ev-fleet-db`. Thiếu biến này thì các test đó bị bỏ qua.
 
 Chưa có: test với Redis thật, typecheck.
 
@@ -317,7 +317,7 @@ Chưa có: test với Redis thật, typecheck.
 - Cổng 8080 là của TileServer GL, 8989 là của GraphHopper. API chạy ở cổng khác, ví dụ 8000.
 
 **Nghiệp vụ**
-- Số đang sạc và còn trống của trạm là **mô phỏng**: `core.station_port_busy` tính từng cổng theo giờ, `core.station_counts` cộng lại theo trạm. Số đổi mỗi 10 phút và không lưu vào bảng nào. Có dữ liệu thật thì thay hai function này và bỏ trường `simulated`.
+- Số đang sạc và còn trống của trạm là **mô phỏng**: `station_port_busy` tính từng cổng theo giờ, `station_counts` cộng lại theo trạm (routine nằm ở schema `public`, bảng ở `core`). Số đổi mỗi 10 phút và không lưu vào bảng nào. Có dữ liệu thật thì thay hai function này và bỏ trường `simulated`.
 - Giữ chỗ có hạn 15 phút.
 - Mỗi `unit_id` chỉ có một giữ chỗ `active`. Chọn chỗ bằng `FOR UPDATE SKIP LOCKED`; hết chỗ trả 409 `SLOT_UNAVAILABLE`.
 - Quy tắc sự kiện và proposal giữa backend với agent: xem [CLAUDE.md gốc](../../CLAUDE.md).
