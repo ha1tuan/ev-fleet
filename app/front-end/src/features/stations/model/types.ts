@@ -8,6 +8,7 @@ export type StationRef = { id: string; name: string | null; kind: StationKind; l
 /** `free` và `charging` là số mô phỏng: cổng sạc với trạm sạc, viên pin với điểm đổi pin. */
 export type StationListItem = StationRef & {
   status: StationStatus
+  address: string | null
   free: number
   charging: number
   distance_m: number | null

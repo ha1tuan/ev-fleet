@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Đã có khung chung, trang **Tổng quan** (`/`) và **Bản đồ** (`/map`). Trạm và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
+> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`) và ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết). Trạm và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
 
 ## 1. Tổng quan
 
@@ -19,7 +19,7 @@ src/
       index.ts             những gì feature cho bên ngoài dùng
     ...
   shared/
-    ui/<Tên>/              component nền của hệ thiết kế: Button, Icon, LoadError, Sidebar, Toast
+    ui/<Tên>/              component nền của hệ thiết kế: Button, Icon, LoadError, Modal, Sidebar, Toast
     api/                   client.ts (axios), errors.ts (ApiError), result.ts (Result)
     lib/                   hàm thật sự dùng chung: định dạng giờ, số, useResult (tải lại theo giờ)
     map/                   useBaseMap (tạo bản đồ nền), tintStyle (đổi màu nền), readToken
@@ -138,6 +138,8 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - Dữ liệu đầu trang lấy trong `loader`, truyền `request.signal` cho axios. Không gọi API lần đầu bằng `useEffect`.
 - Dữ liệu từ API thật: loader trả thẳng promise `toResult(...)`, không `await`, component đọc bằng `useResult`. Trang hiện ngay, API lỗi thì chỉ khung liên quan hiện `LoadError` chứ không mất cả trang.
 - Bộ lọc, tab, mục đang chọn để trên URL (`useSearchParams`), để gửi link được.
+- Ba trang quản lý trạm dùng chung một route `stations/:category` và một component; nhóm lấy từ `adminGroups`. `navKeyOf` phải lấy cả đoạn thứ hai của đường dẫn thì mục đang chọn ở thanh bên mới đúng.
+- Trang con cần tài khoản đang dùng thì đọc `useRouteLoaderData<LayoutData>('root')`, không gọi lại `getAccount`.
 
 ### API
 
@@ -148,6 +150,8 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - `POST /reservations` cần header `Idempotency-Key` (UUID): tạo một lần cho mỗi lần người dùng bấm, thử lại thì dùng lại khóa đó.
 - Danh sách nhận `page`, `page_size`, `search`, `sort_by`, `sort_dir` và trả `{"items", "page", "page_size", "total"}`. Riêng bảng tăng liên tục (sự kiện, log, lịch sử) dùng `cursor` / `next_cursor`, không có tổng số.
 - Thêm, sửa, xóa chỉ trả `{"id"}`. Cần dữ liệu mới thì gọi lại API danh sách hoặc chi tiết. Dòng trong danh sách ít trường hơn chi tiết, là hai kiểu riêng.
+- Thêm trạm phải khai luôn trụ sạc (loại xe, công suất, số cổng) hoặc tủ pin (số ngăn, loại pin). Thiếu thì BE trả 400 `STATION_EQUIPMENT_INVALID`, và trạm không có trụ sẽ không khớp bộ lọc nhóm nên biến mất khỏi chính trang vừa thêm.
+- Xóa trạm là xóa mềm, phải gửi `deleted_by`. Chưa có đăng nhập nên lấy tên tài khoản ở thanh bên.
 
 ### Hiển thị
 

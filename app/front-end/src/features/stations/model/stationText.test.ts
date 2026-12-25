@@ -4,6 +4,7 @@ import type { StationDetail } from './types'
 
 const detail = (patch: Partial<StationDetail> = {}): StationDetail => ({
   id: 'A', name: 'Trạm A', kind: 'charging', status: 'operational', lat: 21, lng: 105, free: 166, charging: 90,
+  address: 'Số 1 Lê Phụng Hiểu', operator: 'Green SM', opening_hours: '24/7',
   car_chargers: 128, motorbike_chargers: 0, power_kw_min: 60, power_kw_max: 60, power_estimated: true,
   ports_total: 256, ports_out_of_service: 0, batteries_total: null,
   simulated: true, simulated_at: '2026-12-24T11:10:00Z', ...patch,

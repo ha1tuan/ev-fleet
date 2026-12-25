@@ -27,6 +27,9 @@ const view: ProposalView = {
 const station: StationDetail = {
   ...to,
   status: 'operational',
+  address: 'Số 1 Lê Phụng Hiểu',
+  operator: 'Green SM',
+  opening_hours: '24/7',
   free: 7,
   charging: 3,
   car_chargers: 5,

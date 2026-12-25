@@ -5,3 +5,5 @@ export const layoutLoader = async () => {
   const [account, proposals] = await Promise.all([getAccount(), listProposals()])
   return { account, proposals }
 }
+
+export type LayoutData = Awaited<ReturnType<typeof layoutLoader>>

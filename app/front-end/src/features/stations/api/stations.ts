@@ -1,6 +1,13 @@
-import { API_BASE, getJson } from '@/shared/api/client'
+import { API_BASE, getJson, http } from '@/shared/api/client'
 import type { StationCategory } from '../model/category'
-import type { StationDetail, StationPage, StationQuery } from '../model/types'
+import type {
+  CreateStationBody,
+  StationDetail,
+  StationPage,
+  StationQuery,
+  StationStatus,
+  UpdateStationBody,
+} from '../model/types'
 
 export const listStations = (query: StationQuery, signal?: AbortSignal) =>
   getJson<StationPage>('/stations', { params: query, signal })
@@ -15,3 +22,23 @@ export const stationTilesUrl = (categories?: StationCategory[]) => {
   const filter = (categories ?? []).map((c) => `categories=${c}`).join('&')
   return filter ? `${base}?${filter}` : base
 }
+
+type IdResponse = { id: string }
+
+export const createStation = (body: CreateStationBody) =>
+  http.post<IdResponse>('/stations', body).then((response) => response.data)
+
+export const updateStation = (id: string, body: UpdateStationBody) =>
+  http.put<IdResponse>(`/stations/${encodeURIComponent(id)}`, body).then((response) => response.data)
+
+/** Đổi riêng trạng thái, ví dụ đóng hoặc mở lại trạm. */
+export const setStationStatus = (id: string, status: StationStatus) =>
+  http
+    .put<IdResponse>(`/stations/${encodeURIComponent(id)}/status`, { status })
+    .then((response) => response.data)
+
+/** Xóa mềm. Chưa có đăng nhập nên phải gửi kèm tên người xóa. */
+export const deleteStation = (id: string, deletedBy: string) =>
+  http
+    .delete<IdResponse>(`/stations/${encodeURIComponent(id)}`, { params: { deleted_by: deletedBy } })
+    .then((response) => response.data)

@@ -1,3 +1,4 @@
+import { adminGroups } from '@/features/stations'
 import type { SidebarItem } from '@/shared/ui/Sidebar'
 
 /** Thêm màn hình mới: thêm một object ở đây và một route trong router.tsx. */
@@ -22,7 +23,12 @@ export const navItems = (openProposals: number): SidebarItem[] => [
         label: 'Trạm',
         icon: 'station',
         children: [
-          { key: 'stations', label: 'Danh sách trạm', to: '/stations' },
+          // Mỗi nhóm trạm một trang quản lý riêng.
+          ...adminGroups.map((group) => ({
+            key: `stations-${group.key}`,
+            label: group.title,
+            to: `/stations/${group.key}`,
+          })),
           { key: 'scorecards', label: 'Đánh giá trạm', to: '/scorecards' },
         ],
       },
@@ -50,8 +56,13 @@ export const navItems = (openProposals: number): SidebarItem[] => [
 
 /** Màn hình có trong menu nhưng chưa làm. Làm xong màn hình nào thì xóa khỏi đây. */
 export const plannedScreens = [
-  'proposals', 'incidents', 'reservations', 'stations', 'scorecards',
+  'proposals', 'incidents', 'reservations', 'scorecards',
   'demand', 'planning', 'scenarios', 'thresholds', 'decisions',
 ]
 
-export const navKeyOf = (pathname: string) => pathname.split('/')[1] || 'overview'
+export const navKeyOf = (pathname: string) => {
+  // Ba trang quản lý trạm nằm cùng dưới /stations nên phải lấy cả đoạn thứ hai.
+  const [, first, second] = pathname.split('/')
+  if (first === 'stations' && second) return `stations-${second}`
+  return first || 'overview'
+}

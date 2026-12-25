@@ -8,6 +8,8 @@ import { UnavailablePage } from './UnavailablePage'
 
 export const router = createBrowserRouter([
   {
+    // Có id thì trang con đọc được tài khoản đang dùng bằng useRouteLoaderData.
+    id: 'root',
     path: '/',
     loader: layoutLoader,
     element: <AppLayout />,
@@ -20,6 +22,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, lazy: () => import('@/features/overview') },
           { path: 'map', lazy: () => import('@/features/map') },
+          { path: 'stations/:category', lazy: () => import('@/features/stations') },
           { path: 'proposals/:proposalId/decision', action: decisionAction },
           { path: '*', element: <UnavailablePage /> },
         ],
