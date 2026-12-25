@@ -1,5 +1,12 @@
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap, VectorTileSource } from 'maplibre-gl'
-import { stationTilesUrl, statusLabel, type StationKind, type StationTone } from '@/features/stations'
+import {
+  categoryParam,
+  stationTilesUrl,
+  statusLabel,
+  type StationCategory,
+  type StationKind,
+  type StationTone,
+} from '@/features/stations'
 import type { LatLng } from '@/shared/lib/geo'
 import { readToken } from '@/shared/map/readToken'
 import { SELECTED_LAYER } from './fleetLayers'
@@ -48,9 +55,14 @@ const pinFilter = (hiddenIds: string[]): FilterSpecification => [
 ]
 
 /** Thêm nguồn ô vector và ba lớp trạm, nằm dưới xe đang chọn. */
-export function addStationLayers(map: MapLibreMap) {
+export function addStationLayers(map: MapLibreMap, categories: StationCategory[]) {
   addPinImages(map)
-  map.addSource(SOURCE, { type: 'vector', tiles: [stationTilesUrl()], minzoom: MIN_ZOOM, maxzoom: MAX_ZOOM })
+  map.addSource(SOURCE, {
+    type: 'vector',
+    tiles: [tilesUrl(categories)],
+    minzoom: MIN_ZOOM,
+    maxzoom: MAX_ZOOM,
+  })
   map.addLayer(
     {
       id: CLUSTER_LAYER,
@@ -108,17 +120,24 @@ export function addStationLayers(map: MapLibreMap) {
     },
     SELECTED_LAYER,
   )
-  retryFailedTiles(map)
+  retryFailedTiles(map, categories)
+}
+
+const tilesUrl = (categories: StationCategory[]) => stationTilesUrl(categoryParam(categories))
+
+/** Đổi nhóm trạm thì ô cũ không còn đúng, phải tải lại. */
+export function setStationCategories(map: MapLibreMap, categories: StationCategory[]) {
+  map.getSource<VectorTileSource>(SOURCE)?.setTiles([tilesUrl(categories)])
 }
 
 /** MapLibre không tự tải lại ô đã lỗi. API chạy lại thì ghim phải tự hiện ra. */
-function retryFailedTiles(map: MapLibreMap) {
+function retryFailedTiles(map: MapLibreMap, categories: StationCategory[]) {
   let timer: ReturnType<typeof setTimeout> | undefined
   map.on('error', (event) => {
     if (!('sourceId' in event) || event.sourceId !== SOURCE) return
     timer ??= setTimeout(() => {
       timer = undefined
-      map.getSource<VectorTileSource>(SOURCE)?.setTiles([stationTilesUrl()])
+      setStationCategories(map, categories)
     }, RETRY_MS)
   })
   map.on('remove', () => clearTimeout(timer))

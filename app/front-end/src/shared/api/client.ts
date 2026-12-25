@@ -3,7 +3,12 @@ import { ApiError, toApiError } from './errors'
 
 export const API_BASE = '/api/v1'
 
-export const http = axios.create({ baseURL: API_BASE, timeout: 10_000 })
+// indexes: null để mảng thành `categories=a&categories=b`, dạng FastAPI đọc được.
+export const http = axios.create({
+  baseURL: API_BASE,
+  timeout: 10_000,
+  paramsSerializer: { indexes: null },
+})
 http.interceptors.response.use(undefined, (error: unknown) =>
   Promise.reject(isCancel(error) ? error : toApiError(error)),
 )

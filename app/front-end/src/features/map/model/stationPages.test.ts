@@ -1,8 +1,9 @@
+import { ALL_CATEGORIES } from '@/features/stations'
 import { expect, it } from 'vitest'
 import type { Vehicle } from '@/features/vehicles'
 import { readMapQuery } from './mapQuery'
 import { nearbyQuery, pickSelection } from './selection'
-import { listingQuery, pageRequests } from './stationPages'
+import { listingQuery, listStationPages, pageRequests } from './stationPages'
 
 it('gộp các trang thành ít request, không quá 100 dòng mỗi request', () => {
   expect(pageRequests(1)).toEqual([{ page: 1, page_size: 20 }])
@@ -28,8 +29,19 @@ it('chọn trạm thắng chọn xe, đề xuất lạ thì bỏ qua', () => {
 
 it('chưa chọn vị trí thì xếp trạm còn nhiều chỗ lên trước, chọn rồi thì xếp theo khoảng cách', () => {
   // BE mặc định sort_dir='asc', nên thiếu sort_dir là danh sách toàn trạm hết chỗ.
-  expect(listingQuery({ q: undefined, at: undefined })).toMatchObject({ sort_by: 'free', sort_dir: 'desc' })
-  expect(listingQuery({ q: 'a', at: { lat: 21, lng: 105 } })).toMatchObject({
+  expect(listingQuery({ q: undefined, at: undefined, categories: ALL_CATEGORIES })).toMatchObject({ sort_by: 'free', sort_dir: 'desc' })
+  expect(listingQuery({ q: 'a', at: { lat: 21, lng: 105 }, categories: ALL_CATEGORIES })).toMatchObject({
     search: 'a', sort_by: 'distance', sort_dir: 'asc', near_lat: 21, near_lng: 105,
   })
+})
+
+it('lọc đủ ba nhóm thì không gửi categories, lọc ít hơn thì gửi danh sách', () => {
+  const base = { q: undefined, at: undefined } as const
+  expect(listingQuery({ ...base, categories: ALL_CATEGORIES }).categories).toBeUndefined()
+  expect(listingQuery({ ...base, categories: ['swap'] }).categories).toEqual(['swap'])
+})
+
+it('không chọn nhóm nào thì trả danh sách rỗng, không gọi API', async () => {
+  const page = await listStationPages({ q: undefined, at: undefined, categories: [], pages: 1 })
+  expect(page).toMatchObject({ items: [], total: 0 })
 })

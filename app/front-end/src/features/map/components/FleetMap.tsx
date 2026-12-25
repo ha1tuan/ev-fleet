@@ -25,6 +25,7 @@ import {
   dimStationLayers,
   hideStationPins,
   PIN_LAYER,
+  setStationCategories,
   showStationLayers,
 } from '../model/stationLayers'
 import styles from './FleetMap.module.scss'
@@ -71,7 +72,8 @@ export function FleetMap({ vehicles, pins, demandCells, layers, query, station, 
   const origin = view?.vehicle ?? view?.from
   const highlighted = view?.vehicle ?? vehicle
   const highlightedId = highlighted?.id ?? ''
-  const { at } = query
+  const { at, categories } = query
+  const categoryKey = categories.join(',')
   const focusKey = [view?.proposal.id, station?.id, vehicle?.id, at?.lat, at?.lng].join('|')
 
   // Các lớp chồng lên nhau: chỉ mở mục nằm trên cùng.
@@ -90,14 +92,30 @@ export function FleetMap({ vehicles, pins, demandCells, layers, query, station, 
     }
   })
 
+  // Bọc trong useEffectEvent để lớp chỉ tạo một lần, vẫn lấy được bộ lọc mới nhất.
+  const initLayers = useEffectEvent((target: MapLibreMap) => {
+    addFleetLayers(target)
+    addStationLayers(target, categories)
+  })
   useEffect(() => {
     if (!map) return
-    addFleetLayers(map)
-    addStationLayers(map)
+    initLayers(map)
     map.on('click', (event) => openItem(map, event))
     map.on('mouseenter', CLICK_LAYERS, () => setOverItem(true))
     map.on('mouseleave', CLICK_LAYERS, () => setOverItem(false))
   }, [map])
+
+  // Lần đầu đã truyền trong addStationLayers, nên chỉ chạy khi người dùng đổi bộ lọc.
+  const firstRender = useRef(true)
+  const applyCategories = useEffectEvent((target: MapLibreMap) => setStationCategories(target, categories))
+  useEffect(() => {
+    if (!map) return
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    applyCategories(map)
+  }, [map, categoryKey])
 
   useEffect(() => {
     if (map) setData(map, VEHICLE_LAYER, vehicleFeatures(vehicles))
@@ -111,8 +129,9 @@ export function FleetMap({ vehicles, pins, demandCells, layers, query, station, 
     if (!map) return
     map.setLayoutProperty(VEHICLE_LAYER, 'visibility', layers.vehicles ? 'visible' : 'none')
     map.setLayoutProperty(DEMAND_LAYER, 'visibility', layers.demand ? 'visible' : 'none')
-    showStationLayers(map, layers.stations)
-  }, [map, layers.vehicles, layers.demand, layers.stations])
+    // Bỏ chọn hết nhóm thì bản đồ không còn trạm nào để hiện.
+    showStationLayers(map, layers.stations && categoryKey !== '')
+  }, [map, layers.vehicles, layers.demand, layers.stations, categoryKey])
 
   const pinnedIds = pins.map((pin) => pin.station.id).join('|')
   useEffect(() => {

@@ -1,6 +1,8 @@
 export { getStation, listStations, stationTilesUrl } from './api/stations'
 export { SimulatedNote } from './components/SimulatedNote'
 export { StationRow } from './components/StationRow'
+export { ALL_CATEGORIES, categoryParam, stationCategories } from './model/category'
 export { nextSlot, slotStart } from './model/slot'
 export { kindLabel, pinText, pinTone, stationFacts, stationName, statusLabel, type StationTone } from './model/stationText'
+export type { StationCategory } from './model/category'
 export type { StationDetail, StationKind, StationListItem, StationPage, StationQuery, StationRef } from './model/types'

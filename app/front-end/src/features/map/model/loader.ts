@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from 'react-router'
 import { listDemandCells } from '@/features/demand'
 import { listProposals } from '@/features/proposals'
-import { getStation, listStations, type StationDetail, type StationPage } from '@/features/stations'
+import { ALL_CATEGORIES, getStation, listStations, type StationDetail, type StationPage } from '@/features/stations'
 import { listVehicles } from '@/features/vehicles'
 import { toResult, type Result } from '@/shared/api/result'
 import { readMapQuery } from './mapQuery'
@@ -31,7 +31,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   else if (vehicle) stations.nearbyStations = toResult(listStations(nearbyQuery(vehicle), signal))
   else {
     if (query.tab === 'stations') stations.stationList = toResult(listStationPages(query, signal))
-    const unfiltered = query.q ? undefined : stations.stationList
+    const filtered = query.q || query.categories.length !== ALL_CATEGORIES.length
+    const unfiltered = filtered ? undefined : stations.stationList
     stations.stationTotal = unfiltered ?? toResult(countStations(signal))
   }
   return { vehicles, proposals, demandCells, ...stations }

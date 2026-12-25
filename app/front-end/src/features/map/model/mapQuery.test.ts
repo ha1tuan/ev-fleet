@@ -1,16 +1,30 @@
 import { describe, expect, it } from 'vitest'
+import { ALL_CATEGORIES } from '@/features/stations'
 import { mapLink, matches, readMapQuery } from './mapQuery'
 
 describe('trạng thái bản đồ trên URL', () => {
   it('bỏ qua giá trị lạ', () => {
-    expect(readMapQuery(new URLSearchParams('tab=x&band=y&q='))).toEqual({ tab: 'stations', pages: 1 })
+    expect(readMapQuery(new URLSearchParams('tab=x&band=y&q='))).toEqual({ tab: 'stations', categories: ALL_CATEGORIES, pages: 1 })
   })
   it('chọn mục mới thì bỏ mục cũ, giữ bộ lọc', () => {
     const query = readMapQuery(new URLSearchParams('tab=vehicles&band=low&vehicle=V1'))
     expect(mapLink(query, { proposal: 'P1' })).toBe('/map?tab=vehicles&band=low&proposal=P1')
     expect(mapLink(query, {})).toBe('/map?tab=vehicles&band=low')
-    expect(mapLink({ tab: 'stations', pages: 1 }, {})).toBe('/map')
+    expect(mapLink({ tab: 'stations', categories: ALL_CATEGORIES, pages: 1 }, {})).toBe('/map')
   })
+  it('đọc nhóm trạm trên URL, bỏ qua mã lạ', () => {
+    expect(readMapQuery(new URLSearchParams('')).categories).toEqual(ALL_CATEGORIES)
+    expect(readMapQuery(new URLSearchParams('cat=swap,xe_dap')).categories).toEqual(['swap'])
+    expect(readMapQuery(new URLSearchParams('cat=')).categories).toEqual([])
+  })
+  it('chọn đủ ba nhóm thì không ghi cat lên URL', () => {
+    const query = readMapQuery(new URLSearchParams(''))
+    expect(mapLink(query, {})).toBe('/map')
+    // URLSearchParams mã hóa dấu phẩy, giống tham số at.
+    expect(mapLink(query, { categories: ['swap', 'charging_car'] })).toBe('/map?cat=swap%2Ccharging_car')
+    expect(mapLink(query, { categories: [] })).toBe('/map?cat=')
+  })
+
   it('đọc vị trí đã chọn, bỏ qua vị trí sai', () => {
     const at = (value: string) => readMapQuery(new URLSearchParams({ at: value })).at
     expect(at('21.0114,105.85')).toEqual({ lat: 21.0114, lng: 105.85 })

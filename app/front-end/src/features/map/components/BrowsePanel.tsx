@@ -8,6 +8,7 @@ import { useResult } from '@/shared/lib/useResult'
 import { countStations } from '../model/loader'
 import { mapLink, type MapQuery } from '../model/mapQuery'
 import { BandDot } from './BandDot'
+import { CategoryFilter } from './CategoryFilter'
 import { SearchBox } from './SearchBox'
 import { StationList } from './StationList'
 
@@ -53,6 +54,7 @@ export function BrowsePanel({ query, stationList, stationTotal, vehicleCount, ve
             Xe {formatNumber(vehicleCount)}
           </Link>
         </div>
+        {!byVehicle && <CategoryFilter query={query} />}
         {byVehicle && (
           <div className="flex flex-wrap gap-1.5">
             {batteryBands.map((band) => {

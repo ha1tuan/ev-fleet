@@ -1,3 +1,4 @@
+import { ALL_CATEGORIES, type StationCategory } from '@/features/stations'
 import { batteryBands, type BatteryBand } from '@/features/vehicles'
 import type { LatLng } from '@/shared/lib/geo'
 
@@ -10,6 +11,8 @@ export type MapQuery = {
   q?: string
   /** Vị trí có nhiều trạm trùng nhau, danh sách xếp theo khoảng cách tới đây. */
   at?: LatLng
+  /** Nhóm trạm đang xem. Đủ ba nhóm là không lọc, rỗng là không hiện trạm nào. */
+  categories: StationCategory[]
   /** Số trang danh sách trạm đang mở. */
   pages: number
   station?: string
@@ -24,6 +27,12 @@ function readAt(value: string | null): LatLng | undefined {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined
 }
 
+function readCategories(value: string | null): StationCategory[] {
+  if (value === null) return ALL_CATEGORIES
+  const chosen = value.split(',')
+  return ALL_CATEGORIES.filter((key) => chosen.includes(key))
+}
+
 function readPages(value: string | null) {
   const pages = Number(value)
   return Number.isInteger(pages) && pages > 1 ? Math.min(pages, MAX_PAGES) : 1
@@ -36,6 +45,7 @@ export function readMapQuery(params: URLSearchParams): MapQuery {
     band: batteryBands.find((b) => b.key === params.get('band'))?.key,
     q: get('q'),
     at: readAt(params.get('at')),
+    categories: readCategories(params.get('cat')),
     pages: readPages(params.get('pages')),
     station: get('station'),
     vehicle: get('vehicle'),
@@ -48,7 +58,8 @@ export function mapLink(query: MapQuery, change: Partial<MapQuery>) {
   const next = { ...query, station: undefined, vehicle: undefined, proposal: undefined, ...change }
   if (next.tab !== 'stations') next.at = undefined
   // Danh sách khác đi thì mở lại từ trang đầu.
-  if (next.tab !== query.tab || next.q !== query.q || next.at !== query.at) next.pages = change.pages ?? 1
+  if (next.tab !== query.tab || next.q !== query.q || next.at !== query.at || next.categories !== query.categories)
+    next.pages = change.pages ?? 1
   const params = new URLSearchParams()
   if (next.tab === 'vehicles') params.set('tab', 'vehicles')
   for (const key of ['band', 'q'] as const) {
@@ -56,6 +67,7 @@ export function mapLink(query: MapQuery, change: Partial<MapQuery>) {
     if (value) params.set(key, value)
   }
   if (next.at) params.set('at', `${next.at.lat},${next.at.lng}`)
+  if (next.categories.length !== ALL_CATEGORIES.length) params.set('cat', next.categories.join(','))
   if (next.pages > 1) params.set('pages', String(next.pages))
   for (const key of ['station', 'vehicle', 'proposal'] as const) {
     const value = next[key]

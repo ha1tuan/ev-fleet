@@ -30,9 +30,14 @@ export type StationDetail = StationRef & {
   simulated_at: string
 }
 
+import type { StationCategory } from './category'
+
+export type { StationCategory }
+
 export type StationPage = { items: StationListItem[]; page: number; page_size: number; total: number }
 
 export type StationQuery = {
+  categories?: StationCategory[]
   page?: number
   page_size?: number
   search?: string
