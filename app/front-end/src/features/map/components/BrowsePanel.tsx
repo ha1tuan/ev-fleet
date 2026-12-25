@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Link, useNavigate } from 'react-router'
 import { nextSlot, type StationPage } from '@/features/stations'
 import { activityLabel, batteryBands, VehicleRow, type Vehicle } from '@/features/vehicles'
+import type { CategoryPage } from '@/features/categories'
 import type { Result } from '@/shared/api/result'
 import { formatNumber } from '@/shared/lib/format'
 import { useResult } from '@/shared/lib/useResult'
@@ -19,6 +20,8 @@ type Props = {
   query: MapQuery
   stationList?: Promise<Result<StationPage>>
   stationTotal?: Promise<Result<StationPage>>
+  /** Nhãn của bộ lọc nhóm trạm, lấy từ bảng danh mục. */
+  stationCategories?: Promise<Result<CategoryPage>>
   vehicleCount: number
   /** Xe đã lọc theo mức pin và biển số. */
   vehicles: Vehicle[]
@@ -30,7 +33,7 @@ const tabClass = (active: boolean) =>
     active ? 'border-action bg-action text-white' : 'border-line-strong hover:bg-hover',
   )
 
-export function BrowsePanel({ query, stationList, stationTotal, vehicleCount, vehicles }: Props) {
+export function BrowsePanel({ query, stationList, stationTotal, stationCategories, vehicleCount, vehicles }: Props) {
   const navigate = useNavigate()
   const byVehicle = query.tab === 'vehicles'
   const total = useResult('total', stationTotal, countStations, nextSlot)
@@ -54,7 +57,7 @@ export function BrowsePanel({ query, stationList, stationTotal, vehicleCount, ve
             Xe {formatNumber(vehicleCount)}
           </Link>
         </div>
-        {!byVehicle && <CategoryFilter query={query} />}
+        {!byVehicle && <CategoryFilter query={query} categories={stationCategories} />}
         {byVehicle && (
           <div className="flex flex-wrap gap-1.5">
             {batteryBands.map((band) => {

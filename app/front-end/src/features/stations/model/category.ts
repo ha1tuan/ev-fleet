@@ -1,6 +1,7 @@
 /**
- * Nhóm trạm người dùng chọn trên bản đồ. Mã khớp nhóm `station_category` của bảng danh mục ở BE;
- * nhãn để cứng ở đây vì chưa có API đọc danh mục.
+ * Nhóm trạm người dùng chọn trên bản đồ. Mã là một phần của hợp đồng API nên để ở đây, vì bộ lọc
+ * phải chạy được ngay cả khi chưa tải xong danh mục. Nhãn thật lấy từ `GET /categories`
+ * (nhóm `station_category`); nhãn dưới đây chỉ là dự phòng khi API chưa trả lời hoặc lỗi.
  */
 export const stationCategories = [
   { key: 'swap', label: 'Điểm đổi pin' },

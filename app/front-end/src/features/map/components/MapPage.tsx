@@ -85,6 +85,7 @@ export function MapPage() {
             query={query}
             stationList={data.stationList}
             stationTotal={data.stationTotal}
+            stationCategories={data.stationCategories}
             vehicleCount={vehicles.length}
             vehicles={filtered}
           />

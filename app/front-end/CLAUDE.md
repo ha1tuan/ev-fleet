@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Đã có khung chung, trang **Tổng quan** (`/`) và **Bản đồ** (`/map`). Trạm lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
+> Đã có khung chung, trang **Tổng quan** (`/`) và **Bản đồ** (`/map`). Trạm và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
 
 ## 1. Tổng quan
 
@@ -26,7 +26,7 @@ src/
   mocks/                   dữ liệu mẫu, chỉ features/*/api được import; xóa khi có API thật
 ```
 
-Tên feature (đề xuất, theo hợp đồng API): `account` (tài khoản đang dùng), `overview`, `map`, `proposals` (gồm cảnh báo), `vehicles`, `stations`, `incidents`, `reservations`, `demand`, `scorecards`, `thresholds`, `planning`, `scenarios`, `decisions`. Chỉ tạo khi bắt đầu làm feature đó, không tạo thư mục rỗng.
+Tên feature (đề xuất, theo hợp đồng API): `account` (tài khoản đang dùng), `categories` (danh mục dùng chung, cho nhãn của bộ lọc), `overview`, `map`, `proposals` (gồm cảnh báo), `vehicles`, `stations`, `incidents`, `reservations`, `demand`, `scorecards`, `thresholds`, `planning`, `scenarios`, `decisions`. Chỉ tạo khi bắt đầu làm feature đó, không tạo thư mục rỗng.
 
 **Hướng import:** `app` → `features` → `shared`, không đi ngược.
 - Từ ngoài feature chỉ import qua `index.ts`: `@/features/proposals`, không phải `@/features/proposals/api/...`.
