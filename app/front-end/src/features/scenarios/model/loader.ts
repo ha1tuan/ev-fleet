@@ -16,6 +16,8 @@ export type ScenarioAdminData = {
   contexts: Promise<Result<CategoryPage>>
   /** Loại xe, cho bảng số xe trong form. */
   vehicleTypes: Promise<Result<CategoryPage>>
+  /** Loại sự kiện, cho form sự kiện trong hộp thoại chi tiết. */
+  eventTypes: Promise<Result<CategoryPage>>
   /** Hai cái dưới chỉ có khi URL đang mở một kịch bản. */
   detail?: Promise<Result<ScenarioDetail>>
   events?: Promise<Result<ScenarioEventPage>>
@@ -34,6 +36,9 @@ export function loader({ request }: LoaderFunctionArgs): ScenarioAdminData {
     ),
     vehicleTypes: toResult(
       listCategories({ group: 'vehicle_type', page_size: GROUP_PAGE_SIZE }, signal),
+    ),
+    eventTypes: toResult(
+      listCategories({ group: 'scenario_event_type', page_size: GROUP_PAGE_SIZE }, signal),
     ),
   }
   if (query.scenario) {

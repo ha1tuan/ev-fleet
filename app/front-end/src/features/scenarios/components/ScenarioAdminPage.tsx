@@ -22,6 +22,9 @@ import { scenarioLink, scenarioListQuery } from '../model/adminQuery'
 import type { ScenarioAdminData } from '../model/loader'
 import { emptyForm, formOf, type ScenarioForm } from '../model/scenarioForm'
 import type { CreateScenarioBody, Scenario, UpdateScenarioBody } from '../model/types'
+import { listScenarioEvents } from '../api/scenarioEvents'
+import { EVENT_PAGE_SIZE } from './ScenarioEventTable'
+import { ScenarioDetailModal } from './ScenarioDetailModal'
 import { ScenarioFormModal } from './ScenarioFormModal'
 import { ScenarioTable } from './ScenarioTable'
 
@@ -29,7 +32,8 @@ import { ScenarioTable } from './ScenarioTable'
 type Editing = { turn: number; id?: string; form: ScenarioForm }
 
 export function ScenarioAdminPage() {
-  const { query, page, wards, contexts, vehicleTypes } = useLoaderData<ScenarioAdminData>()
+  const { query, page, wards, contexts, vehicleTypes, eventTypes, detail, events } =
+    useLoaderData<ScenarioAdminData>()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const toast = useToast()
@@ -49,7 +53,22 @@ export function ScenarioAdminPage() {
   const vehicleTypeList = useResult('vehicle_type', vehicleTypes, (signal) =>
     listCategories({ group: 'vehicle_type', page_size: GROUP_PAGE_SIZE }, signal),
   )
+  const eventTypeList = useResult('scenario_event_type', eventTypes, (signal) =>
+    listCategories({ group: 'scenario_event_type', page_size: GROUP_PAGE_SIZE }, signal),
+  )
   const wardList = useResult('wards', wards, (signal) => listWards(signal))
+
+  /** Chi tiết và sự kiện chỉ có khi URL đang mở một kịch bản; khóa theo id để đổi kịch bản là tải lại. */
+  const openId = query.scenario
+  const detailResult = useResult(openId ?? '', detail, (signal) =>
+    getScenario(openId ?? '', signal),
+  )
+  const eventResult = useResult(openId ?? '', events, (signal) =>
+    listScenarioEvents(
+      { scenario_id: openId ?? '', page: 1, page_size: EVENT_PAGE_SIZE },
+      signal,
+    ),
+  )
 
   const go = (change: Parameters<typeof scenarioLink>[1]) => navigate(scenarioLink(query, change))
 
@@ -212,6 +231,25 @@ export function ScenarioAdminPage() {
             onDelete={setRemoving}
           />
         </div>
+      )}
+
+      {openId && editing === null && (
+        <ScenarioDetailModal
+          scenarioId={openId}
+          detail={detailResult.data}
+          detailError={detailResult.error}
+          detailLoading={detailResult.loading}
+          onRetryDetail={detailResult.retry}
+          events={eventResult.data?.items ?? []}
+          eventsTotal={eventResult.data?.total ?? 0}
+          eventsError={eventResult.error}
+          eventsLoading={eventResult.loading}
+          onRetryEvents={eventResult.retry}
+          eventTypes={eventTypeList.data?.items ?? []}
+          wards={wardList.data?.items ?? []}
+          onClose={() => go({ scenario: undefined })}
+          onChanged={() => list.retry()}
+        />
       )}
 
       {editing && (
