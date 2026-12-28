@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Nguyên tắc viết code backend. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Đã có **phần dùng chung** (lớp cha, cache, dạng lỗi), module `station` đọc và ghi (`GET /stations`, `/stations/{id}`, `/stations/tiles/{z}/{x}/{y}`, `POST /stations`, `PUT /stations/{id}`, `PUT /stations/{id}/status`, `DELETE /stations/{id}` xóa mềm) và module `category` chỉ đọc (`GET /categories`). Chưa có đăng nhập, nên API chỉ nghe ở `127.0.0.1`.
+> Nguyên tắc viết code backend. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Đã có **phần dùng chung** (lớp cha, cache, dạng lỗi), module `station` đọc và ghi (`GET /stations`, `/stations/{id}`, `/stations/tiles/{z}/{x}/{y}`, `POST /stations`, `PUT /stations/{id}`, `PUT /stations/{id}/status`, `DELETE /stations/{id}` xóa mềm), module `scenario` đọc và ghi (11 endpoint của `/scenarios` và `/scenario-events`, kể cả `PUT /scenarios/{id}/active`), module `category` chỉ đọc (`GET /categories`) và module `ward` chỉ đọc (`GET /wards`, 126 phường của Hà Nội). Chưa có đăng nhập, nên API chỉ nghe ở `127.0.0.1`.
 
 ## 1. Tổng quan
 
@@ -36,7 +36,7 @@ db/
   sql/NNNN_<mô_tả>.sql               từng thay đổi, dùng để nâng cấp database đang có
 ```
 
-**Module:** `category h3grid hitl routing demand station dispatch scorecard planning scenario`.
+**Module:** `category ward h3grid hitl routing demand station dispatch scorecard planning scenario`.
 `category` là danh mục dùng chung (bảng `core.category_group`, `core.category`): mã hợp lệ và nhãn tiếng Việt cho các tham số dạng danh sách, ví dụ `categories` của trạm. Dùng cùng tên thư mục ở mọi tầng. Chỉ tạo thư mục ở `api` và `infrastructure` khi module cần tới.
 
 **Chiều phụ thuộc:** `host` → `api`, `infrastructure` → `application` → `domain`.
@@ -122,7 +122,7 @@ class UpdateStationRequest(BaseModel):
   - File đã áp vào database dùng chung thì không sửa, không xóa. Sai thì viết file mới.
   - Mỗi file chạy trong một transaction và ghi số của mình vào bảng `schema_migrations`, nên chạy lại lần hai sẽ báo lỗi và không đổi gì.
   - `schema.sql` tạo bảng `schema_migrations` và ghi sẵn các số đã gộp, để database mới không chạy lại file cũ.
-  - Ngoại lệ: `schema.sql` mới gộp tới `0001`. Chưa gộp `0002_core_tables.sql`, `0003_station_read.sql` (cần PostGIS), `0004_category_tables.sql`, `0005_station_category_filter.sql`, `0006_category_read.sql`, `0007_station_write.sql`, `0008_station_status.sql`, `0009_station_create_children.sql`, `0010_station_list_address.sql` và `0011_station_get_fields.sql`. Database mới tạo bằng `db/init-local.sh`, script này áp lần lượt mọi file trong `db/sql/` nên không dùng tới `schema.sql`; gộp thêm file vào `schema.sql` sẽ làm database mới áp hai lần.
+  - Ngoại lệ: `schema.sql` mới gộp tới `0001`. Chưa gộp `0002_core_tables.sql`, `0003_station_read.sql` (cần PostGIS), `0004_category_tables.sql`, `0005_station_category_filter.sql`, `0006_category_read.sql`, `0007_station_write.sql`, `0008_station_status.sql`, `0009_station_create_children.sql`, `0010_station_list_address.sql`, `0011_station_get_fields.sql`, `0012_scenario_tables.sql`, `0013_ward_read.sql`, `0014_scenario_routines.sql`, `0015_scenario_get_vehicle_counts.sql` và `0016_scenario_set_active.sql`. Database mới tạo bằng `db/init-local.sh`, script này áp lần lượt mọi file trong `db/sql/` nên không dùng tới `schema.sql`; gộp thêm file vào `schema.sql` sẽ làm database mới áp hai lần.
   - Thêm cột `NOT NULL` vào bảng đã có dữ liệu: phải có `DEFAULT`, hoặc điền dữ liệu trước rồi mới đặt `NOT NULL`.
   - Lệnh làm mất dữ liệu (`DROP`, `DELETE`, thu hẹp kiểu) phải hỏi trước.
 

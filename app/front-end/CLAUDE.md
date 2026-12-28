@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`) và ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết). Trạm và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
+> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`), ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết) và trang **Kịch bản** (`/scenarios`: bảng, thêm, sửa, bật tắt, xóa cứng, hộp thoại chi tiết kèm bảng sự kiện và form sự kiện). Trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
 
 ## 1. Tổng quan
 
@@ -26,7 +26,7 @@ src/
   mocks/                   dữ liệu mẫu, chỉ features/*/api được import; xóa khi có API thật
 ```
 
-Tên feature (đề xuất, theo hợp đồng API): `account` (tài khoản đang dùng), `categories` (danh mục dùng chung, cho nhãn của bộ lọc), `overview`, `map`, `proposals` (gồm cảnh báo), `vehicles`, `stations`, `incidents`, `reservations`, `demand`, `scorecards`, `thresholds`, `planning`, `scenarios`, `decisions`. Chỉ tạo khi bắt đầu làm feature đó, không tạo thư mục rỗng.
+Tên feature (đề xuất, theo hợp đồng API): `account` (tài khoản đang dùng), `categories` (danh mục dùng chung, cho nhãn của bộ lọc), `wards` (xã, phường của Hà Nội, cho ô chọn vùng), `overview`, `map`, `proposals` (gồm cảnh báo), `vehicles`, `stations`, `incidents`, `reservations`, `demand`, `scorecards`, `thresholds`, `planning`, `scenarios`, `decisions`. Chỉ tạo khi bắt đầu làm feature đó, không tạo thư mục rỗng.
 
 **Hướng import:** `app` → `features` → `shared`, không đi ngược.
 - Từ ngoài feature chỉ import qua `index.ts`: `@/features/proposals`, không phải `@/features/proposals/api/...`.
@@ -172,7 +172,7 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 ## 6. Dễ sai
 
 **BE hiện tại**
-- Mới có endpoint của trạm. Kiểu dữ liệu của các feature khác trong `features/*/model/types.ts` là tạm. Có hợp đồng thì sửa kiểu theo hợp đồng, đổi hàm trong `features/*/api` sang gọi API.
+- Mới có endpoint của trạm, kịch bản, phường và danh mục. Kiểu dữ liệu của các feature khác trong `features/*/model/types.ts` là tạm. Có hợp đồng thì sửa kiểu theo hợp đồng, đổi hàm trong `features/*/api` sang gọi API.
 - Số đang sạc và còn trống của trạm là số mô phỏng, đổi mỗi 10 phút. Nơi nào hiện số này phải có `SimulatedNote` hoặc ghi "Số mô phỏng".
 - Trạm trên bản đồ là ô vector (`/stations/tiles`), BE gom cụm sẵn. Không tải hết trạm về trình duyệt.
 - Quyết định duyệt, từ chối hiện chỉ lưu trong bộ nhớ, tải lại trang là mất.

@@ -23,6 +23,7 @@ export const router = createBrowserRouter([
           { index: true, lazy: () => import('@/features/overview') },
           { path: 'map', lazy: () => import('@/features/map') },
           { path: 'stations/:category', lazy: () => import('@/features/stations') },
+          { path: 'scenarios', lazy: () => import('@/features/scenarios') },
           { path: 'proposals/:proposalId/decision', action: decisionAction },
           { path: '*', element: <UnavailablePage /> },
         ],

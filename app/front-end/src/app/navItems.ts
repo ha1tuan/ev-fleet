@@ -57,7 +57,7 @@ export const navItems = (openProposals: number): SidebarItem[] => [
 /** Màn hình có trong menu nhưng chưa làm. Làm xong màn hình nào thì xóa khỏi đây. */
 export const plannedScreens = [
   'proposals', 'incidents', 'reservations', 'scorecards',
-  'demand', 'planning', 'scenarios', 'thresholds', 'decisions',
+  'demand', 'planning', 'thresholds', 'decisions',
 ]
 
 export const navKeyOf = (pathname: string) => {
