@@ -26,6 +26,18 @@ class CategoryPage(BaseModel):
     total: int
 
 
+class WardListItem(BaseModel):
+    id: UUID
+    name: str = Field(..., description="Tên phường để hiện lên màn hình, ví dụ `Phường Ba Đình`.")
+
+
+class WardPage(BaseModel):
+    items: list[WardListItem]
+    page: int
+    page_size: int
+    total: int
+
+
 class StationKind(StrEnum):
     charging = "charging"
     swap = "swap"

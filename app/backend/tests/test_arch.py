@@ -9,6 +9,7 @@ ROOTS = {"api", "core", "host"}
 # Module nào được gọi module nào, và chỉ gọi từ infrastructure/gateway/<module>.
 ALLOWED: dict[str, set[str]] = {
     "h3grid": set(),
+    "ward": set(),
     "hitl": set(),
     "routing": set(),
     "demand": {"h3grid"},

@@ -43,6 +43,39 @@ paths:
                 $ref: "#/components/schemas/CategoryPage"
         default:
           $ref: "#/components/responses/Error"
+  /wards:
+    get:
+      operationId: listWards
+      summary: Xã, phường của Hà Nội.
+      description: >-
+        Dùng cho ô tick chọn phường trong form kịch bản. Chỉ trả ranh giới cấp xã, phường
+        (`admin_level` 6), không trả ranh giới cả thành phố.
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+        - name: page_size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: search
+          in: query
+          description: Tìm theo tên phường, không phân biệt chữ hoa, chữ thường.
+          schema: {type: string, maxLength: 100}
+        - name: sort_by
+          in: query
+          schema: {type: string, enum: [name], default: name}
+        - name: sort_dir
+          in: query
+          schema: {type: string, enum: [asc, desc], default: asc}
+      responses:
+        "200":
+          description: Một trang xã, phường.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardPage"
+        default:
+          $ref: "#/components/responses/Error"
   /stations:
     get:
       operationId: listStations
@@ -361,6 +394,30 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CategoryListItem"
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+    WardListItem:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          description: Tên phường để hiện lên màn hình, ví dụ `Phường Ba Đình`.
+          type: string
+    WardPage:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WardListItem"
         page:
           type: integer
         page_size:
