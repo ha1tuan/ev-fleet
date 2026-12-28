@@ -1,0 +1,197 @@
+import { useState } from 'react'
+import { Link, useLoaderData, useNavigate, useSearchParams } from 'react-router'
+import { GROUP_PAGE_SIZE, labelsByCode, listCategories } from '@/features/categories'
+import { ApiError } from '@/shared/api/errors'
+import { formatNumber } from '@/shared/lib/format'
+import { useResult } from '@/shared/lib/useResult'
+import { Button, buttonClass } from '@/shared/ui/Button'
+import { LoadError } from '@/shared/ui/LoadError'
+import { Modal } from '@/shared/ui/Modal'
+import { useToast } from '@/shared/ui/Toast'
+import { deleteScenario, listScenarios, setScenarioActive } from '../api/scenarios'
+import { scenarioLink, scenarioListQuery } from '../model/adminQuery'
+import type { ScenarioAdminData } from '../model/loader'
+import type { Scenario } from '../model/types'
+import { ScenarioTable } from './ScenarioTable'
+
+export function ScenarioAdminPage() {
+  const { query, page, contexts } = useLoaderData<ScenarioAdminData>()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [busyId, setBusyId] = useState<string>()
+  /** Kịch bản đang chờ xác nhận xóa. */
+  const [removing, setRemoving] = useState<Scenario | null>(null)
+
+  const list = useResult(params.toString(), page, (signal) =>
+    listScenarios(scenarioListQuery(query), signal),
+  )
+  const contextList = useResult('scenario_context', contexts, (signal) =>
+    listCategories({ group: 'scenario_context', page_size: GROUP_PAGE_SIZE }, signal),
+  )
+  const contextLabels = labelsByCode(contextList.data)
+
+  const go = (change: Parameters<typeof scenarioLink>[1]) => navigate(scenarioLink(query, change))
+
+  /** Ghi xong thì tải lại danh sách, vì API ghi chỉ trả về id. */
+  async function run(id: string, work: () => Promise<unknown>, done: string) {
+    setBusyId(id)
+    try {
+      await work()
+      toast(done)
+      list.retry()
+    } catch (error) {
+      const api = error instanceof ApiError ? error : undefined
+      toast(api ? `Không lưu được (${api.code})` : 'Không lưu được, thử lại sau')
+    } finally {
+      setBusyId(undefined)
+    }
+  }
+
+  const onToggleActive = (item: Scenario) =>
+    void run(
+      item.id,
+      () => setScenarioActive(item.id, !item.is_active),
+      item.is_active ? 'Đã tắt kịch bản' : 'Đã bật kịch bản',
+    )
+
+  const onConfirmDelete = () => {
+    if (!removing) return
+    const item = removing
+    setRemoving(null)
+    void run(item.id, () => deleteScenario(item.id), 'Đã xóa kịch bản')
+  }
+
+  const total = list.data?.total ?? 0
+  const rows = list.data?.items ?? []
+  const filtering = Boolean(query.q || query.context || query.active !== undefined)
+  const empty = filtering ? 'Không có kịch bản nào khớp bộ lọc.' : 'Chưa có kịch bản nào.'
+
+  return (
+    <section className="grid content-start gap-4 p-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Kịch bản mô phỏng</h1>
+          <p className="text-muted">
+            {list.data ? `${formatNumber(total)} kịch bản` : 'Đang tải…'} · mỗi kịch bản là một ngày
+            mô phỏng
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap items-end gap-2">
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const value = new FormData(event.currentTarget).get('q')
+            go({ q: typeof value === 'string' ? value.trim() || undefined : undefined })
+          }}
+        >
+          <label className="sr-only" htmlFor="scenario-search">
+            Tìm theo mã hoặc tên kịch bản
+          </label>
+          <input
+            id="scenario-search"
+            name="q"
+            defaultValue={query.q ?? ''}
+            placeholder="Tìm theo mã hoặc tên"
+            className="min-h-9 w-72 rounded-lg border border-line-strong px-3 py-1.5 text-ink"
+          />
+          <Button type="submit">Tìm</Button>
+        </form>
+
+        <div className="grid gap-1">
+          <label className="text-sm text-muted" htmlFor="scenario-context">
+            Bối cảnh
+          </label>
+          <select
+            id="scenario-context"
+            value={query.context ?? ''}
+            onChange={(event) => go({ context: event.currentTarget.value || undefined })}
+            className="min-h-9 rounded-lg border border-line-strong px-2 py-1.5 text-ink"
+          >
+            <option value="">Mọi bối cảnh</option>
+            {Object.entries(contextLabels).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="grid gap-1">
+          <label className="text-sm text-muted" htmlFor="scenario-active">
+            Trạng thái
+          </label>
+          <select
+            id="scenario-active"
+            value={query.active === undefined ? '' : String(query.active)}
+            onChange={(event) =>
+              go({ active: event.currentTarget.value === '' ? undefined : event.currentTarget.value === 'true' })
+            }
+            className="min-h-9 rounded-lg border border-line-strong px-2 py-1.5 text-ink"
+          >
+            <option value="">Bật và tắt</option>
+            <option value="true">Đang bật</option>
+            <option value="false">Đang tắt</option>
+          </select>
+        </div>
+
+        {filtering && (
+          <Link
+            to={scenarioLink(query, { q: undefined, context: undefined, active: undefined })}
+            className={buttonClass('ghost')}
+          >
+            Xóa bộ lọc
+          </Link>
+        )}
+      </div>
+
+      {list.error && <LoadError error={list.error} retry={list.retry} loading={list.loading} />}
+      {!list.data ? (
+        list.loading && <p className="text-muted">Đang tải danh sách…</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-line p-1">
+          <ScenarioTable
+            query={query}
+            rows={rows}
+            total={total}
+            busyId={busyId}
+            empty={empty}
+            onEdit={() => {}}
+            onToggleActive={onToggleActive}
+            onDelete={setRemoving}
+          />
+        </div>
+      )}
+
+      {/* Xóa cứng, không khôi phục được, nên hỏi lại và nói rõ mất những gì. */}
+      <Modal
+        open={removing !== null}
+        title="Xóa kịch bản"
+        onClose={() => setRemoving(null)}
+        footer={
+          <>
+            <Button tone="ghost" onClick={() => setRemoving(null)}>
+              Hủy
+            </Button>
+            <Button tone="primary" className="bg-danger" onClick={onConfirmDelete}>
+              Xóa kịch bản
+            </Button>
+          </>
+        }
+      >
+        {removing && (
+          <p className="text-body">
+            Xóa <strong className="text-ink">{removing.name}</strong> (<code>{removing.code}</code>)?
+            {removing.event_count > 0
+              ? ` ${formatNumber(removing.event_count)} sự kiện của kịch bản này cũng mất theo.`
+              : ' Kịch bản này chưa có sự kiện nào.'}{' '}
+            Không khôi phục lại được.
+          </p>
+        )}
+      </Modal>
+    </section>
+  )
+}
