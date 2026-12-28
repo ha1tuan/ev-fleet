@@ -76,6 +76,405 @@ paths:
                 $ref: "#/components/schemas/WardPage"
         default:
           $ref: "#/components/responses/Error"
+  /scenarios:
+    get:
+      operationId: listScenarios
+      summary: Danh sách kịch bản mô phỏng.
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+        - name: page_size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: search
+          in: query
+          description: Tìm theo mã hoặc tên kịch bản. Để trống là không tìm.
+          schema: {type: string, maxLength: 100}
+        - name: sort_by
+          in: query
+          schema: {type: string, enum: [name, trip_count, updated_at], default: updated_at}
+        - name: sort_dir
+          in: query
+          schema: {type: string, enum: [asc, desc], default: desc}
+        - name: context_code
+          in: query
+          description: Mã bối cảnh trong nhóm danh mục `scenario_context`.
+          schema: {type: string, maxLength: 50}
+        - name: is_active
+          in: query
+          description: Bỏ trống là lấy cả kịch bản đang bật lẫn đang tắt.
+          schema: {type: boolean}
+      responses:
+        "200":
+          description: Một trang. Trang vượt quá dữ liệu thì `items` rỗng.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScenarioPage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createScenario
+      summary: Thêm kịch bản.
+      description: >-
+        Mã bối cảnh hoặc mã loại xe không có trong danh mục thì trả 400
+        `SCENARIO_CONTEXT_INVALID` hoặc `SCENARIO_VEHICLE_TYPE_INVALID`; `ward_ids` có id lạ
+        thì trả 400 `SCENARIO_WARD_INVALID`. Trùng `code` thì trả 409 `SCENARIO_CODE_TAKEN`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, description, context_code, trip_count, is_active, vehicle_counts, ward_ids]
+              additionalProperties: false
+              properties:
+                code:
+                  description: Khóa ổn định cho code gọi tới, không đổi khi sửa tên.
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                  pattern: "^[a-z][a-z0-9_]*$"
+                name: {type: string, minLength: 1, maxLength: 200}
+                description: {type: string, maxLength: 1000, nullable: true}
+                context_code:
+                  description: Mã bối cảnh trong nhóm danh mục `scenario_context`.
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                trip_count:
+                  description: Tổng số cuốc trong cả ngày mô phỏng.
+                  type: integer
+                  minimum: 0
+                  maximum: 10000000
+                is_active: {type: boolean}
+                vehicle_counts:
+                  description: Số xe mỗi loại. Mỗi loại xe nhiều nhất một dòng.
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [vehicle_type_code, vehicle_count]
+                    additionalProperties: false
+                    properties:
+                      vehicle_type_code: {type: string, minLength: 1, maxLength: 50}
+                      vehicle_count: {type: integer, minimum: 0, maximum: 10000000}
+                ward_ids:
+                  description: Vùng áp dụng. Mảng rỗng nghĩa là cả Hà Nội.
+                  type: array
+                  maxItems: 200
+                  items: {type: string, format: uuid}
+      responses:
+        "201":
+          description: Đã thêm.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /scenarios/{id}:
+    get:
+      operationId: getScenario
+      summary: Chi tiết một kịch bản. Không có thì 404 `SCENARIO_NOT_FOUND`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Chi tiết kịch bản.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScenarioDetail"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: updateScenario
+      summary: Sửa kịch bản. Ghi lại toàn bộ số xe và vùng, không gộp với dữ liệu cũ.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, description, context_code, trip_count, is_active, vehicle_counts, ward_ids]
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                  pattern: "^[a-z][a-z0-9_]*$"
+                name: {type: string, minLength: 1, maxLength: 200}
+                description: {type: string, maxLength: 1000, nullable: true}
+                context_code: {type: string, minLength: 1, maxLength: 50}
+                trip_count: {type: integer, minimum: 0, maximum: 10000000}
+                is_active: {type: boolean}
+                vehicle_counts:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [vehicle_type_code, vehicle_count]
+                    additionalProperties: false
+                    properties:
+                      vehicle_type_code: {type: string, minLength: 1, maxLength: 50}
+                      vehicle_count: {type: integer, minimum: 0, maximum: 10000000}
+                ward_ids:
+                  type: array
+                  maxItems: 200
+                  items: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Đã sửa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteScenario
+      summary: Xóa hẳn kịch bản, kèm số xe, vùng và mọi sự kiện của nó.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Đã xóa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /scenarios/{id}/active:
+    put:
+      operationId: setScenarioActive
+      summary: Bật hoặc tắt kịch bản. Nhiều kịch bản cùng bật được.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_active]
+              additionalProperties: false
+              properties:
+                is_active: {type: boolean}
+      responses:
+        "200":
+          description: Đã đổi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /scenario-events:
+    get:
+      operationId: listScenarioEvents
+      summary: Sự kiện của một kịch bản.
+      description: Luôn xem theo từng kịch bản, nên `scenario_id` là bắt buộc.
+      parameters:
+        - name: scenario_id
+          in: query
+          required: true
+          schema: {type: string, format: uuid}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000000, default: 1}
+        - name: page_size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: search
+          in: query
+          description: Tìm theo tên sự kiện. Để trống là không tìm.
+          schema: {type: string, maxLength: 100}
+        - name: sort_by
+          in: query
+          schema: {type: string, enum: [starts_at, event_type_code], default: starts_at}
+        - name: sort_dir
+          in: query
+          schema: {type: string, enum: [asc, desc], default: asc}
+      responses:
+        "200":
+          description: Một trang sự kiện.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScenarioEventPage"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createScenarioEvent
+      summary: Thêm sự kiện vào một kịch bản.
+      description: >-
+        `station_down` cần `station_id` và không nhận `magnitude`; `demand_surge` và
+        `traffic_jam` cần `magnitude` và không nhận `station_id`. Sai thì trả 400
+        `SCENARIO_EVENT_TARGET_INVALID`. Khung giờ vắt qua nửa đêm trả 400
+        `SCENARIO_EVENT_TIME_INVALID`, phải tách thành hai sự kiện.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scenario_id, event_type_code, name, starts_at, ends_at, station_id, magnitude, params, ward_ids, is_active]
+              additionalProperties: false
+              properties:
+                scenario_id: {type: string, format: uuid}
+                event_type_code:
+                  description: Mã loại sự kiện trong nhóm danh mục `scenario_event_type`.
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                name: {type: string, maxLength: 200, nullable: true}
+                starts_at:
+                  description: >-
+                    Giờ bắt đầu trong ngày mô phỏng, theo giờ Hà Nội. **Không phải mốc RFC 3339
+                    UTC** như các trường thời gian khác của repo. Nhận `HH:MM` hoặc `HH:MM:SS`,
+                    phản hồi luôn trả `HH:MM:SS`.
+                  allOf:
+                    - {type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", example: "07:00"}
+                ends_at:
+                  description: Giờ kết thúc, phải lớn hơn `starts_at`. Cùng dạng `starts_at`.
+                  allOf:
+                    - {type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", example: "07:00"}
+                station_id:
+                  description: Trạm bị nhắm tới, chỉ dùng cho `station_down`.
+                  type: string
+                  format: uuid
+                  nullable: true
+                magnitude:
+                  description: Hệ số nhân, phải lớn hơn 0. Chỉ dùng cho `demand_surge`, `traffic_jam`.
+                  type: number
+                  format: double
+                  exclusiveMinimum: 0
+                  maximum: 1000
+                  nullable: true
+                params:
+                  description: >-
+                    Tham số riêng của loại sự kiện. Backend từ chối object lồng quá 3 cấp,
+                    quá 20 khóa hoặc dài quá 2000 ký tự khi ghi thành JSON.
+                  type: object
+                  default: {}
+                ward_ids:
+                  description: Vùng của sự kiện. Mảng rỗng nghĩa là theo vùng của kịch bản.
+                  type: array
+                  maxItems: 200
+                  items: {type: string, format: uuid}
+                is_active: {type: boolean}
+      responses:
+        "201":
+          description: Đã thêm.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /scenario-events/{id}:
+    get:
+      operationId: getScenarioEvent
+      summary: Chi tiết một sự kiện. Không có thì 404 `SCENARIO_EVENT_NOT_FOUND`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Chi tiết sự kiện.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScenarioEventDetail"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: updateScenarioEvent
+      summary: Sửa sự kiện. Ghi lại toàn bộ vùng, không gộp với dữ liệu cũ.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scenario_id, event_type_code, name, starts_at, ends_at, station_id, magnitude, params, ward_ids, is_active]
+              additionalProperties: false
+              properties:
+                scenario_id: {type: string, format: uuid}
+                event_type_code: {type: string, minLength: 1, maxLength: 50}
+                name: {type: string, maxLength: 200, nullable: true}
+                starts_at:
+                  description: Giờ trong ngày theo giờ Hà Nội, không phải mốc RFC 3339 UTC.
+                  allOf:
+                    - {type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", example: "07:00"}
+                ends_at:
+                  description: Giờ kết thúc, phải lớn hơn `starts_at`.
+                  allOf:
+                    - {type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", example: "07:00"}
+                station_id: {type: string, format: uuid, nullable: true}
+                magnitude:
+                  type: number
+                  format: double
+                  exclusiveMinimum: 0
+                  maximum: 1000
+                  nullable: true
+                params: {type: object, default: {}}
+                ward_ids:
+                  type: array
+                  maxItems: 200
+                  items: {type: string, format: uuid}
+                is_active: {type: boolean}
+      responses:
+        "200":
+          description: Đã sửa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteScenarioEvent
+      summary: Xóa hẳn một sự kiện, kèm vùng của nó.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Đã xóa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        default:
+          $ref: "#/components/responses/Error"
   /stations:
     get:
       operationId: listStations
@@ -424,6 +823,140 @@ components:
           type: integer
         total:
           type: integer
+    ScenarioListItem:
+      type: object
+      required: [id, code, name, context_code, context_name, trip_count, vehicle_total, ward_count, event_count, is_active, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        context_code: {type: string}
+        context_name:
+          description: Nhãn tiếng Việt của bối cảnh, lấy từ danh mục.
+          type: string
+        trip_count: {type: integer}
+        vehicle_total:
+          description: Tổng số xe của mọi loại.
+          type: integer
+        ward_count:
+          description: Số xã, phường trong vùng. 0 nghĩa là cả Hà Nội.
+          type: integer
+        event_count: {type: integer}
+        is_active: {type: boolean}
+        updated_at: {type: string, format: date-time}
+    ScenarioPage:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScenarioListItem"
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+    ScenarioVehicleCount:
+      type: object
+      required: [vehicle_type_code, vehicle_type_name, vehicle_count]
+      properties:
+        vehicle_type_code: {type: string}
+        vehicle_type_name:
+          description: Nhãn tiếng Việt của loại xe, lấy từ danh mục.
+          type: string
+        vehicle_count: {type: integer}
+    ScenarioDetail:
+      description: >-
+        Không lặp lại `vehicle_total` và `ward_count` của dòng danh sách: hai số đó tính được
+        từ `vehicle_counts` và `ward_ids` ngay trong phản hồi này.
+      type: object
+      required: [id, code, name, description, context_code, context_name, trip_count, event_count, is_active, vehicle_counts, ward_ids, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        description: {type: string, nullable: true}
+        context_code: {type: string}
+        context_name: {type: string}
+        trip_count: {type: integer}
+        event_count: {type: integer}
+        is_active: {type: boolean}
+        vehicle_counts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScenarioVehicleCount"
+        ward_ids:
+          description: Vùng áp dụng. Mảng rỗng nghĩa là cả Hà Nội.
+          type: array
+          items: {type: string, format: uuid}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ScenarioEventListItem:
+      type: object
+      required: [id, scenario_id, event_type_code, event_type_name, name, starts_at, ends_at, station_id, station_name, magnitude, ward_count, is_active]
+      properties:
+        id: {type: string, format: uuid}
+        scenario_id: {type: string, format: uuid}
+        event_type_code: {type: string}
+        event_type_name:
+          description: Nhãn tiếng Việt của loại sự kiện, lấy từ danh mục.
+          type: string
+        name: {type: string, nullable: true}
+        starts_at:
+          description: >-
+            Giờ bắt đầu trong ngày mô phỏng, theo giờ Hà Nội, dạng `HH:MM:SS`. **Không phải
+            mốc RFC 3339 UTC** như các trường thời gian khác của repo.
+          type: string
+          example: "07:00:00"
+        ends_at:
+          description: Giờ kết thúc, dạng `HH:MM:SS` giờ Hà Nội.
+          type: string
+          example: "09:00:00"
+        station_id: {type: string, format: uuid, nullable: true}
+        station_name: {type: string, nullable: true}
+        magnitude: {type: number, format: double, nullable: true}
+        ward_count:
+          description: Số xã, phường của sự kiện. 0 nghĩa là theo vùng của kịch bản.
+          type: integer
+        is_active: {type: boolean}
+    ScenarioEventPage:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScenarioEventListItem"
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+    ScenarioEventDetail:
+      type: object
+      required: [id, scenario_id, event_type_code, event_type_name, name, starts_at, ends_at, station_id, station_name, magnitude, params, ward_ids, is_active]
+      properties:
+        id: {type: string, format: uuid}
+        scenario_id: {type: string, format: uuid}
+        event_type_code: {type: string}
+        event_type_name: {type: string}
+        name: {type: string, nullable: true}
+        starts_at:
+          description: Giờ trong ngày theo giờ Hà Nội, dạng `HH:MM:SS`, không phải mốc RFC 3339 UTC.
+          type: string
+          example: "07:00:00"
+        ends_at:
+          description: Giờ kết thúc, dạng `HH:MM:SS` giờ Hà Nội.
+          type: string
+          example: "09:00:00"
+        station_id: {type: string, format: uuid, nullable: true}
+        station_name: {type: string, nullable: true}
+        magnitude: {type: number, format: double, nullable: true}
+        params:
+          description: Tham số riêng của loại sự kiện.
+          type: object
+        ward_ids:
+          description: Vùng của sự kiện. Mảng rỗng nghĩa là theo vùng của kịch bản.
+          type: array
+          items: {type: string, format: uuid}
+        is_active: {type: boolean}
     StationKind:
       description: charging là trạm sạc, swap là điểm đổi pin.
       type: string

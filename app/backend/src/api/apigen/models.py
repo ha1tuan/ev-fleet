@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field
@@ -36,6 +37,109 @@ class WardPage(BaseModel):
     page: int
     page_size: int
     total: int
+
+
+class ScenarioListItem(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    context_code: str
+    context_name: str = Field(..., description="Nhãn tiếng Việt của bối cảnh, lấy từ danh mục.")
+    trip_count: int
+    vehicle_total: int = Field(..., description="Tổng số xe của mọi loại.")
+    ward_count: int = Field(..., description="Số xã, phường trong vùng. 0 nghĩa là cả Hà Nội.")
+    event_count: int
+    is_active: bool
+    updated_at: AwareDatetime
+
+
+class ScenarioPage(BaseModel):
+    items: list[ScenarioListItem]
+    page: int
+    page_size: int
+    total: int
+
+
+class ScenarioVehicleCount(BaseModel):
+    vehicle_type_code: str
+    vehicle_type_name: str = Field(..., description="Nhãn tiếng Việt của loại xe, lấy từ danh mục.")
+    vehicle_count: int
+
+
+class ScenarioDetail(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    description: str | None = Field(...)
+    context_code: str
+    context_name: str
+    trip_count: int
+    event_count: int
+    is_active: bool
+    vehicle_counts: list[ScenarioVehicleCount]
+    ward_ids: list[UUID] = Field(..., description="Vùng áp dụng. Mảng rỗng nghĩa là cả Hà Nội.")
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+
+
+class ScenarioEventListItem(BaseModel):
+    id: UUID
+    scenario_id: UUID
+    event_type_code: str
+    event_type_name: str = Field(
+        ..., description="Nhãn tiếng Việt của loại sự kiện, lấy từ danh mục."
+    )
+    name: str | None = Field(...)
+    starts_at: str = Field(
+        ...,
+        description="Giờ bắt đầu trong ngày mô phỏng, theo giờ Hà Nội, dạng `HH:MM:SS`. **Không phải mốc RFC 3339 UTC** như các trường thời gian khác của repo.",
+        examples=["07:00:00"],
+    )
+    ends_at: str = Field(
+        ...,
+        description="Giờ kết thúc, dạng `HH:MM:SS` giờ Hà Nội.",
+        examples=["09:00:00"],
+    )
+    station_id: UUID | None = Field(...)
+    station_name: str | None = Field(...)
+    magnitude: float | None = Field(...)
+    ward_count: int = Field(
+        ..., description="Số xã, phường của sự kiện. 0 nghĩa là theo vùng của kịch bản."
+    )
+    is_active: bool
+
+
+class ScenarioEventPage(BaseModel):
+    items: list[ScenarioEventListItem]
+    page: int
+    page_size: int
+    total: int
+
+
+class ScenarioEventDetail(BaseModel):
+    id: UUID
+    scenario_id: UUID
+    event_type_code: str
+    event_type_name: str
+    name: str | None = Field(...)
+    starts_at: str = Field(
+        ...,
+        description="Giờ trong ngày theo giờ Hà Nội, dạng `HH:MM:SS`, không phải mốc RFC 3339 UTC.",
+        examples=["07:00:00"],
+    )
+    ends_at: str = Field(
+        ...,
+        description="Giờ kết thúc, dạng `HH:MM:SS` giờ Hà Nội.",
+        examples=["09:00:00"],
+    )
+    station_id: UUID | None = Field(...)
+    station_name: str | None = Field(...)
+    magnitude: float | None = Field(...)
+    params: dict[str, Any] = Field(..., description="Tham số riêng của loại sự kiện.")
+    ward_ids: list[UUID] = Field(
+        ..., description="Vùng của sự kiện. Mảng rỗng nghĩa là theo vùng của kịch bản."
+    )
+    is_active: bool
 
 
 class StationKind(StrEnum):

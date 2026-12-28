@@ -84,7 +84,15 @@ async def test_create_writes_children(station_db: PgTransactor) -> None:
         assert await count(conn, "scenario_ward", "scenario_id", id) == 1
 
         [detail] = await call_function(conn, "scenario_get", {"id": id})
-        assert detail["vehicle_counts"] == {"car": 150, "motorbike": 600}
+        # Chi tiết trả mảng có sẵn nhãn tiếng Việt, để web khỏi gọi thêm API danh mục.
+        assert detail["vehicle_counts"] == [
+            {"vehicle_type_code": "car", "vehicle_type_name": "Xe ô tô", "vehicle_count": 150},
+            {
+                "vehicle_type_code": "motorbike",
+                "vehicle_type_name": "Xe máy",
+                "vehicle_count": 600,
+            },
+        ]
         assert detail["ward_ids"] == [WARD]
         assert detail["context_code"] == "normal_day"
         assert detail["context_name"] == "Ngày thường"
@@ -102,7 +110,9 @@ async def test_update_replaces_children(station_db: PgTransactor) -> None:
         )
         [detail] = await call_function(conn, "scenario_get", {"id": id})
         # delete rồi insert: không được sót 'motorbike' của lần tạo.
-        assert detail["vehicle_counts"] == {"car": 7}
+        assert detail["vehicle_counts"] == [
+            {"vehicle_type_code": "car", "vehicle_type_name": "Xe ô tô", "vehicle_count": 7}
+        ]
         assert detail["ward_ids"] == []
         assert detail["trip_count"] == 9
         assert await count(conn, "scenario_vehicle_count", "scenario_id", id) == 1

@@ -4,6 +4,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx
+import yaml
+from conftest import REPO
 from test_http import check_error
 
 from host.app import create_app
@@ -38,3 +40,27 @@ async def test_unknown_path(station_dsn: str) -> None:
     async with open_client(station_dsn) as client:
         check_error(await client.get("/api/v1/khong-co"), 404, "NOT_FOUND")
         check_error(await client.get("/stations"), 404, "NOT_FOUND")
+
+
+def test_contract_declares_every_scenario_operation() -> None:
+    """Hợp đồng là nguồn chung của backend và web, nên đếm đủ 11 endpoint của kịch bản."""
+    contract = yaml.safe_load((REPO / "contracts/openapi.yaml").read_text(encoding="utf-8"))
+    found = {
+        operation["operationId"]
+        for path, methods in contract["paths"].items()
+        if path.startswith(("/scenarios", "/scenario-events"))
+        for operation in methods.values()
+    }
+    assert found == {
+        "listScenarios",
+        "createScenario",
+        "getScenario",
+        "updateScenario",
+        "setScenarioActive",
+        "deleteScenario",
+        "listScenarioEvents",
+        "createScenarioEvent",
+        "getScenarioEvent",
+        "updateScenarioEvent",
+        "deleteScenarioEvent",
+    }
