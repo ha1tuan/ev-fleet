@@ -8,20 +8,36 @@ import { Button, buttonClass } from '@/shared/ui/Button'
 import { LoadError } from '@/shared/ui/LoadError'
 import { Modal } from '@/shared/ui/Modal'
 import { useToast } from '@/shared/ui/Toast'
-import { deleteScenario, listScenarios, setScenarioActive } from '../api/scenarios'
+import { listWards } from '@/features/wards'
+import { Icon } from '@/shared/ui/Icon'
+import {
+  createScenario,
+  deleteScenario,
+  getScenario,
+  listScenarios,
+  setScenarioActive,
+  updateScenario,
+} from '../api/scenarios'
 import { scenarioLink, scenarioListQuery } from '../model/adminQuery'
 import type { ScenarioAdminData } from '../model/loader'
-import type { Scenario } from '../model/types'
+import { emptyForm, formOf, type ScenarioForm } from '../model/scenarioForm'
+import type { CreateScenarioBody, Scenario, UpdateScenarioBody } from '../model/types'
+import { ScenarioFormModal } from './ScenarioFormModal'
 import { ScenarioTable } from './ScenarioTable'
 
+/** Mỗi lần mở form là một lượt riêng, để state trong form bắt đầu lại từ đầu. */
+type Editing = { turn: number; id?: string; form: ScenarioForm }
+
 export function ScenarioAdminPage() {
-  const { query, page, contexts } = useLoaderData<ScenarioAdminData>()
+  const { query, page, wards, contexts, vehicleTypes } = useLoaderData<ScenarioAdminData>()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const toast = useToast()
   const [busyId, setBusyId] = useState<string>()
   /** Kịch bản đang chờ xác nhận xóa. */
   const [removing, setRemoving] = useState<Scenario | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
+  const [turn, setTurn] = useState(0)
 
   const list = useResult(params.toString(), page, (signal) =>
     listScenarios(scenarioListQuery(query), signal),
@@ -30,6 +46,10 @@ export function ScenarioAdminPage() {
     listCategories({ group: 'scenario_context', page_size: GROUP_PAGE_SIZE }, signal),
   )
   const contextLabels = labelsByCode(contextList.data)
+  const vehicleTypeList = useResult('vehicle_type', vehicleTypes, (signal) =>
+    listCategories({ group: 'vehicle_type', page_size: GROUP_PAGE_SIZE }, signal),
+  )
+  const wardList = useResult('wards', wards, (signal) => listWards(signal))
 
   const go = (change: Parameters<typeof scenarioLink>[1]) => navigate(scenarioLink(query, change))
 
@@ -39,6 +59,7 @@ export function ScenarioAdminPage() {
     try {
       await work()
       toast(done)
+      setEditing(null)
       list.retry()
     } catch (error) {
       const api = error instanceof ApiError ? error : undefined
@@ -54,6 +75,29 @@ export function ScenarioAdminPage() {
       () => setScenarioActive(item.id, !item.is_active),
       item.is_active ? 'Đã tắt kịch bản' : 'Đã bật kịch bản',
     )
+
+  /** Mở form: mỗi lượt một `turn` để state trong form bắt đầu lại từ giá trị mới. */
+  const open = (next: Omit<Editing, 'turn'>) => {
+    setTurn(turn + 1)
+    setEditing({ ...next, turn: turn + 1 })
+  }
+
+  const onCreate = (body: CreateScenarioBody) =>
+    run('new', () => createScenario(body), 'Đã thêm kịch bản')
+  const onUpdate = (id: string, body: UpdateScenarioBody) =>
+    run(id, () => updateScenario(id, body), 'Đã lưu thay đổi')
+
+  /** Form sửa cần đủ trường nên phải đọc chi tiết trước; không dùng `run` vì `run` đóng form. */
+  async function onEdit(item: Scenario) {
+    setBusyId(item.id)
+    try {
+      open({ id: item.id, form: formOf(await getScenario(item.id)) })
+    } catch {
+      toast('Không mở được form sửa, thử lại sau')
+    } finally {
+      setBusyId(undefined)
+    }
+  }
 
   const onConfirmDelete = () => {
     if (!removing) return
@@ -77,6 +121,10 @@ export function ScenarioAdminPage() {
             mô phỏng
           </p>
         </div>
+        <Button tone="primary" onClick={() => open({ form: emptyForm() })}>
+          <Icon name="plus" />
+          Thêm kịch bản
+        </Button>
       </header>
 
       <div className="flex flex-wrap items-end gap-2">
@@ -159,11 +207,26 @@ export function ScenarioAdminPage() {
             total={total}
             busyId={busyId}
             empty={empty}
-            onEdit={() => {}}
+            onEdit={(item) => void onEdit(item)}
             onToggleActive={onToggleActive}
             onDelete={setRemoving}
           />
         </div>
+      )}
+
+      {editing && (
+        <ScenarioFormModal
+          key={editing.turn}
+          id={editing.id}
+          initial={editing.form}
+          contexts={contextList.data?.items ?? []}
+          vehicleTypes={vehicleTypeList.data?.items ?? []}
+          wards={wardList.data?.items ?? []}
+          busy={busyId !== undefined}
+          onClose={() => setEditing(null)}
+          onCreate={onCreate}
+          onUpdate={onUpdate}
+        />
       )}
 
       {/* Xóa cứng, không khôi phục được, nên hỏi lại và nói rõ mất những gì. */}

@@ -14,6 +14,8 @@ export type ScenarioAdminData = {
   wards: Promise<Result<WardPage>>
   /** Nhãn tiếng Việt của bối cảnh, cho bộ lọc và form. */
   contexts: Promise<Result<CategoryPage>>
+  /** Loại xe, cho bảng số xe trong form. */
+  vehicleTypes: Promise<Result<CategoryPage>>
   /** Hai cái dưới chỉ có khi URL đang mở một kịch bản. */
   detail?: Promise<Result<ScenarioDetail>>
   events?: Promise<Result<ScenarioEventPage>>
@@ -29,6 +31,9 @@ export function loader({ request }: LoaderFunctionArgs): ScenarioAdminData {
     wards: toResult(listWards(signal)),
     contexts: toResult(
       listCategories({ group: 'scenario_context', page_size: GROUP_PAGE_SIZE }, signal),
+    ),
+    vehicleTypes: toResult(
+      listCategories({ group: 'vehicle_type', page_size: GROUP_PAGE_SIZE }, signal),
     ),
   }
   if (query.scenario) {

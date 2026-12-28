@@ -1,0 +1,82 @@
+import { expect, it } from 'vitest'
+import { bodyOf, emptyForm, formOf, validateForm } from './scenarioForm'
+import type { ScenarioDetail } from './types'
+
+const detail: ScenarioDetail = {
+  id: 's1',
+  code: 'kb_mua',
+  name: 'Ngày mưa',
+  description: 'Mưa cả ngày',
+  context_code: 'rain',
+  context_name: 'Trời mưa',
+  trip_count: 12000,
+  event_count: 2,
+  is_active: true,
+  vehicle_counts: [
+    { vehicle_type_code: 'car', vehicle_type_name: 'Xe ô tô', vehicle_count: 150 },
+    { vehicle_type_code: 'motorbike', vehicle_type_name: 'Xe máy', vehicle_count: 600 },
+  ],
+  ward_ids: ['w1', 'w2'],
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-28T03:00:00Z',
+}
+
+it('form rỗng có bối cảnh trống và không phường nào', () => {
+  const form = emptyForm()
+  expect(form.context_code).toBe('')
+  expect(form.ward_ids).toEqual([])
+  expect(form.is_active).toBe(false)
+})
+
+it('formOf giữ đủ số xe từng loại và ward_ids', () => {
+  const form = formOf(detail)
+  expect(form.code).toBe('kb_mua')
+  expect(form.trip_count).toBe('12000')
+  expect(form.counts).toEqual({ car: '150', motorbike: '600' })
+  expect(form.ward_ids).toEqual(['w1', 'w2'])
+  expect(form.description).toBe('Mưa cả ngày')
+})
+
+it('bodyOf bỏ loại xe có số 0 hoặc để trống', () => {
+  const form = { ...formOf(detail), counts: { car: '150', motorbike: '0', swap: '' } }
+  expect(bodyOf(form).vehicle_counts).toEqual([{ vehicle_type_code: 'car', vehicle_count: 150 }])
+})
+
+it('bodyOf giữ mảng phường rỗng, vì rỗng nghĩa là cả Hà Nội', () => {
+  const body = bodyOf({ ...formOf(detail), ward_ids: [] })
+  expect(body.ward_ids).toEqual([])
+  expect(body.description).toBe('Mưa cả ngày')
+})
+
+it('mô tả để trống thì gửi null chứ không gửi chuỗi rỗng', () => {
+  expect(bodyOf({ ...formOf(detail), description: '   ' }).description).toBeNull()
+})
+
+it('mã sai định dạng bị chặn', () => {
+  const form = formOf(detail)
+  expect(validateForm({ ...form, code: 'Kich Ban' })).toContain('Mã')
+  expect(validateForm({ ...form, code: '1abc' })).toContain('Mã')
+  expect(validateForm({ ...form, code: '' })).toContain('Mã')
+  expect(validateForm({ ...form, code: 'kb_2' })).toBeNull()
+})
+
+it('số cuốc âm hoặc không phải số bị chặn', () => {
+  const form = formOf(detail)
+  expect(validateForm({ ...form, trip_count: '-5' })).toContain('Số cuốc')
+  expect(validateForm({ ...form, trip_count: 'abc' })).toContain('Số cuốc')
+  expect(validateForm({ ...form, trip_count: '0' })).toBeNull()
+})
+
+it('số xe âm bị chặn', () => {
+  expect(validateForm({ ...formOf(detail), counts: { car: '-1' } })).toContain('Số xe')
+})
+
+it('thiếu tên hoặc thiếu bối cảnh bị chặn', () => {
+  const form = formOf(detail)
+  expect(validateForm({ ...form, name: '  ' })).toContain('tên')
+  expect(validateForm({ ...form, context_code: '' })).toContain('bối cảnh')
+})
+
+it('form hợp lệ trả null', () => {
+  expect(validateForm(formOf(detail))).toBeNull()
+})
