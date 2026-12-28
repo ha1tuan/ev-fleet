@@ -14,7 +14,7 @@ EV Fleet điều phối sạc và đổi pin cho đội xe điện: backend theo
 | `app/hanoi-map/` | Nền bản đồ và tìm đường Hà Nội | TileServer GL, GraphHopper (Docker) | mục 4 |
 | `app/db/` | Bảng, function, procedure | PostgreSQL | [app/backend/CLAUDE.md](app/backend/CLAUDE.md) |
 | `app/contracts/` | `openapi.yaml`, hợp đồng API | OpenAPI 3.0 | |
-| `docs/` | Kiến trúc, hệ thiết kế | | [architect.md](docs/architect.md), [design-system.md](docs/design-system.md) |
+| `docs/` | Thiết kế tổng thể, kiến trúc, hệ thiết kế | | [hld.md](docs/hld.md), [architect.md](docs/architect.md), [design-system.md](docs/design-system.md) |
 
 Các đường dẫn `backend/`, `db/`, `contracts/`... viết trong tài liệu và comment đều tính từ `app/`. Riêng lệnh thì chạy từ thư mục gốc của repo.
 

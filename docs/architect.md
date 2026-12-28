@@ -1,5 +1,7 @@
 # Kiến trúc
 
+> Mức cao hơn (phạm vi, các khối, công nghệ, hiện trạng): [hld.md](hld.md).
+
 Backend điều phối sạc và đổi pin cho đội xe điện. API viết bằng Python (FastAPI) theo Clean Architecture. Agent cũng viết bằng Python (LangGraph), chọn trạm và viết lý do cho đề xuất. Backend và agent là hai tiến trình riêng, chỉ trao đổi qua Redis Streams, không gọi HTTP và không import code của nhau.
 
 ## Cây thư mục
