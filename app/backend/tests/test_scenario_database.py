@@ -13,7 +13,18 @@ from uuid import UUID, uuid4
 import pytest
 from psycopg import AsyncConnection
 from psycopg.errors import CheckViolation
+from support.routines import assert_routines_match
 
+from core.application.scenario.dto import (
+    CreateScenarioEventInputDto,
+    CreateScenarioInputDto,
+    ListScenarioEventsInputDto,
+    ListScenariosInputDto,
+    ScenarioDetailDto,
+    ScenarioEventDetailDto,
+    UpdateScenarioEventInputDto,
+    UpdateScenarioInputDto,
+)
 from core.infrastructure.persistence.routine import call_function, call_procedure
 from core.infrastructure.persistence.transactor import PgTransactor
 
@@ -298,3 +309,23 @@ async def test_bad_sort_column_raises(station_db: PgTransactor) -> None:
         with pytest.raises(Exception, match="sắp xếp không hợp lệ"):
             await listed(conn, sort_by="xoa")
         await conn.rollback()
+
+
+async def test_signatures_match_dtos(station_db: PgTransactor) -> None:
+    async with station_db.connection() as conn:
+        await assert_routines_match(
+            conn,
+            "scenario",
+            query=ListScenariosInputDto,
+            detail=ScenarioDetailDto,
+            create=CreateScenarioInputDto,
+            update=UpdateScenarioInputDto,
+        )
+        await assert_routines_match(
+            conn,
+            "scenario_event",
+            query=ListScenarioEventsInputDto,
+            detail=ScenarioEventDetailDto,
+            create=CreateScenarioEventInputDto,
+            update=UpdateScenarioEventInputDto,
+        )

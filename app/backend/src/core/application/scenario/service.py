@@ -36,6 +36,9 @@ class ScenarioServiceImpl(
 
     cache_namespace = "scenario"
     cache_ttl_s = 60
+    # Xóa kịch bản kéo theo mọi sự kiện của nó (on delete cascade), nên danh sách sự kiện
+    # đã lưu cũng cũ theo. Không khai ở đây thì sự kiện của kịch bản đã xóa còn hiện 60 giây.
+    cache_also_invalidates = ("scenario_event",)
 
     def __init__(self, repo: ScenarioRepository, tx: Transactor, cache: Cache) -> None:
         super().__init__(repo, tx, cache)

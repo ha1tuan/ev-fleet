@@ -33,7 +33,9 @@ def describe_field(field: FieldInfo) -> dict[str, Any]:
                 visit(arg, ())
 
     visit(field.annotation, field.metadata)
-    if field.default is not None:
+    # Trường bắt buộc không có default; `field.default` khi đó là PydanticUndefined chứ
+    # không phải None, nên phải hỏi `is_required()` thay vì so với None.
+    if not field.is_required() and field.default is not None:
         described["default"] = field.default
     return described
 

@@ -64,3 +64,57 @@ def test_contract_declares_every_scenario_operation() -> None:
         "updateScenarioEvent",
         "deleteScenarioEvent",
     }
+
+
+async def test_app_serves_scenario_crud(station_dsn: str) -> None:
+    """App thật: hai router kịch bản đã nối vào host và đi được hết một vòng CRUD."""
+    async with open_client(station_dsn) as client:
+        body = {
+            "code": "kb_app",
+            "name": "Kịch bản app",
+            "description": None,
+            "context_code": "morning_peak",
+            "trip_count": 1000,
+            "is_active": False,
+            "vehicle_counts": [{"vehicle_type_code": "car", "vehicle_count": 150}],
+            "ward_ids": ["00000000-0000-0000-0000-0000000000ff"],
+        }
+        created = await client.post("/api/v1/scenarios", json=body)
+        assert created.status_code == 201, created.text
+        id = created.json()["id"]
+
+        detail = await client.get(f"/api/v1/scenarios/{id}")
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["context_name"] == "Giờ cao điểm sáng"
+        assert detail.json()["vehicle_counts"][0]["vehicle_type_name"] == "Xe ô tô"
+
+        active = await client.put(f"/api/v1/scenarios/{id}/active", json={"is_active": True})
+        assert active.status_code == 200, active.text
+        listed = await client.get("/api/v1/scenarios", params={"is_active": True})
+        assert [item["code"] for item in listed.json()["items"]] == ["kb_app"]
+
+        event = await client.post(
+            "/api/v1/scenario-events",
+            json={
+                "scenario_id": id,
+                "event_type_code": "demand_surge",
+                "name": "Tan ca",
+                "starts_at": "17:00",
+                "ends_at": "19:00",
+                "station_id": None,
+                "magnitude": 2,
+                "params": {},
+                "ward_ids": [],
+                "is_active": True,
+            },
+        )
+        assert event.status_code == 201, event.text
+        events = await client.get("/api/v1/scenario-events", params={"scenario_id": id})
+        assert events.json()["items"][0]["starts_at"] == "17:00:00"
+
+        # Xóa kịch bản kéo theo sự kiện của nó.
+        assert (await client.delete(f"/api/v1/scenarios/{id}")).status_code == 200
+        gone = await client.get(f"/api/v1/scenarios/{id}")
+        check_error(gone, 404, "SCENARIO_NOT_FOUND")
+        after = await client.get("/api/v1/scenario-events", params={"scenario_id": id})
+        assert after.json()["total"] == 0
