@@ -8,6 +8,8 @@ import { Button } from '@/shared/ui/Button'
 import { addFleetLayers, DEMAND_LAYER, VEHICLE_LAYER, type LayerVisibility } from '../model/fleetLayers'
 import { demandFeatures, vehicleFeatures } from '../model/geojson'
 import type { SlotFilter } from '../model/mapFilters'
+import { addRouteLayer, setRoute } from '../model/routeLayer'
+import type { LatLngPoint, RouteBounds } from '../model/routeTypes'
 import {
   addStationLayers,
   CLUSTER_LAYER,
@@ -24,14 +26,22 @@ type Props = {
   layers: LayerVisibility
   /** Lọc trạm theo chỗ trống. */
   slots?: SlotFilter
+  /** Hình dạng đường đang hiện. Mảng rỗng là không có đường. */
+  routePoints: LatLngPoint[]
+  /** Khung bao của đường vừa tìm được; đổi là zoom lại cho vừa đường. */
+  routeBounds?: RouteBounds
+  /** Báo tọa độ vừa bấm để bảng tìm đường điền vào ô đang chọn. */
+  onPickPoint?: (point: LatLngPoint) => void
 }
 
 const setData = (map: MapLibreMap, id: string, data: Parameters<GeoJSONSource['setData']>[0]) =>
   map.getSource<GeoJSONSource>(id)?.setData(data)
 
+const FIT_PADDING_PX = 64
+
 const motionMs = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700)
 
-export function FleetMap({ vehicles, demandCells, layers, slots }: Props) {
+export function FleetMap({ vehicles, demandCells, layers, slots, routePoints, routeBounds, onPickPoint }: Props) {
   const { ref, map, status, retry } = useBaseMap()
   const [overCluster, setOverCluster] = useState(false)
 
@@ -46,12 +56,21 @@ export function FleetMap({ vehicles, demandCells, layers, slots }: Props) {
   // Bọc trong useEffectEvent để lớp chỉ tạo một lần, vẫn lấy được bộ lọc mới nhất.
   const initLayers = useEffectEvent((target: MapLibreMap) => {
     addFleetLayers(target)
+    // Trên lớp nhu cầu, dưới ghim xe và trạm.
+    addRouteLayer(target)
     addStationLayers(target, slots)
+  })
+
+  const pickPoint = useEffectEvent((event: MapMouseEvent) => {
+    onPickPoint?.({ lat: event.lngLat.lat, lng: event.lngLat.lng })
   })
   useEffect(() => {
     if (!map) return
     initLayers(map)
-    map.on('click', (event) => zoomCluster(map, event))
+    map.on('click', (event) => {
+      zoomCluster(map, event)
+      pickPoint(event)
+    })
     map.on('mouseenter', [CLUSTER_LAYER], () => setOverCluster(true))
     map.on('mouseleave', [CLUSTER_LAYER], () => setOverCluster(false))
   }, [map])
@@ -63,6 +82,22 @@ export function FleetMap({ vehicles, demandCells, layers, slots }: Props) {
   useEffect(() => {
     if (map) setData(map, DEMAND_LAYER, demandFeatures(demandCells))
   }, [map, demandCells])
+
+  useEffect(() => {
+    if (map) setRoute(map, routePoints)
+  }, [map, routePoints])
+
+  // Bản đồ và kết quả không đến cùng lúc, nên effect phải chịu được cả hai thứ tự.
+  useEffect(() => {
+    if (!map || !routeBounds) return
+    map.fitBounds(
+      [
+        [routeBounds.min_lng, routeBounds.min_lat],
+        [routeBounds.max_lng, routeBounds.max_lat],
+      ],
+      { padding: FIT_PADDING_PX, duration: motionMs() },
+    )
+  }, [map, routeBounds])
 
   useEffect(() => {
     if (!map) return

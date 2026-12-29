@@ -7,7 +7,7 @@ import type { LayerVisibility } from '../model/fleetLayers'
 const markup = (layers: LayerVisibility) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <MapFilters query={{}} layers={layers} />
+      <MapFilters query={{ vehicle: 'car' }} layers={layers} />
     </MemoryRouter>,
   )
 

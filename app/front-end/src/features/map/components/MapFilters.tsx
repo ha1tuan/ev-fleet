@@ -5,11 +5,11 @@ import { Icon } from '@/shared/ui/Icon'
 import type { LayerVisibility } from '../model/fleetLayers'
 import { pinBands, slotFilters } from '../model/mapFilters'
 import { mapLink, type MapQuery } from '../model/mapQuery'
+import { panelClass } from './panelClass'
 
 type Props = { query: MapQuery; layers: LayerVisibility }
 
-/** Nền xuyên thấu để vẫn thấy bản đồ phía dưới, nhưng chữ vẫn đọc được nhờ làm mờ nền. */
-const cardClass = 'absolute top-2 left-2 rounded-2xl bg-white/80 shadow-float backdrop-blur-sm md:top-4 md:left-4'
+const cardClass = clsx(panelClass, 'absolute top-2 left-2 md:top-4 md:left-4')
 
 const chipClass = (active: boolean) =>
   clsx(
