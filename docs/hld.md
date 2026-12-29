@@ -231,7 +231,7 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 | Agent | Mới là khung thư mục, `main.py` in thông báo rồi thoát |
 | Web | Tổng quan, Bản đồ, ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`) lấy dữ liệu thật; xe, đề xuất, nhu cầu là dữ liệu mẫu trong `src/mocks/` |
 | Đăng nhập | Chưa có |
-| Nối GraphHopper | Chưa; đường nối trong đề xuất đang là đường thẳng |
+| Nối GraphHopper | Đã có `GET /routes` và bảng tìm đường trên trang Bản đồ; chưa dùng trong đề xuất, nên đường nối trong đề xuất vẫn là đường thẳng |
 | CI, Dockerfile cho backend và agent, typecheck Python, test với Redis thật | Chưa có |
 
 ## 9. Rủi ro và nợ kỹ thuật
