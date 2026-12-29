@@ -214,6 +214,35 @@ class StationDetail(BaseModel):
     simulated_at: AwareDatetime = Field(..., description="Mốc 10 phút của số mô phỏng.")
 
 
+class Vehicle(StrEnum):
+    car = "car"
+    motorbike = "motorbike"
+
+
+class LatLngPoint(BaseModel):
+    lat: float = Field(..., description="Vĩ độ, từ -90 đến 90.")
+    lng: float = Field(..., description="Kinh độ, từ -180 đến 180.")
+
+
+class RouteBounds(BaseModel):
+    min_lat: float
+    min_lng: float
+    max_lat: float
+    max_lng: float
+
+
+class RouteResponse(BaseModel):
+    distance_m: float = Field(..., description="Quãng đường, tính bằng mét.")
+    duration_s: float = Field(
+        ..., description="Thời gian ước tính khi đường thông thoáng, tính bằng giây."
+    )
+    vehicle: Vehicle
+    points: list[LatLngPoint] = Field(
+        ..., description="Hình dạng đường, từ điểm đi tới điểm đến.", min_length=2
+    )
+    bounds: RouteBounds
+
+
 class IdResponse(BaseModel):
     id: UUID
 

@@ -43,6 +43,42 @@ paths:
                 $ref: "#/components/schemas/CategoryPage"
         default:
           $ref: "#/components/responses/Error"
+  /routes:
+    get:
+      operationId: getRoute
+      summary: Đường đi giữa hai điểm.
+      description: >-
+        Gọi GraphHopper để tìm đường thật trong vùng bản đồ Hà Nội. Điểm nằm ngoài vùng đó
+        trả `ROUTE_POINT_OUT_OF_BOUNDS`, điểm không bám được vào đường nào trả
+        `ROUTE_POINT_NOT_SNAPPED`, hai điểm không nối được trả `ROUTE_NOT_FOUND`, và dịch vụ
+        tìm đường không phản hồi trả `ROUTE_ENGINE_UNAVAILABLE`.
+      tags: [routing]
+      parameters:
+        - name: start
+          in: query
+          required: true
+          description: >-
+            Điểm đi, dạng `vĩ độ,kinh độ`, ví dụ `21.0285,105.8542`. Vĩ độ trước, kinh độ sau.
+          schema: {type: string, maxLength: 50}
+        - name: end
+          in: query
+          required: true
+          description: >-
+            Điểm đến, dạng `vĩ độ,kinh độ`, ví dụ `21.0045,105.8430`. Phải khác điểm đi.
+          schema: {type: string, maxLength: 50}
+        - name: vehicle
+          in: query
+          description: Loại xe dùng để tính đường và thời gian.
+          schema: {type: string, enum: [car, motorbike], default: car}
+      responses:
+        "200":
+          description: Một đường đi từ điểm đi tới điểm đến.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteResponse"
+        default:
+          $ref: "#/components/responses/Error"
   /wards:
     get:
       operationId: listWards
@@ -1085,6 +1121,57 @@ components:
           description: Mốc 10 phút của số mô phỏng.
           type: string
           format: date-time
+    Vehicle:
+      description: Loại xe dùng để tính đường. `motorbike` là xe máy.
+      type: string
+      enum: [car, motorbike]
+    LatLngPoint:
+      description: Một điểm trên bản đồ. Vĩ độ và kinh độ theo WGS 84.
+      type: object
+      required: [lat, lng]
+      properties:
+        lat:
+          description: Vĩ độ, từ -90 đến 90.
+          type: number
+        lng:
+          description: Kinh độ, từ -180 đến 180.
+          type: number
+    RouteBounds:
+      description: Khung bao của cả đường đi, dùng để phóng bản đồ vừa đủ thấy đường.
+      type: object
+      required: [min_lat, min_lng, max_lat, max_lng]
+      properties:
+        min_lat:
+          type: number
+        min_lng:
+          type: number
+        max_lat:
+          type: number
+        max_lng:
+          type: number
+    RouteResponse:
+      description: >-
+        Một đường đi. Thời gian do GraphHopper tính theo tốc độ thiết kế của đường, không có
+        mô hình giao thông, nên màn hình phải ghi rõ là chưa tính tắc đường.
+      type: object
+      required: [distance_m, duration_s, vehicle, points, bounds]
+      properties:
+        distance_m:
+          description: Quãng đường, tính bằng mét.
+          type: number
+        duration_s:
+          description: Thời gian ước tính khi đường thông thoáng, tính bằng giây.
+          type: number
+        vehicle:
+          $ref: "#/components/schemas/Vehicle"
+        points:
+          description: Hình dạng đường, từ điểm đi tới điểm đến.
+          type: array
+          minItems: 2
+          items:
+            $ref: "#/components/schemas/LatLngPoint"
+        bounds:
+          $ref: "#/components/schemas/RouteBounds"
     IdResponse:
       description: Kết quả của thêm, sửa, xóa.
       type: object

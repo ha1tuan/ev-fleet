@@ -22,4 +22,4 @@ server:
       port: 8989
   admin_connectors:
     - type: http
-      port: 89905
+      port: 8990
