@@ -180,6 +180,12 @@
 .collapsed {
   width: calc(var(--spacing) * 20);
 
+  /* Chỉ còn nút logo nên căn giữa, cho thẳng hàng với cột icon bên dưới. */
+  .brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
   /* Vẫn cuộn được; ẩn thanh cuộn vì nó chiếm chỗ và đẩy icon lệch khỏi giữa. */
   .nav {
     scrollbar-width: none;

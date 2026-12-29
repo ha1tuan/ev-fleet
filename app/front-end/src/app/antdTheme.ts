@@ -42,6 +42,9 @@ export const antdTheme: ThemeConfig = {
       groupTitleFontSize: 12,
       iconSize: 20,
       collapsedIconSize: 20,
+      // Thanh bên thu gọn rộng 80px, trừ padding 8px mỗi bên của khung cuộn còn 64px.
+      // Để mặc định 90px thì menu tràn ra ngoài và icon lệch khỏi giữa.
+      collapsedWidth: 64,
     },
   },
 }

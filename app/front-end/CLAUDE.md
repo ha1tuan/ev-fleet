@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`: ghim trạm, xe và nhu cầu, lọc trạm theo chỗ trống và xe theo mức pin; không có khung chi tiết), ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết) và trang **Kịch bản** (`/scenarios`: bảng, thêm, sửa, bật tắt, xóa cứng, hộp thoại chi tiết kèm bảng sự kiện và form sự kiện). Trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
+> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`: ghim trạm, xe và nhu cầu, khung lọc ẩn hiện được lọc trạm theo chỗ trống và xe theo mức pin; không có khung chi tiết), ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết) và trang **Kịch bản** (`/scenarios`: bảng, thêm, sửa, bật tắt, xóa cứng, hộp thoại chi tiết kèm bảng sự kiện và form sự kiện). Trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
 
 ## 1. Tổng quan
 
@@ -130,6 +130,7 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - CSS của antd sinh lúc chạy nên nằm ngoài `@layer` và thắng class Tailwind cùng độ ưu tiên. Muốn Tailwind thắng thì thêm dấu `!`: `className="w-full!"`.
 - Bảng: khai cột bằng `TableColumn` (`key`, `header`, `cell`, `sortBy`, `align`), backend đã cắt sẵn một trang nên `<Table>` tắt phân trang của antd và tự vẽ `Pagination` bên dưới. Tiêu đề cột sắp xếp được và từng số trang đều là link, vì trang và thứ tự nằm trên URL.
 - Thanh bên dùng `Menu` của antd: mỗi mục là một `Link` nằm trong `label`, nên vẫn có `aria-current` và mở được bằng chuột giữa.
+- Thanh bên thu gọn: `Menu` của antd có độ rộng riêng (`collapsedWidth`, mặc định 90px). Nó phải khớp với độ rộng thanh bên trừ padding của khung cuộn, nếu không menu tràn ra ngoài và icon lệch khỏi giữa.
 
 **Thanh bên và icon.** `Sidebar` nhận mảng `items` rồi đổi sang `items` của antd `Menu`: link (`to`), menu con (`children`), nhóm (`type: 'group'`), vạch chia (`type: 'divider'`), kèm `badge` và `disabled`. Logo đầy đủ và thu nhỏ nằm trong `app/assets/`. Nút thu gọn nằm cạnh logo (`onCollapse`); logo là link về trang `brand.to`, khi thu gọn thì thành nút mở rộng, tài khoản nằm ở chân thanh (`account`). Thêm màn hình mới: thêm route trong `router.tsx`, thêm object trong `navItems.ts` và xóa key khỏi `plannedScreens`. Thêm icon: thêm `<symbol>` vào `shared/ui/Icon/icons.svg` và tên vào `names.ts`. Logo, phần lớn icon và ảnh xe là của Green SM, cần xin phép trước khi dùng chính thức.
 
