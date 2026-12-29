@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`), ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết) và trang **Kịch bản** (`/scenarios`: bảng, thêm, sửa, bật tắt, xóa cứng, hộp thoại chi tiết kèm bảng sự kiện và form sự kiện). Trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
+> Đã có khung chung, trang **Tổng quan** (`/`), **Bản đồ** (`/map`: ghim trạm, xe và nhu cầu, lọc trạm theo chỗ trống và xe theo mức pin; không có khung chi tiết), ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`: bảng, thêm, sửa, xóa mềm, đổi trạng thái đóng/mở, hộp thoại chi tiết) và trang **Kịch bản** (`/scenarios`: bảng, thêm, sửa, bật tắt, xóa cứng, hộp thoại chi tiết kèm bảng sự kiện và form sự kiện). Trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là **dữ liệu mẫu** trong `src/mocks/`. Các mục khác trong menu mở trang báo chưa làm. Mục có dấu (đề xuất) là chưa chốt, đổi được. Khi code khác file này thì tin code và sửa lại file.
 
 ## 1. Tổng quan
 
@@ -183,6 +183,8 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - Mới có endpoint của trạm, kịch bản, phường và danh mục. Kiểu dữ liệu của các feature khác trong `features/*/model/types.ts` là tạm. Có hợp đồng thì sửa kiểu theo hợp đồng, đổi hàm trong `features/*/api` sang gọi API.
 - Số đang sạc và còn trống của trạm là số mô phỏng, đổi mỗi 10 phút. Nơi nào hiện số này phải có `SimulatedNote` hoặc ghi "Số mô phỏng".
 - Trạm trên bản đồ là ô vector (`/stations/tiles`), BE gom cụm sẵn. Không tải hết trạm về trình duyệt.
+- Cụm trạm chỉ mang `count` và `same_place`, không mang số chỗ trống, nên lọc "còn chỗ / hết chỗ" không áp được cho cụm: đang lọc thì ẩn cụm, phóng to mới thấy từng trạm. Muốn lọc cả cụm thì BE phải nhận tham số trong `/stations/tiles`.
+- Bản đồ lọc pin theo ba mức 30/60 (`features/map/model/mapFilters.ts`), còn màu ghim vẫn theo ngưỡng 20/40 của hệ thiết kế. Hai chỗ này cố ý khác nhau nên nhãn cũng khác: "Lọc theo mức pin" và "Màu pin trên bản đồ".
 - Quyết định duyệt, từ chối hiện chỉ lưu trong bộ nhớ, tải lại trang là mất.
 - BE không bật CORS, nên phải đi qua proxy của Vite.
 - Chưa có API đăng nhập hay lấy vai trò; cách đăng nhập thật chưa chốt. `DEV_API_TOKEN` chỉ dùng khi dev.

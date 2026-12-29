@@ -15,7 +15,7 @@ export function BatteryBands({ vehicles }: { vehicles: Vehicle[] }) {
       {batteryBands.map((band) => (
         <Link
           key={band.key}
-          to={`/map?tab=vehicles&band=${band.key}`}
+          to="/map"
           className={clsx(
             'grid grid-cols-[5.25rem_1fr] items-center rounded-r-lg border-l-4 px-3 py-1.5 hover:bg-hover',
             'md:block md:rounded-t-none md:rounded-b-lg md:border-t-4 md:border-l-0 md:py-2.5',

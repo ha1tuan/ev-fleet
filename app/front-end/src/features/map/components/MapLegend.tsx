@@ -21,7 +21,7 @@ export function MapLegend({ layers }: { layers: LayerVisibility }) {
       <div className="absolute right-4 bottom-9 hidden gap-2.5 rounded-lg bg-white px-3.5 py-3 text-xs/4.5 shadow-float md:grid">
         {layers.vehicles && (
           <div>
-            <p className="font-semibold text-ink-soft">Mức pin của xe</p>
+            <p className="font-semibold text-ink-soft">Màu pin trên bản đồ</p>
             <ul>
               {batteryBands.map((band) => (
                 <li key={band.key} className="flex items-center gap-2">

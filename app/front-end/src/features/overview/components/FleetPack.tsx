@@ -1,6 +1,4 @@
-import clsx from 'clsx'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { batteryBand, batteryFill, LOW_PCT, MID_PCT, type Vehicle } from '@/features/vehicles'
 import { useElementWidth } from '@/shared/lib/useElementWidth'
 import { layoutPack } from '../model/packLayout'
@@ -15,7 +13,6 @@ type Props = { shown: Vehicle[]; all: Vehicle[] }
 export function FleetPack({ shown, all }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>()
   const [hoveredId, setHoveredId] = useState<string>()
-  const navigate = useNavigate()
   const pack = layoutPack(shown, all, width)
   const hovered = pack.cells.find((cell) => cell.vehicle.id === hoveredId)
   const low = shown.filter((v) => batteryBand(v.battery_pct) === 'low').length
@@ -59,9 +56,8 @@ export function FleetPack({ shown, all }: Props) {
               width={pack.cellWidth}
               height={pack.cellHeight}
               rx="2"
-              className={clsx('cursor-pointer', batteryFill[batteryBand(vehicle.battery_pct)])}
+              className={batteryFill[batteryBand(vehicle.battery_pct)]}
               onPointerEnter={() => setHoveredId(vehicle.id)}
-              onClick={() => navigate(`/map?tab=vehicles&vehicle=${vehicle.id}`)}
             />
           ))}
           {ticks.map((pct) => (

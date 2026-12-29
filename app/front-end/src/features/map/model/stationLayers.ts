@@ -1,15 +1,14 @@
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap, VectorTileSource } from 'maplibre-gl'
 import {
+  ALL_CATEGORIES,
   categoryParam,
   stationTilesUrl,
   statusLabel,
-  type StationCategory,
   type StationKind,
   type StationTone,
 } from '@/features/stations'
-import type { LatLng } from '@/shared/lib/geo'
 import { readToken } from '@/shared/map/readToken'
-import { SELECTED_LAYER } from './fleetLayers'
+import type { SlotFilter } from './mapFilters'
 import { addPinImages, PIN_TEXT_SHIFT_PX, pinImage } from './pinImages'
 
 const SOURCE = 'stations'
@@ -24,11 +23,8 @@ const ZOOM_STEP = 2
 const RETRY_MS = 15_000
 const PIN_TEXT_PX = 13
 
-export type ClusterAction = { type: 'zoom'; zoom: number } | { type: 'list'; at: LatLng }
-
-/** Cụm trùng một vị trí thì phóng to cũng không tách, phải mở danh sách. */
-export const clusterAction = ({ same_place }: { same_place: boolean }, at: LatLng, zoom: number): ClusterAction =>
-  same_place || zoom >= MAX_ZOOM ? { type: 'list', at } : { type: 'zoom', zoom: Math.min(zoom + ZOOM_STEP, MAX_ZOOM) }
+/** Bấm vào cụm thì phóng to thêm; tới mức 15 là hết, các trạm trùng hẳn vị trí không tách được nữa. */
+export const clusterAction = (zoom: number) => ({ zoom: Math.min(zoom + ZOOM_STEP, MAX_ZOOM) })
 
 /** Phải cho cùng kết quả với `pinText` và `pinTone` của feature stations. */
 export const pinTextExpression: ExpressionSpecification = [
@@ -49,22 +45,27 @@ const byTone = (kind: StationKind): ExpressionSpecification => {
 }
 
 const isCluster: FilterSpecification = ['has', 'count']
-/** Trạm đang chọn đã có ghim riêng nằm trên cùng. */
-const pinFilter = (hiddenIds: string[]): FilterSpecification => [
-  'all', ['has', 'id'], ['!', ['in', ['get', 'id'], ['literal', hiddenIds]]],
-]
 
-/** Thêm nguồn ô vector và ba lớp trạm, nằm dưới xe đang chọn. */
-export function addStationLayers(map: MapLibreMap, categories: StationCategory[]) {
+/**
+ * Lọc ghim theo chỗ trống. "Hết chỗ" chỉ tính trạm đang hoạt động: trạm bảo trì, sắp mở hay đã
+ * đóng cũng có `free` bằng 0 nhưng không phải là hết chỗ.
+ */
+export const pinFilter = (slots?: SlotFilter): FilterSpecification => {
+  if (!slots) return ['has', 'id']
+  if (slots === 'free') return ['all', ['has', 'id'], ['>', ['get', 'free'], 0]]
+  return ['all', ['has', 'id'], ['==', ['get', 'status'], 'operational'], ['==', ['get', 'free'], 0]]
+}
+
+/** Thêm nguồn ô vector và ba lớp trạm. */
+export function addStationLayers(map: MapLibreMap, slots?: SlotFilter) {
   addPinImages(map)
   map.addSource(SOURCE, {
     type: 'vector',
-    tiles: [tilesUrl(categories)],
+    tiles: [tilesUrl()],
     minzoom: MIN_ZOOM,
     maxzoom: MAX_ZOOM,
   })
-  map.addLayer(
-    {
+  map.addLayer({
       id: CLUSTER_LAYER,
       type: 'circle',
       source: SOURCE,
@@ -76,11 +77,8 @@ export function addStationLayers(map: MapLibreMap, categories: StationCategory[]
         'circle-stroke-color': readToken('--color-white'),
         'circle-stroke-width': 2,
       },
-    },
-    SELECTED_LAYER,
-  )
-  map.addLayer(
-    {
+  })
+  map.addLayer({
       id: CLUSTER_COUNT_LAYER,
       type: 'symbol',
       source: SOURCE,
@@ -94,16 +92,13 @@ export function addStationLayers(map: MapLibreMap, categories: StationCategory[]
         'text-ignore-placement': true,
       },
       paint: { 'text-color': readToken('--color-white') },
-    },
-    SELECTED_LAYER,
-  )
-  map.addLayer(
-    {
+  })
+  map.addLayer({
       id: PIN_LAYER,
       type: 'symbol',
       source: SOURCE,
       'source-layer': 'stations',
-      filter: pinFilter([]),
+      filter: pinFilter(slots),
       layout: {
         'icon-image': ['match', ['get', 'kind'], 'swap', byTone('swap'), byTone('charging')],
         'icon-text-fit': 'both',
@@ -117,27 +112,20 @@ export function addStationLayers(map: MapLibreMap, categories: StationCategory[]
         'text-ignore-placement': true,
       },
       paint: { 'text-color': readToken('--color-white') },
-    },
-    SELECTED_LAYER,
-  )
-  retryFailedTiles(map, categories)
+  })
+  retryFailedTiles(map)
 }
 
-const tilesUrl = (categories: StationCategory[]) => stationTilesUrl(categoryParam(categories))
-
-/** Đổi nhóm trạm thì ô cũ không còn đúng, phải tải lại. */
-export function setStationCategories(map: MapLibreMap, categories: StationCategory[]) {
-  map.getSource<VectorTileSource>(SOURCE)?.setTiles([tilesUrl(categories)])
-}
+const tilesUrl = () => stationTilesUrl(categoryParam(ALL_CATEGORIES))
 
 /** MapLibre không tự tải lại ô đã lỗi. API chạy lại thì ghim phải tự hiện ra. */
-function retryFailedTiles(map: MapLibreMap, categories: StationCategory[]) {
+function retryFailedTiles(map: MapLibreMap) {
   let timer: ReturnType<typeof setTimeout> | undefined
   map.on('error', (event) => {
     if (!('sourceId' in event) || event.sourceId !== SOURCE) return
     timer ??= setTimeout(() => {
       timer = undefined
-      setStationCategories(map, categories)
+      map.getSource<VectorTileSource>(SOURCE)?.setTiles([tilesUrl()])
     }, RETRY_MS)
   })
   map.on('remove', () => clearTimeout(timer))
@@ -158,4 +146,14 @@ export function dimStationLayers(map: MapLibreMap, dimmed: boolean) {
   map.setPaintProperty(PIN_LAYER, 'text-opacity', opacity)
 }
 
-export const hideStationPins = (map: MapLibreMap, ids: string[]) => map.setFilter(PIN_LAYER, pinFilter(ids))
+/**
+ * Áp bộ lọc chỗ trống. Cụm do backend gom sẵn, không mang số chỗ trống nên không lọc được:
+ * đang lọc thì ẩn cụm đi, phóng to mới thấy từng trạm.
+ */
+export function setSlotFilter(map: MapLibreMap, slots: SlotFilter | undefined, stationsVisible: boolean) {
+  map.setFilter(PIN_LAYER, pinFilter(slots))
+  const clustersVisible = stationsVisible && !slots
+  for (const layer of [CLUSTER_LAYER, CLUSTER_COUNT_LAYER]) {
+    map.setLayoutProperty(layer, 'visibility', clustersVisible ? 'visible' : 'none')
+  }
+}

@@ -1,4 +1,4 @@
-import type { FeatureCollection, LineString, Point, Polygon } from 'geojson'
+import type { FeatureCollection, Point, Polygon } from 'geojson'
 import type { DemandCell } from '@/features/demand'
 import { batteryBand, type Vehicle } from '@/features/vehicles'
 import type { LatLng } from '@/shared/lib/geo'
@@ -24,19 +24,3 @@ export const demandFeatures = (cells: DemandCell[]): FeatureCollection<Polygon> 
     properties: { level: cell.level },
   })),
 })
-
-export const lineFeatures = (line?: [LatLng, LatLng]): FeatureCollection<LineString> => ({
-  type: 'FeatureCollection',
-  features: line
-    ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: line.map(toLngLat) }, properties: {} }]
-    : [],
-})
-
-export const boundsOf = (points: LatLng[]): [[number, number], [number, number]] => {
-  const lats = points.map((p) => p.lat)
-  const lngs = points.map((p) => p.lng)
-  return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
-  ]
-}

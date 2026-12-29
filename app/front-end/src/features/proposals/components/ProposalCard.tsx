@@ -1,7 +1,5 @@
 import clsx from 'clsx'
-import { Link } from 'react-router'
 import { BatteryLevel, VehicleImage } from '@/features/vehicles'
-import { buttonClass } from '@/shared/ui/Button'
 import { Icon } from '@/shared/ui/Icon'
 import { describeProposal } from '../model/proposalRules'
 import type { ProposalView } from '../model/types'
@@ -36,12 +34,7 @@ export function ProposalCard({ view, open }: Props) {
           {proposal.reason}
         </p>
         <TemplateNote proposal={proposal} />
-        <ProposalActions view={view} open={open}>
-          <Link to={`/map?proposal=${proposal.id}`} className={buttonClass('ghost')}>
-            <Icon name="pin" />
-            Xem trên bản đồ
-          </Link>
-        </ProposalActions>
+        <ProposalActions view={view} open={open} />
       </div>
     </article>
   )

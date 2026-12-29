@@ -20,7 +20,7 @@ export function BusyStations({ initial }: { initial: Promise<Result<StationPage>
           <ul className="-mx-3 mt-2">
             {data.items.map((station) => (
               <li key={station.id}>
-                <StationRow station={station} to={`/map?station=${station.id}`} note={kindLabel[station.kind]} />
+                <StationRow station={station} to="/map?slots=full" note={kindLabel[station.kind]} />
               </li>
             ))}
           </ul>

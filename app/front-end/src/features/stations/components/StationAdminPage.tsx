@@ -123,7 +123,7 @@ export function StationAdminPage() {
               Bảng
             </span>
             <Link
-              to={`/map?tab=stations&cat=${group.category}`}
+              to="/map"
               className="rounded-md px-3 py-1 font-semibold text-ink-soft hover:bg-hover"
             >
               Bản đồ
