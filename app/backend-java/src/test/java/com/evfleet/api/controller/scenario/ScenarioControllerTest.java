@@ -526,4 +526,16 @@ class ScenarioControllerTest {
     private ResultActions putBody(String path, String body) throws Exception {
         return mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body));
     }
+
+    /**
+     * Da goi that sang ban Python de kiem: Starlette giu gia tri <b>cuoi</b>, con
+     * {@code @RequestParam} cua Spring thi noi chung lai bang dau phay roi bao sai dinh dang.
+     */
+    @Test
+    void tham_so_lap_lai_thi_lay_gia_tri_cuoi() throws Exception {
+        mvc.perform(get("/api/v1/scenarios?page_size=5&page_size=3"))
+                .andExpect(status().isOk());
+
+        assertThat(useCase.received.pageSize()).isEqualTo(3);
+    }
 }

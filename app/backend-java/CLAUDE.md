@@ -2,7 +2,7 @@
 
 > Nguyên tắc viết backend bản Java. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Bản Python đang chạy nằm ở [app/backend/CLAUDE.md](../backend/CLAUDE.md) — **quy tắc nghiệp vụ, routine và dạng trả về đọc ở file đó**, file này chỉ nói phần riêng của Java.
 >
-> **Hiện trạng:** khung + **20/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, cả bảy endpoint của `/stations`, và 11 endpoint của `/scenarios` (6) và `/scenario-events` (5). **Còn lại `GET /routes`.** Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
+> **Hiện trạng:** khung + **đủ 21/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, cả bảy endpoint của `/stations`, 11 endpoint của `/scenarios` (6) và `/scenario-events` (5), và `GET /routes`. Bản Python vẫn là bản phục vụ web cho tới khi chủ dự án duyệt.
 
 ## 1. Cấu trúc
 
@@ -13,14 +13,16 @@ src/main/java/com/evfleet/
     response/              dạng lỗi chung, ApiExceptionHandler
     middleware/            RequestIdFilter
     query/                 AllowedParams, StrictQuery
-    controller/<module>/   controller, request, mapper (ward, category, station, scenario)
+    controller/<module>/   controller, request, mapper (ward, category, station, scenario, routing)
     controller/shared/     ApiPaths, PageLimits, BodyFields, IdResponse
   core/domain/<module>/    entity, lỗi nghiệp vụ; shared/ dùng chung (station: Tiles, Simulation)
   core/application/<module>/  use case, dto, ports; shared/ có lớp cha (ReadService, CrudService)
   core/infrastructure/
     persistence/           Routines, SpringTransactor, ConstraintErrors
     repositories/<module>/ khai báo routine, không có câu SQL (ward, category, station, scenario)
+                           (`routing` không có repository: dữ liệu lấy từ GraphHopper, không từ database)
     services/geo/          H3CellIndexer — nơi duy nhất import com.uber:h3
+    services/graphhopper/  GraphHopperEngine — nơi duy nhất gọi HTTP ra ngoài
     cache/                 JsonCodec, MemoryCache, RedisCache
 src/test/java/com/evfleet/
   arch/                    ArchUnit
@@ -76,6 +78,12 @@ Những chỗ **phải giống** mà dễ quên, đã đối chiếu thật vớ
 | Trạm sạc vừa tạo | Tạo sẵn **một trụ** và đủ `port_count` cổng, nếu không trạm sẽ không khớp bộ lọc `charging_car`. Điểm đổi pin: một tủ và đủ `slot_count` ngăn |
 | Xóa trạm | **Xóa mềm**: bản ghi còn, `deleted_on` và `deleted_by` được đặt, trạm biến mất khỏi danh sách, chi tiết và ô vector. Xóa lần hai trả 404 |
 | Xóa kịch bản | **Xóa thật**, kéo theo mọi sự kiện của nó (`on delete cascade`) |
+| Tham số query gửi hai lần | Lấy giá trị **cuối** (`StrictQuery.last`). Spring mặc định nối chúng bằng dấu phẩy (`"1,2"`) rồi báo sai định dạng |
+| Số trong toạ độ | Theo dạng `float()` của Python, **không** theo `Double.parseDouble`: nhận `nan`, `inf`, `2_1.0`; từ chối `21.0d`, `0x1p3`. `nan` và `inf` lọt qua rồi bị khoảng từ chối, nên câu báo lỗi nêu `start.lat` chứ không phải `start` |
+| Toạ độ sai | Sai dạng thì báo `start`; đúng dạng nhưng ngoài khoảng thì báo `start.lat` hoặc `start.lng` |
+| Điểm ngoài vùng bản đồ Hà Nội | **400** `ROUTE_POINT_OUT_OF_BOUNDS` — do GraphHopper phán, không chép khung bao vào code |
+| Không có đường nối hai điểm | **422** `ROUTE_NOT_FOUND`, không phải 404: tài nguyên `/routes` có tồn tại |
+| GraphHopper không phản hồi | **503** `ROUTE_ENGINE_UNAVAILABLE`, không phải 500 |
 | Lỗi 500 | Câu chữ phải giống hệt: `"Hệ thống gặp lỗi, vui lòng thử lại sau."` (`MessagesTest` giữ) |
 | Tên ràng buộc chưa khai báo | Giữ nguyên **500 INTERNAL** như bản Python, không tự đoán một mã lỗi khác. Thêm tên vào bảng `ConstraintErrors` của một bản là hai bản lệch nhau |
 
@@ -107,6 +115,11 @@ Mọi thứ còn lại **phải giống hệt**: đường dẫn, tên trường
 - **Procedure nhận `INOUT p_id uuid`**: truyền `null` nghĩa là "sinh mới", nhận lại `null` nghĩa là "không tìm thấy". `Routines.procedure` trả `Optional<UUID>`; repository đổi `Optional.empty()` thành `StationNotFoundException`.
 - **Test ghi phải có database riêng** (`station_write`, `scenario`), không dùng chung với test đọc: thêm bản ghi mới là các khẳng định "đúng tám trạm của file mẫu" bên lớp đọc hỏng ngay.
 - **Không bao giờ đối chiếu đường thành công của POST, PUT, DELETE với database thật của máy** — nó có hơn tám nghìn trạm thật. `compare_with_python.py` chỉ thêm ca ghi bị từ chối trước khi chạm database; đường thành công do `StationWriteDatabaseTest` khẳng định trên bản sao Testcontainers.
+- **GraphHopper đảo thứ tự hai trục**: từng điểm là `[kinh độ, vĩ độ]`, còn `bbox` là `[min_lng, min_lat, max_lng, max_lat]`. Thời gian trả bằng **mili giây**. `GraphHopperMapperTest` giữ cả hai chỗ đảo này.
+- **Tên trường JSON của GraphHopper khai thẳng bằng `@JsonProperty`** (`point_index`), không dựa vào chiến lược snake_case chung: dạng JSON đó là của GraphHopper, không phải của ta, nên không được phụ thuộc cấu hình của ta.
+- **400 của GraphHopper thuộc về ai mới là điều quan trọng.** Thuộc về điểm đi (`point_index` 0) hoặc không hiểu lý do thì **ném** `ROUTE_ENGINE_UNAVAILABLE`; thuộc về đích thì trả lý do ở đúng vị trí của đích đó, các đích khác vẫn dùng được.
+- **Engine nhận nhiều đích** vì `dispatch` sẽ cần quãng đường thật cho từng trạm trong `options`; GraphHopper mã nguồn mở không có Matrix API nên mỗi đích một request, nhiều nhất bốn request một lúc.
+- **Tìm đường không cache**: bước này cốt để quan sát engine, cache sẽ giấu mất độ trễ thật. Vì thế `RouteService` không kế thừa `ReadService`.
 - `DATABASE_URL` trong `app/.env` là dạng libpq (`postgresql://...`), phải đổi sang dạng JDBC — xem [DatabaseUrl](src/main/java/com/evfleet/host/DatabaseUrl.java). Hai bản dùng chung một biến, không khai báo hai lần.
 
 ## 6. Lệnh
@@ -131,3 +144,7 @@ python3 tools/compare_with_python.py http://127.0.0.1:8000 http://127.0.0.1:8080
 Nó chỉ chấp nhận đúng một khác biệt: request sai định dạng thì Python trả 400 còn Java trả 422.
 Thêm endpoint mới thì thêm ca vào danh sách `CASES` trong file đó — mỗi ca là một chuỗi đường dẫn (GET)
 hoặc bộ `(phương thức, đường dẫn, thân)`.
+
+Lần chạy gần nhất (đủ 21 endpoint, cần cả GraphHopper ở cổng 8989): **264 request, 105 khớp hoàn toàn,
+159 chỉ khác mã 400/422 theo đúng chủ ý, 0 lệch thật.** Database dev trước và sau đều là 8555 trạm,
+0 kịch bản, 0 sự kiện.

@@ -5,6 +5,8 @@ import com.evfleet.core.domain.shared.BadRequestException;
 import com.evfleet.core.domain.shared.ConflictException;
 import com.evfleet.core.domain.shared.DomainException;
 import com.evfleet.core.domain.shared.NotFoundException;
+import com.evfleet.core.domain.shared.ServiceUnavailableException;
+import com.evfleet.core.domain.shared.UnprocessableException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,6 +61,24 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorEnvelope> onBadRequest(BadRequestException exc) {
         return build(HttpStatus.BAD_REQUEST, exc.code(), exc.getMessage());
+    }
+
+    /**
+     * Hieu duoc nhung khong lam duoc, vi du khong co duong noi hai diem: <b>422</b> kem ma rieng.
+     *
+     * <p>Cung ma HTTP voi {@code INVALID_REQUEST} nhung khac {@code error.code}, va web re nhanh theo
+     * {@code error.code}. Ban Python cung tra 422 cho {@code ROUTE_NOT_FOUND}.
+     */
+    @ExceptionHandler(UnprocessableException.class)
+    public ResponseEntity<ErrorEnvelope> onUnprocessable(UnprocessableException exc) {
+        return build(HttpStatus.UNPROCESSABLE_ENTITY, exc.code(), exc.getMessage());
+    }
+
+    /** Dich vu ngoai khong phan hoi: <b>503</b>, de nguoi van hanh biet dich vu nao dang chet. */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ErrorEnvelope> onServiceUnavailable(ServiceUnavailableException exc) {
+        log.warn("dich vu ngoai khong phan hoi: {}", exc.code());
+        return build(HttpStatus.SERVICE_UNAVAILABLE, exc.code(), exc.getMessage());
     }
 
     @ExceptionHandler(DomainException.class)

@@ -204,4 +204,16 @@ class CategoryControllerTest {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.error.code").value("METHOD_NOT_ALLOWED"));
     }
+
+    /**
+     * Da goi that sang ban Python de kiem: Starlette giu gia tri <b>cuoi</b>, con
+     * {@code @RequestParam} cua Spring thi noi chung lai bang dau phay roi bao sai dinh dang.
+     */
+    @Test
+    void tham_so_lap_lai_thi_lay_gia_tri_cuoi() throws Exception {
+        mvc.perform(get("/api/v1/categories?page=2&page=1"))
+                .andExpect(status().isOk());
+
+        assertThat(useCase.received.page()).isEqualTo(1);
+    }
 }

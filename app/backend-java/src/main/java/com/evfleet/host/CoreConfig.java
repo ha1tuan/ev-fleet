@@ -3,6 +3,9 @@ package com.evfleet.host;
 import com.evfleet.core.application.category.CategoryRepository;
 import com.evfleet.core.application.category.CategoryService;
 import com.evfleet.core.application.category.CategoryUseCase;
+import com.evfleet.core.application.routing.RouteEngine;
+import com.evfleet.core.application.routing.RouteService;
+import com.evfleet.core.application.routing.RouteUseCase;
 import com.evfleet.core.application.shared.ports.Cache;
 import com.evfleet.core.application.scenario.ScenarioEventRepository;
 import com.evfleet.core.application.scenario.ScenarioEventService;
@@ -28,9 +31,11 @@ import com.evfleet.core.infrastructure.repositories.scenario.ScenarioEventReposi
 import com.evfleet.core.infrastructure.repositories.scenario.ScenarioRepositoryImpl;
 import com.evfleet.core.infrastructure.repositories.station.StationRepositoryImpl;
 import com.evfleet.core.infrastructure.services.geo.H3CellIndexer;
+import com.evfleet.core.infrastructure.services.graphhopper.GraphHopperEngine;
 import com.evfleet.core.infrastructure.repositories.ward.WardRepositoryImpl;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
+import java.net.http.HttpClient;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,6 +58,9 @@ public class CoreConfig {
 
     /** Cache hong thi con database de doc, nen bo cuoc som. Giong {@code TIMEOUT_S} ban Python. */
     private static final Duration REDIS_TIMEOUT = Duration.ofMillis(200);
+
+    /** Bat tay TCP voi GraphHopper tren cung may: lau hon the nay nghia la no khong chay. */
+    private static final Duration HTTP_CONNECT_TIMEOUT = Duration.ofSeconds(2);
 
     @Bean
     public Transactor transactor(PlatformTransactionManager manager) {
@@ -144,6 +152,26 @@ public class CoreConfig {
     public ScenarioEventUseCase scenarioEventUseCase(
             ScenarioEventRepository repository, Transactor transactor, Cache cache) {
         return new ScenarioEventService(repository, transactor, cache);
+    }
+
+    /**
+     * Mot client dung chung cho moi request sang GraphHopper, de giu lai ket noi TCP.
+     *
+     * <p>Thoi gian cho ca request dat o tung request trong {@link GraphHopperEngine}.
+     */
+    @Bean
+    public HttpClient httpClient() {
+        return HttpClient.newBuilder().connectTimeout(HTTP_CONNECT_TIMEOUT).build();
+    }
+
+    @Bean
+    public RouteEngine routeEngine(HttpClient client, ObjectMapper mapper, Settings settings) {
+        return new GraphHopperEngine(client, mapper, settings.graphhopperUrl());
+    }
+
+    @Bean
+    public RouteUseCase routeUseCase(RouteEngine engine) {
+        return new RouteService(engine);
     }
 
     @Bean

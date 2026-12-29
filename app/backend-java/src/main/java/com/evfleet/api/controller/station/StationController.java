@@ -41,6 +41,11 @@ public class StationController {
         this.service = service;
     }
 
+    /**
+     * Doc tung tham so bang {@link StrictQuery#last} chu khong bang {@code @RequestParam}: gui hai lan
+     * cung mot ten thi ban Python lay gia tri <b>cuoi</b>, con {@code @RequestParam} noi chung lai bang
+     * dau phay ({@code "1,2"}). Tham so dang danh sach ({@code categories}) van doc ca mang.
+     */
     @GetMapping(value = {"", "/"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @AllowedParams({
         "page",
@@ -56,21 +61,18 @@ public class StationController {
         "categories"
     })
     public StationListResponse list(
-            @RequestParam(name = "page", defaultValue = PageLimits.DEFAULT_PAGE) String page,
-            @RequestParam(name = "page_size", defaultValue = PageLimits.DEFAULT_PAGE_SIZE)
-                    String pageSize,
-            @RequestParam(name = "search", required = false) String search,
-            @RequestParam(name = "sort_by", defaultValue = StationFilters.DEFAULT_SORT_BY)
-                    String sortBy,
-            @RequestParam(name = "sort_dir", defaultValue = StationFilters.DEFAULT_SORT_DIR)
-                    String sortDir,
-            @RequestParam(name = "kind", required = false) String kind,
-            @RequestParam(name = "vehicle_type", required = false) String vehicleType,
-            @RequestParam(name = "has_free", required = false) String hasFree,
-            @RequestParam(name = "near_lat", required = false) String nearLat,
-            @RequestParam(name = "near_lng", required = false) String nearLng,
             @RequestParam(name = "categories", required = false) String[] categories,
             HttpServletRequest httpRequest) {
+        String page = StrictQuery.last(httpRequest, "page", PageLimits.DEFAULT_PAGE);
+        String pageSize = StrictQuery.last(httpRequest, "page_size", PageLimits.DEFAULT_PAGE_SIZE);
+        String search = StrictQuery.last(httpRequest, "search", null);
+        String sortBy = StrictQuery.last(httpRequest, "sort_by", StationFilters.DEFAULT_SORT_BY);
+        String sortDir = StrictQuery.last(httpRequest, "sort_dir", StationFilters.DEFAULT_SORT_DIR);
+        String kind = StrictQuery.last(httpRequest, "kind", null);
+        String vehicleType = StrictQuery.last(httpRequest, "vehicle_type", null);
+        String hasFree = StrictQuery.last(httpRequest, "has_free", null);
+        String nearLat = StrictQuery.last(httpRequest, "near_lat", null);
+        String nearLng = StrictQuery.last(httpRequest, "near_lng", null);
         ListStationsRequest request =
                 ListStationsRequest.of(
                         page,
@@ -130,9 +132,8 @@ public class StationController {
     @DeleteMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     @AllowedParams({"deleted_by"})
     public IdResponse delete(
-            @PathVariable("id") UUID id,
-            @RequestParam(name = "deleted_by", required = false) String deletedBy,
-            HttpServletRequest httpRequest) {
+            @PathVariable("id") UUID id, HttpServletRequest httpRequest) {
+        String deletedBy = StrictQuery.last(httpRequest, "deleted_by", null);
         DeleteStationRequest request =
                 DeleteStationRequest.of(deletedBy, StrictQuery.unknownParams(httpRequest));
         return IdResponse.of(service.delete(id, request.deletedBy()));

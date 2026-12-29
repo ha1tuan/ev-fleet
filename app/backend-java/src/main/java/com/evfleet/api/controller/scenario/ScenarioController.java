@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
@@ -40,18 +39,22 @@ public class ScenarioController {
         this.service = service;
     }
 
+    /**
+     * Doc tung tham so bang {@link StrictQuery#last} chu khong bang {@code @RequestParam}: gui hai lan
+     * cung mot ten thi ban Python lay gia tri <b>cuoi</b>, con {@code @RequestParam} noi chung lai bang
+     * dau phay ({@code "1,2"}). Tham so dang danh sach ({@code categories}) van doc ca mang.
+     */
     @GetMapping(value = {"", "/"}, produces = MediaType.APPLICATION_JSON_VALUE)
     @AllowedParams({"page", "page_size", "search", "sort_by", "sort_dir", "context_code", "is_active"})
     public ScenarioListResponse list(
-            @RequestParam(name = "page", defaultValue = PageLimits.DEFAULT_PAGE) String page,
-            @RequestParam(name = "page_size", defaultValue = PageLimits.DEFAULT_PAGE_SIZE)
-                    String pageSize,
-            @RequestParam(name = "search", required = false) String search,
-            @RequestParam(name = "sort_by", defaultValue = DEFAULT_SORT_BY) String sortBy,
-            @RequestParam(name = "sort_dir", defaultValue = DEFAULT_SORT_DIR) String sortDir,
-            @RequestParam(name = "context_code", required = false) String contextCode,
-            @RequestParam(name = "is_active", required = false) String isActive,
             HttpServletRequest httpRequest) {
+        String page = StrictQuery.last(httpRequest, "page", PageLimits.DEFAULT_PAGE);
+        String pageSize = StrictQuery.last(httpRequest, "page_size", PageLimits.DEFAULT_PAGE_SIZE);
+        String search = StrictQuery.last(httpRequest, "search", null);
+        String sortBy = StrictQuery.last(httpRequest, "sort_by", DEFAULT_SORT_BY);
+        String sortDir = StrictQuery.last(httpRequest, "sort_dir", DEFAULT_SORT_DIR);
+        String contextCode = StrictQuery.last(httpRequest, "context_code", null);
+        String isActive = StrictQuery.last(httpRequest, "is_active", null);
         ListScenariosRequest request =
                 ListScenariosRequest.of(
                         page,

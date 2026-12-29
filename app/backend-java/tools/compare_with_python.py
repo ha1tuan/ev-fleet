@@ -307,6 +307,52 @@ CASES = [
     ("PUT", "/api/v1/scenario-events/" + MISSING, EVENT | {"starts_at": "19:00", "ends_at": "17:00"}),
     ("DELETE", "/api/v1/scenario-events/" + MISSING, None),   # 404
     ("DELETE", "/api/v1/scenario-events/khong-phai-uuid", None),
+
+    # GET /routes. Doc tu GraphHopper nen duong thanh cong cung doi chieu duoc: khong cham database.
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430&vehicle=car",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430&vehicle=motorbike",
+    "/api/v1/routes?start=21.0045,105.8430&end=21.02631,105.85852",
+    "/api/v1/routes/?start=21.02631,105.85852&end=21.0045,105.8430",   # 307
+    "/api/v1/routes?start=%2021.02631%20,%20105.85852%20&end=21.0045,105.8430",
+    # Gui hai lan cung mot ten: Starlette giu gia tri cuoi.
+    "/api/v1/routes?start=21.0,105.0&start=21.02631,105.85852&end=21.0045,105.8430",
+    "/api/v1/routes",                                                  # thieu ca hai
+    "/api/v1/routes?start=21.02631,105.85852",                         # thieu end
+    "/api/v1/routes?end=21.0045,105.8430",                             # thieu start
+    "/api/v1/routes?start=abc&end=21.0045,105.8430",
+    "/api/v1/routes?start=&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.0&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.0,105.8,0&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.0,&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.0d,105.8&end=21.0045,105.8430",
+    "/api/v1/routes?start=0x1p3,105.8&end=21.0045,105.8430",
+    "/api/v1/routes?start=2_1.0,105.8&end=21.0045,105.8430",           # Python nhan gach duoi
+    "/api/v1/routes?start=91,105.8&end=21.0045,105.8430",              # start.lat
+    "/api/v1/routes?start=-91,105.8&end=21.0045,105.8430",
+    "/api/v1/routes?start=nan,105.8&end=21.0045,105.8430",
+    "/api/v1/routes?start=inf,105.8&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.0,181&end=21.0045,105.8430",              # start.lng
+    "/api/v1/routes?start=21.02631,105.85852&end=91,105.8",            # end.lat
+    "/api/v1/routes?start=abc&end=def",                                # start, end
+    "/api/v1/routes?start=abc&end=91,105.8",                           # start, end.lat
+    "/api/v1/routes?start=21.000000000000000000000000000000000000000000000001,105.8&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430&vehicle=truck",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430&vehicle=",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430&vehicle=CAR",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430&unknown=1",
+    "/api/v1/routes?start=abc&end=21.0045,105.8430&unknown=1",         # start, unknown
+    "/api/v1/routes?start=21.02631,105.85852&end=21.02631,105.85852",  # trung nhau, khong neu truong
+    "/api/v1/routes?start=abc&end=abc",                                # sai dang truoc luat lien truong
+    # Diem ngoai vung ban do Ha Noi: GraphHopper phan, nen la 400 nghiep vu chu khong phai 422.
+    "/api/v1/routes?start=10.77,106.70&end=21.0045,105.8430",
+    "/api/v1/routes?start=21.02631,105.85852&end=21.5,106.3",
+    ("POST", "/api/v1/routes?start=21.02631,105.85852&end=21.0045,105.8430", None),   # 405
+
+    # Tham so lap lai o cac danh sach: Spring noi bang dau phay, Starlette giu gia tri cuoi.
+    "/api/v1/wards?page=2&page=1",
+    "/api/v1/stations?page_size=5&page_size=3",
+    "/api/v1/scenarios?sort_dir=asc&sort_dir=desc",
 ]
 
 

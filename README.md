@@ -9,7 +9,7 @@
 | Thư mục | Vai trò | Công nghệ |
 |---|---|---|
 | `app/backend/` | API và nghiệp vụ — **bản đang chạy** | Python 3.13, FastAPI, psycopg 3 |
-| `app/backend-java/` | API và nghiệp vụ — **bản đích, chưa tạo** | Java 21, Spring Boot |
+| `app/backend-java/` | API và nghiệp vụ — **bản đích, đủ 21/21 endpoint** | Java 21, Spring Boot |
 | `app/front-end/` | Web điều hành | React 19, TypeScript, Vite, MapLibre |
 | `app/agent/` | Chọn trạm, viết lý do cho đề xuất | Python, LangGraph |
 | `app/db/` | Bảng, function, procedure | PostgreSQL + PostGIS |
@@ -24,7 +24,7 @@ Dữ liệu đi qua **function và procedure của PostgreSQL**, không dùng OR
 
 **Chưa có:** đăng nhập, giữ chỗ, cảnh báo và đề xuất (agent mới là khung thư mục), CI, Dockerfile cho backend và agent.
 
-**Đang làm:** chuyển backend API từ Python (FastAPI) sang **Java 21 + Spring Boot**. Bản Java chưa có dòng code nào; bản Python vẫn là bản phục vụ web cho tới khi bản Java khớp hết và được duyệt. Agent giữ nguyên Python. Tiến độ từng giai đoạn: [mục 8 của hld.md](docs/hld.md).
+**Đang làm:** chuyển backend API từ Python (FastAPI) sang **Java 21 + Spring Boot**. Bản Java đã chuyển đủ 21/21 endpoint và đối chiếu trực tiếp với bản Python (264 request, 0 lệch thật); bản Python vẫn là bản phục vụ web cho tới khi được duyệt. Agent giữ nguyên Python. Tiến độ từng giai đoạn: [mục 8 của hld.md](docs/hld.md).
 
 **Sẽ thêm (nhóm khác làm riêng):** bộ mô phỏng GPS bằng Java + Eclipse SUMO, gửi GPS qua gRPC stream vào Kafka rồi vào Redis. Backend **chỉ đọc** trạng thái xe từ Redis, không nhận và không lưu GPS thô.
 
@@ -84,5 +84,5 @@ Máy có sẵn `redis-server` của hệ thống thì phải tắt, nếu không
 | TileServer GL | 8081 | Docker `hanoi-tileserver` |
 | GraphHopper | 8989 | Docker `hanoi-graphhopper` |
 | API Python | 8000 | trên máy |
-| API Java | 8080 | chưa có |
+| API Java | 8080 | trên máy |
 | Web (Vite dev) | 5173 | trên máy |

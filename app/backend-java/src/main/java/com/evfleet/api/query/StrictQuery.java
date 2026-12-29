@@ -46,6 +46,18 @@ public final class StrictQuery {
         return found == null ? List.of() : (List<String>) found;
     }
 
+    /**
+     * Gia tri <b>cuoi cung</b> cua mot tham so, hoac {@code fallback} khi khong gui.
+     *
+     * <p>Spring noi nhieu gia tri cua cung mot ten lai bang dau phay ({@code "1,2"}), con Starlette
+     * cua ban Python giu gia tri cuoi ({@code "2"}) — da goi that de kiem. Tham so dang danh sach
+     * thi khong dung ham nay ma doc ca mang.
+     */
+    public static String last(HttpServletRequest request, String name, String fallback) {
+        String[] values = request.getParameterValues(name);
+        return values == null || values.length == 0 ? fallback : values[values.length - 1];
+    }
+
     /** Chuoi chi co khoang trang nghia la khong tim. Cat khoang trang truoc khi do do dai. */
     public static String blankToNull(String value) {
         if (value == null) {
