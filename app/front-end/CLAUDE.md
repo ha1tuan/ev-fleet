@@ -40,11 +40,12 @@ Tên feature (đề xuất, theo hợp đồng API): `account` (tài khoản đa
 |---|---|
 | Điều hướng, tải dữ liệu trang | React Router 8, chế độ data (`createBrowserRouter`) |
 | Gọi API | axios, chỉ qua `shared/api/client.ts` |
+| Component dựng sẵn | Ant Design 6: hộp thoại, nút, form, bảng, phân trang, thanh bên, ô chọn |
 | Style | Tailwind CSS 4 là chính, SCSS Modules (`*.module.scss`) cho phần phức tạp, ghép class bằng `clsx` |
 | Nền tảng (đề xuất) | React 19, TypeScript, Vite 8, oxlint, Vitest |
 | Bản đồ | MapLibre GL JS 6, nền từ TileServer GL |
 
-Không thêm tailwind-merge, styled-components, thư viện UI, Redux, React Query hay `fetch` tự viết khi chưa hỏi.
+Không thêm tailwind-merge, styled-components, thư viện UI thứ hai, Redux, React Query hay `fetch` tự viết khi chưa hỏi.
 
 ## 3. Lệnh
 
@@ -123,7 +124,14 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - Chuỗi class lặp lại thì tách component, không dùng `@apply`.
 - Trong module: class viết camelCase, không lồng quá 2 cấp, dùng `var(--...)` cho màu và `calc(var(--spacing) * 2)` cho khoảng cách.
 
-**Thanh bên và icon.** `Sidebar` nhận mảng `items` giống Menu của Ant Design: link (`to`), menu con (`children`), nhóm (`type: 'group'`), vạch chia (`type: 'divider'`), kèm `badge` và `disabled`. Logo đầy đủ và thu nhỏ nằm trong `app/assets/`. Nút thu gọn nằm cạnh logo (`onCollapse`); logo là link về trang `brand.to`, khi thu gọn thì thành nút mở rộng, tài khoản nằm ở chân thanh (`account`). Thêm màn hình mới: thêm route trong `router.tsx`, thêm object trong `navItems.ts` và xóa key khỏi `plannedScreens`. Thêm icon: thêm `<symbol>` vào `shared/ui/Icon/icons.svg` và tên vào `names.ts`. Logo, phần lớn icon và ảnh xe là của Green SM, cần xin phép trước khi dùng chính thức.
+**Ant Design.** Component dựng sẵn lấy từ antd, màu và cỡ chữ khai trong `app/antdTheme.ts` rồi bọc một lần ở `main.tsx` bằng `ConfigProvider` (locale `vi_VN`) và `App`. antd không đọc được `var(--color-*)`, nên đổi token trong `global.css` thì phải sửa cả `antdTheme.ts`.
+
+- `shared/ui/Modal`, `shared/ui/Button` và `shared/ui/Table` là lớp mỏng bọc antd, giữ API riêng của hệ (`size`, `tone`, `columns`). Component của feature dùng antd thẳng (`Form`, `Input`, `Select`, `TimePicker`, `Checkbox`).
+- CSS của antd sinh lúc chạy nên nằm ngoài `@layer` và thắng class Tailwind cùng độ ưu tiên. Muốn Tailwind thắng thì thêm dấu `!`: `className="w-full!"`.
+- Bảng: khai cột bằng `TableColumn` (`key`, `header`, `cell`, `sortBy`, `align`), backend đã cắt sẵn một trang nên `<Table>` tắt phân trang của antd và tự vẽ `Pagination` bên dưới. Tiêu đề cột sắp xếp được và từng số trang đều là link, vì trang và thứ tự nằm trên URL.
+- Thanh bên dùng `Menu` của antd: mỗi mục là một `Link` nằm trong `label`, nên vẫn có `aria-current` và mở được bằng chuột giữa.
+
+**Thanh bên và icon.** `Sidebar` nhận mảng `items` rồi đổi sang `items` của antd `Menu`: link (`to`), menu con (`children`), nhóm (`type: 'group'`), vạch chia (`type: 'divider'`), kèm `badge` và `disabled`. Logo đầy đủ và thu nhỏ nằm trong `app/assets/`. Nút thu gọn nằm cạnh logo (`onCollapse`); logo là link về trang `brand.to`, khi thu gọn thì thành nút mở rộng, tài khoản nằm ở chân thanh (`account`). Thêm màn hình mới: thêm route trong `router.tsx`, thêm object trong `navItems.ts` và xóa key khỏi `plannedScreens`. Thêm icon: thêm `<symbol>` vào `shared/ui/Icon/icons.svg` và tên vào `names.ts`. Logo, phần lớn icon và ảnh xe là của Green SM, cần xin phép trước khi dùng chính thức.
 
 **Không inline style**, kể cả `element.style`, biến CSS truyền qua `style`, hay thẻ `<style>`. Khi giá trị thay đổi theo dữ liệu:
 

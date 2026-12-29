@@ -98,98 +98,23 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--spacing) calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+  padding: var(--spacing) calc(var(--spacing) * 2) calc(var(--spacing) * 4);
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
 }
 
-.group {
-  margin-top: calc(var(--spacing) * 5);
+/* Menu của antd nằm trong thanh bên nên bỏ vạch kẻ bên phải của chính nó. */
+.menu {
+  border-inline-end: none !important;
 }
 
-.groupLabel,
-.subTitle {
-  padding: 0 calc(var(--spacing) * 3) calc(var(--spacing) * 1.5);
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.divider {
-  height: 1px;
-  margin: calc(var(--spacing) * 3);
-  background: var(--color-line);
-}
-
-.row + .row {
-  margin-top: calc(var(--spacing) * 0.5);
-}
-
-.item {
+/* Mỗi mục là một link phủ kín ô, để bấm đâu cũng được và tab vào thấy viền focus. */
+.rowLabel {
   display: flex;
   align-items: center;
-  gap: calc(var(--spacing) * 3);
+  gap: calc(var(--spacing) * 2);
   width: 100%;
-  min-height: calc(var(--spacing) * 10);
-  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-  border-radius: var(--radius-lg);
-  color: var(--color-ink-soft);
-  font-weight: 500;
-  text-align: left;
-  transition:
-    background 150ms,
-    color 150ms;
-
-  &[aria-current='page'] {
-    background: var(--color-tint);
-    color: var(--color-action);
-    font-weight: 600;
-  }
-
-  &[aria-disabled='true'] {
-    color: var(--color-disabled);
-    cursor: not-allowed;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    &:not([aria-current='page'], [aria-disabled='true']):hover {
-      background: var(--color-hover);
-    }
-  }
-}
-
-.itemActive {
-  color: var(--color-action);
-  font-weight: 600;
-}
-
-.label {
-  flex: 1;
-  min-width: 0;
-}
-
-.chevron {
-  width: calc(var(--spacing) * 4.5);
-  height: calc(var(--spacing) * 4.5);
-  color: var(--color-muted);
-  transition: transform 200ms;
-}
-
-.item[aria-expanded='true'] .chevron {
-  transform: rotate(180deg);
-}
-
-.sub {
-  padding: calc(var(--spacing) * 0.5) 0 var(--spacing) calc(var(--spacing) * 8);
-
-  &[hidden] {
-    display: none;
-  }
-
-  .item {
-    min-height: calc(var(--spacing) * 9);
-    padding-block: calc(var(--spacing) * 1.5);
-  }
+  color: inherit;
 }
 
 .badge {
@@ -251,110 +176,26 @@
   font-weight: 700;
 }
 
-/* Thu gọn: chỉ còn icon; tên và danh sách con bung ra bên phải khi rê chuột hoặc focus. */
+/* Thu gọn: antd Menu chỉ còn icon, rộng 80px; tên và danh sách con bung ra trong popup của nó. */
 .collapsed {
-  width: calc(var(--spacing) * 18);
+  width: calc(var(--spacing) * 20);
 
   /* Vẫn cuộn được; ẩn thanh cuộn vì nó chiếm chỗ và đẩy icon lệch khỏi giữa. */
   .nav {
     scrollbar-width: none;
   }
 
-  .group {
-    margin-top: calc(var(--spacing) * 3);
-    padding-top: calc(var(--spacing) * 3);
-    border-top: 1px solid var(--color-line);
+  /* Thu gọn thì tiêu đề nhóm chỉ còn là chữ lạc lõng cạnh icon, nên giấu đi. */
+  :global(.ant-menu-item-group-title) {
+    display: none;
   }
 
-  .item {
-    position: relative;
+  .account {
     justify-content: center;
     padding-inline: 0;
-  }
 
-  .badge {
-    position: absolute;
-    top: 2px;
-    right: 0;
-    min-width: calc(var(--spacing) * 4.5);
-    padding: 0 var(--spacing);
-    box-shadow: 0 0 0 2px var(--color-white);
-    line-height: 1rem;
-  }
-
-  /* fixed không đặt top thì giữ nguyên độ cao của mục, và không bị khung cuộn cắt mất. */
-  .label,
-  .sub {
-    position: fixed;
-    left: calc(var(--spacing) * 19);
-    z-index: 40;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-float);
-    visibility: hidden;
-  }
-
-  .label {
-    padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
-    background: var(--color-ink);
-    color: var(--color-white);
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  .account strong,
-  .account small {
-    color: inherit;
-  }
-
-  .account:hover > .label,
-  .expand:hover > .label,
-  .expand:focus-visible > .label,
-  .item:hover > .label,
-  .item:focus-visible > .label {
-    visibility: visible;
-  }
-
-  .sub {
-    width: calc(var(--spacing) * 54);
-    margin-top: calc(var(--spacing) * -10);
-    padding: calc(var(--spacing) * 2);
-    background: var(--color-white);
-
-    /* Cầu nối để rê chuột từ icon sang danh sách mà không bị đóng. */
-    &::before {
-      position: absolute;
-      inset: 0 auto 0 calc(var(--spacing) * -4);
-      width: calc(var(--spacing) * 4);
-      content: '';
+    .label {
+      display: none;
     }
-  }
-
-  .row:hover > .sub,
-  .row:focus-within > .sub {
-    visibility: visible;
-  }
-
-  .subTitle {
-    padding-top: var(--spacing);
-  }
-
-  /* Trong danh sách bung ra, mục con hiện như bình thường. */
-  .sub .item {
-    justify-content: flex-start;
-    padding-inline: calc(var(--spacing) * 3);
-  }
-
-  .sub .item > .label {
-    position: static;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    color: inherit;
-    font-weight: inherit;
-    visibility: inherit;
-  }
-
-  .sub .badge {
-    position: static;
   }
 }

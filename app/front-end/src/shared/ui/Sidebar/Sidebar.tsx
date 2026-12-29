@@ -1,13 +1,15 @@
 import clsx from 'clsx'
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Menu, type MenuProps } from 'antd'
 import { Link } from 'react-router'
-import { Icon } from '@/shared/ui/Icon'
+import { Icon, type IconName } from '@/shared/ui/Icon'
 import { findParentKey } from './findParentKey'
 import { SidebarAccount } from './SidebarAccount'
-import { SidebarLinkRow } from './SidebarLinkRow'
-import { SidebarMenuRow } from './SidebarMenuRow'
-import type { SidebarAccountInfo, SidebarItem } from './types'
+import { SidebarBadge } from './SidebarBadge'
+import type { SidebarAccountInfo, SidebarItem, SidebarLink } from './types'
 import styles from './Sidebar.module.scss'
+
+type MenuItem = Required<MenuProps>['items'][number]
 
 type Props = {
   /** Bấm vào logo thì mở trang `to`. Khi thu gọn, logo là nút mở rộng. */
@@ -29,16 +31,51 @@ const withParent = (keys: string[], items: SidebarItem[], selectedKey: string) =
   return parent && !keys.includes(parent) ? [...keys, parent] : keys
 }
 
-// Mũi tên lên, xuống chuyển giữa các mục đang hiện.
-function moveFocus(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('a, button')].filter((el) =>
-    el.checkVisibility({ visibilityProperty: true }),
+/**
+ * Icon của một mục. Khi thu gọn chỉ còn icon, nên icon phải mang tên mục cho trình đọc màn hình
+ * và đeo luôn số đếm, vì chữ đã bị giấu.
+ */
+function itemIcon(
+  name: IconName,
+  label: string,
+  collapsed: boolean,
+  badge?: number,
+  badgeTone?: 'brand' | 'danger',
+): ReactNode {
+  // antd đặt cỡ icon của menu bằng CSS-in-JS nên phải ghi đè bằng dấu `!` của Tailwind.
+  if (!collapsed) return <Icon name={name} className="size-5!" />
+  return (
+    <span role="img" aria-label={label} className="relative inline-grid place-items-center">
+      <Icon name={name} className="size-5!" />
+      <SidebarBadge value={badge} tone={badgeTone} className="absolute -top-2 -right-3" />
+    </span>
   )
-  const index = rows.findIndex((el) => el === document.activeElement)
-  if (index < 0) return
-  event.preventDefault()
-  rows[(index + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length].focus()
+}
+
+function linkLabel(item: SidebarLink, selected: boolean, onSelect?: (key: string) => void) {
+  const inner = (
+    <>
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <SidebarBadge value={item.badge} tone={item.badgeTone} />
+    </>
+  )
+  // Mục khóa không phải link: không có đích để đi thì không cho bấm.
+  if (item.disabled)
+    return (
+      <span aria-disabled="true" className={styles.rowLabel}>
+        {inner}
+      </span>
+    )
+  return (
+    <Link
+      to={item.to}
+      aria-current={selected ? 'page' : undefined}
+      onClick={() => onSelect?.(item.key)}
+      className={styles.rowLabel}
+    >
+      {inner}
+    </Link>
+  )
 }
 
 /** Thanh bên dùng chung: thêm màn hình mới chỉ cần thêm một object vào `items`. */
@@ -60,32 +97,29 @@ export function Sidebar({
     setOpenKeys(withParent(openKeys, items, selectedKey))
   }
 
-  const toggle = (key: string) =>
-    setOpenKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]))
-
-  const renderItem = (item: SidebarItem, index: number) => {
+  const toMenuItem = (item: SidebarItem | SidebarLink, index: number): MenuItem => {
     if ('type' in item) {
-      if (item.type === 'divider') return <li key={`divider-${index}`} role="separator" className={styles.divider} />
-      return (
-        <li key={`group-${item.label}`} className={styles.group}>
-          {!collapsed && <p className={styles.groupLabel}>{item.label}</p>}
-          <ul aria-label={item.label}>{item.children.map(renderItem)}</ul>
-        </li>
-      )
+      if (item.type === 'divider') return { type: 'divider', key: `divider-${index}` }
+      return {
+        type: 'group',
+        key: `group-${item.label}`,
+        label: item.label,
+        children: item.children.map(toMenuItem),
+      }
     }
     if ('children' in item)
-      return (
-        <SidebarMenuRow
-          key={item.key}
-          item={item}
-          open={openKeys.includes(item.key)}
-          collapsed={collapsed}
-          selectedKey={selectedKey}
-          onToggle={toggle}
-          onSelect={onSelect}
-        />
-      )
-    return <SidebarLinkRow key={item.key} item={item} selected={item.key === selectedKey} onSelect={onSelect} />
+      return {
+        key: item.key,
+        label: item.label,
+        icon: itemIcon(item.icon, item.label, collapsed, item.badge, item.badgeTone),
+        children: item.children.map(toMenuItem),
+      }
+    return {
+      key: item.key,
+      disabled: item.disabled,
+      icon: item.icon && itemIcon(item.icon, item.label, collapsed, item.badge, item.badgeTone),
+      label: linkLabel(item, item.key === selectedKey, onSelect),
+    }
   }
 
   const canExpand = collapsed && onCollapse !== undefined
@@ -114,7 +148,6 @@ export function Sidebar({
               <>
                 <img src={brand.logoCompact} alt="" className={styles.logoCompact} />
                 <Icon name="expand" className={clsx('size-5', styles.expandIcon)} />
-                <span className={styles.label}>Mở rộng thanh bên</span>
               </>
             ) : (
               <Icon name="collapse" />
@@ -122,8 +155,16 @@ export function Sidebar({
           </button>
         )}
       </div>
-      <nav className={styles.nav} aria-label="Điều hướng chính" onKeyDown={moveFocus}>
-        <ul>{items.map(renderItem)}</ul>
+      <nav className={styles.nav} aria-label="Điều hướng chính">
+        <Menu
+          mode="inline"
+          inlineCollapsed={collapsed}
+          selectedKeys={[selectedKey]}
+          openKeys={openKeys}
+          onOpenChange={(keys) => setOpenKeys(keys as string[])}
+          items={items.map(toMenuItem)}
+          className={styles.menu}
+        />
       </nav>
       {account && <SidebarAccount account={account} collapsed={collapsed} />}
     </aside>

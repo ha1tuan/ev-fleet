@@ -29,5 +29,19 @@ export const antdTheme: ThemeConfig = {
     Form: { labelColor: '#374151', labelFontSize: 14, verticalLabelPadding: '0 0 4px' },
     Modal: { titleFontSize: 18 },
     Table: { headerBg: '#ffffff', headerColor: '#6b7280' },
+    // Thanh bên: mục đang chọn tô nền tint, chữ màu action, đúng như hệ thiết kế.
+    Menu: {
+      itemBg: '#ffffff',
+      subMenuItemBg: '#ffffff',
+      itemColor: '#374151',
+      itemHoverBg: '#f3f4f6',
+      itemSelectedBg: '#d4f2f2',
+      itemSelectedColor: '#187173',
+      itemBorderRadius: 8,
+      groupTitleColor: '#6b7280',
+      groupTitleFontSize: 12,
+      iconSize: 20,
+      collapsedIconSize: 20,
+    },
   },
 }

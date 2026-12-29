@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Pagination, Table as AntTable } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import clsx from 'clsx'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { formatNumber } from '@/shared/lib/format'
 import { Icon } from '@/shared/ui/Icon'
 import type { TableColumn } from './columns'
@@ -64,6 +64,7 @@ export function Table<T>({
   empty = 'Chưa có dữ liệu',
   className,
 }: Props<T>) {
+  const navigate = useNavigate()
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
   const current = Math.min(Math.max(page, 1), lastPage)
   // Số thứ tự tính theo trang, không phải theo mảng `rows`, nên trang 2 bắt đầu từ 21.
@@ -130,6 +131,8 @@ export function Table<T>({
           pageSize={pageSize}
           total={total}
           showSizeChanger={false}
+          // Mỗi số trang là một link; onChange chỉ để bấm vào phần ô ngoài chữ cũng chuyển trang.
+          onChange={(target) => navigate(pageLink(target))}
           showTotal={() => countText}
           itemRender={(target, type, element) => {
             if (type === 'page')

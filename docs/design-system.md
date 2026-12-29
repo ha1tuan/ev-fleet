@@ -360,6 +360,8 @@ Ngưỡng WCAG AA: 4.5:1 cho chữ thường, 3:1 cho chữ lớn (từ 24px, ho
  
 ## 12. Token dùng lại
  
+**Web điều hành dùng token này ở hai nơi.** `app/front-end/src/app/global.css` khai trong `@theme` cho Tailwind và SCSS; `app/front-end/src/app/antdTheme.ts` chép lại cho Ant Design, vì antd không đọc được `var(--color-*)`. Đổi giá trị thì sửa cả hai file.
+ 
 ### CSS
  
 Tên biến dưới đây được đặt lại cho gọn; giá trị lấy từ site.
