@@ -71,6 +71,22 @@ describe('Table', () => {
     expect(html).toContain('21–40 trên 45')
   })
 
+  // Trước đây nút sang trang vẽ bằng icon mũi tên, lệch hẳn với nút về trang của antd.
+  it('nút trước và sau dùng cùng một hình mũi nhọn', () => {
+    const html = render({ rows: rowsOf(20), total: 45, page: 2 })
+    expect(html).not.toContain('arrowLeft')
+    expect([...html.matchAll(/#chevronDown/g)]).toHaveLength(2)
+  })
+
+  it('có pageSizeLink thì hiện ô chọn số dòng mỗi trang', () => {
+    const html = render({ pageSizeLink: (size: number) => `?page_size=${size}` })
+    expect(html).toContain('ant-pagination-options')
+  })
+
+  it('không truyền pageSizeLink thì không có ô chọn', () => {
+    expect(render({ rows: rowsOf(20), total: 45 })).not.toContain('ant-pagination-options')
+  })
+
   it('cột khai sortBy thì tiêu đề thành link đổi chiều sắp xếp', () => {
     const html = render({
       sort: { by: 'name', dir: 'asc', link: (by, dir) => `?sort_by=${by}&sort_dir=${dir}` },

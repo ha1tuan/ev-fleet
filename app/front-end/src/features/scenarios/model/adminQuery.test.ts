@@ -51,3 +51,14 @@ it('tham số gửi cho API dùng tên của hợp đồng', () => {
   })
   expect(scenarioListQuery(query(''))).toMatchObject({ search: undefined, context_code: undefined, is_active: undefined })
 })
+
+it('số dòng mỗi trang nằm trên URL, đổi thì về trang đầu', () => {
+  const read = (search: string) => readScenarioQuery(new URLSearchParams(search))
+  expect(read('').page_size).toBe(20)
+  expect(read('page_size=100').page_size).toBe(100)
+  expect(read('page_size=7').page_size).toBe(20)
+  const current = read('page=3&page_size=50')
+  expect(scenarioLink(current, { page_size: 10 })).toBe('/scenarios?page_size=10')
+  expect(scenarioLink(current, { page: 4 })).toBe('/scenarios?page=4&page_size=50')
+  expect(scenarioListQuery(current).page_size).toBe(50)
+})

@@ -109,8 +109,8 @@ export function StationAdminPage() {
     : 'Chưa có trạm nào trong nhóm này.'
 
   return (
-    <section className="grid content-start gap-4 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <section className="flex h-full min-h-0 flex-col gap-4 p-6">
+      <header className="flex flex-none flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink">{group.title}</h1>
           <p className="text-muted">
@@ -140,7 +140,7 @@ export function StationAdminPage() {
       </header>
 
       <form
-        className="flex gap-2"
+        className="flex flex-none gap-2"
         onSubmit={(event) => {
           event.preventDefault()
           const value = new FormData(event.currentTarget).get('q')
@@ -169,7 +169,7 @@ export function StationAdminPage() {
       {!list.data ? (
         list.loading && <p className="text-muted">Đang tải danh sách…</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line p-1">
+        <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-line p-1">
           <StationTable
             group={group}
             query={query}

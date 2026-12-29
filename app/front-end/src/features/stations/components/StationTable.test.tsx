@@ -6,7 +6,7 @@ import type { AdminQuery } from '../model/adminQuery'
 import type { StationListItem } from '../model/types'
 import { StationTable } from './StationTable'
 
-const query: AdminQuery = { page: 1, sort_by: 'name', sort_dir: 'asc' }
+const query: AdminQuery = { page: 1, page_size: 20, sort_by: 'name', sort_dir: 'asc' }
 const car = adminGroups[0]
 const swap = adminGroups[2]
 
@@ -67,9 +67,11 @@ describe('StationTable', () => {
 
   it('đang chạy thao tác ghi thì khóa nút của đúng dòng đó', () => {
     // Bám vào thuộc tính disabled="" chứ không phải chữ 'disabled', vì class Tailwind
-    // disabled:cursor-not-allowed cũng chứa chữ đó.
-    expect(render({ busyId: 's1' })).toContain('disabled=""')
-    expect(render({ busyId: 'khac' })).not.toContain('disabled=""')
+    // disabled:cursor-not-allowed cũng chứa chữ đó. Chỉ xét phần bảng, vì thanh phân trang
+    // cũng có nút bị khóa.
+    const body = (html: string) => html.split('ant-pagination')[0]
+    expect(body(render({ busyId: 's1' }))).toContain('disabled=""')
+    expect(body(render({ busyId: 'khac' }))).not.toContain('disabled=""')
   })
 
   it('không có dòng nào thì hiện chữ trống', () => {

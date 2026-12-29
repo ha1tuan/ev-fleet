@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { formatDate, formatNumber } from '@/shared/lib/format'
 import { RowAction } from '@/shared/ui/RowAction'
 import { Table, type TableColumn } from '@/shared/ui/Table'
-import { PAGE_SIZE, scenarioLink, type ScenarioQueryState } from '../model/adminQuery'
+import { scenarioLink, type ScenarioQueryState } from '../model/adminQuery'
 import type { Scenario } from '../model/types'
 
 type Props = {
@@ -135,9 +135,10 @@ export function ScenarioTable({
       rows={rows}
       rowKey={(scenario) => scenario.id}
       page={query.page}
-      pageSize={PAGE_SIZE}
+      pageSize={query.page_size}
       total={total}
       pageLink={(page) => scenarioLink(query, { page })}
+      pageSizeLink={(page_size) => scenarioLink(query, { page_size })}
       sort={{
         by: query.sort_by,
         dir: query.sort_dir,

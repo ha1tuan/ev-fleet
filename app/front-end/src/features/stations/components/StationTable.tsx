@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { formatNumber } from '@/shared/lib/format'
 import { RowAction } from '@/shared/ui/RowAction'
 import { Table, type TableColumn } from '@/shared/ui/Table'
-import { adminLink, PAGE_SIZE, type AdminGroup, type AdminQuery } from '../model/adminQuery'
+import { adminLink, type AdminGroup, type AdminQuery } from '../model/adminQuery'
 import { statusLabel } from '../model/stationText'
 import type { StationListItem } from '../model/types'
 
@@ -112,9 +112,10 @@ export function StationTable({
       rows={rows}
       rowKey={(station) => station.id}
       page={query.page}
-      pageSize={PAGE_SIZE}
+      pageSize={query.page_size}
       total={total}
       pageLink={(page) => adminLink(group.key, query, { page })}
+      pageSizeLink={(page_size) => adminLink(group.key, query, { page_size })}
       sort={{
         by: query.sort_by,
         dir: query.sort_dir,

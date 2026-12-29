@@ -4,8 +4,10 @@ import type { ColumnsType } from 'antd/es/table'
 import clsx from 'clsx'
 import { Link, useNavigate } from 'react-router'
 import { formatNumber } from '@/shared/lib/format'
+import { PAGE_SIZES } from '@/shared/lib/pageSize'
 import { Icon } from '@/shared/ui/Icon'
 import type { TableColumn } from './columns'
+import styles from './Table.module.scss'
 
 type Sort = {
   by: string
@@ -22,6 +24,8 @@ type Props<T> = {
   pageSize: number
   total: number
   pageLink: (page: number) => string
+  /** Khai thì hiện ô chọn số dòng mỗi trang. Không khai thì số dòng cố định. */
+  pageSizeLink?: (pageSize: number) => string
   /** Bỏ cột STT. Mặc định là có. */
   noIndex?: boolean
   /** Sắp xếp phía máy chủ; cột nào sắp xếp được thì khai `sortBy`. */
@@ -59,6 +63,7 @@ export function Table<T>({
   pageSize,
   total,
   pageLink,
+  pageSizeLink,
   noIndex = false,
   sort,
   empty = 'Chưa có dữ liệu',
@@ -106,6 +111,8 @@ export function Table<T>({
       ),
   }))
 
+  const sizeOptions = PAGE_SIZES.map((size) => ({ value: size, label: `${size} dòng` }))
+
   const first = total === 0 ? 0 : offset + 1
   const last = Math.min(current * pageSize, total)
   const countText =
@@ -114,25 +121,31 @@ export function Table<T>({
       : `${formatNumber(first)}–${formatNumber(last)} trên ${formatNumber(total)}`
 
   return (
-    <div className={clsx('flex flex-col gap-3', className)}>
-      <AntTable<T>
-        columns={antColumns}
-        dataSource={rows}
-        rowKey={rowKey}
-        size="middle"
-        locale={{ emptyText: empty }}
-        // Backend đã cắt sẵn một trang: để antd tự phân trang là nó cắt tiếp, mất dòng.
-        pagination={false}
-      />
-      {lastPage > 1 ? (
+    <div className={clsx('flex min-h-0 flex-col gap-3', className)}>
+      {/* Khung cuộn riêng của bảng, để phần đầu trang và thanh phân trang luôn đứng yên. */}
+      <div className={clsx('min-h-0 flex-1 overflow-auto', styles.scroll)}>
+        <AntTable<T>
+          columns={antColumns}
+          dataSource={rows}
+          rowKey={rowKey}
+          size="middle"
+          locale={{ emptyText: empty }}
+          // Backend đã cắt sẵn một trang: để antd tự phân trang là nó cắt tiếp, mất dòng.
+          pagination={false}
+        />
+      </div>
+      {lastPage > 1 || pageSizeLink ? (
         <Pagination
           align="end"
           current={current}
           pageSize={pageSize}
           total={total}
-          showSizeChanger={false}
+          showSizeChanger={pageSizeLink ? { options: sizeOptions } : false}
           // Mỗi số trang là một link; onChange chỉ để bấm vào phần ô ngoài chữ cũng chuyển trang.
-          onChange={(target) => navigate(pageLink(target))}
+          // Đổi số dòng mỗi trang cũng chạy qua đây, nên phải tách hai việc ra.
+          onChange={(target, size) =>
+            navigate(size !== pageSize && pageSizeLink ? pageSizeLink(size) : pageLink(target))
+          }
           showTotal={() => countText}
           itemRender={(target, type, element) => {
             if (type === 'page')
@@ -146,10 +159,16 @@ export function Table<T>({
             const off = type === 'prev' ? current <= 1 : current >= lastPage
             if (off) return element
             return (
-              <Link to={pageLink(target)} aria-label={label} className="ant-pagination-item-link">
+              <Link
+                to={pageLink(target)}
+                aria-label={label}
+                // Thẻ a không có sẵn cách căn giữa như nút của antd nên phải tự căn.
+                className="ant-pagination-item-link inline-flex size-full items-center justify-center"
+              >
+                {/* Cùng hình mũi nhọn với nút antd vẽ khi bị khóa, để hai nút không lệch nhau. */}
                 <Icon
-                  name="arrowLeft"
-                  className={clsx('size-4', type === 'next' && 'rotate-180')}
+                  name="chevronDown"
+                  className={clsx('size-3', type === 'prev' ? 'rotate-90' : '-rotate-90')}
                 />
               </Link>
             )

@@ -1,6 +1,6 @@
+import { DEFAULT_PAGE_SIZE, readPageSize } from '@/shared/lib/pageSize'
 import type { ScenarioQuery } from './types'
 
-export const PAGE_SIZE = 20
 const MAX_PAGE = 1000
 
 const SORT_COLUMNS = ['name', 'trip_count', 'updated_at'] as const
@@ -9,6 +9,8 @@ export type ScenarioSortBy = (typeof SORT_COLUMNS)[number]
 /** Trang, tìm kiếm, bộ lọc và kịch bản đang mở đều để trên URL, để gửi link được. */
 export type ScenarioQueryState = {
   page: number
+  /** Số dòng mỗi trang, người dùng chọn được. */
+  page_size: number
   q?: string
   sort_by: ScenarioSortBy
   sort_dir: 'asc' | 'desc'
@@ -31,6 +33,7 @@ export function readScenarioQuery(params: URLSearchParams): ScenarioQueryState {
   const sortBy = params.get('sort_by')
   return {
     page: readPage(params.get('page')),
+    page_size: readPageSize(params.get('page_size')),
     q: params.get('q')?.trim() || undefined,
     sort_by: SORT_COLUMNS.find((column) => column === sortBy) ?? 'updated_at',
     sort_dir: params.get('sort_dir') === 'asc' ? 'asc' : 'desc',
@@ -48,11 +51,13 @@ export function scenarioLink(query: ScenarioQueryState, change: Partial<Scenario
     change.sort_by !== undefined ||
     change.sort_dir !== undefined ||
     change.context !== undefined ||
-    change.active !== undefined
+    change.active !== undefined ||
+    change.page_size !== undefined
   if (changedFilter) next.page = change.page ?? 1
 
   const params = new URLSearchParams()
   if (next.page > 1) params.set('page', String(next.page))
+  if (next.page_size !== DEFAULT_PAGE_SIZE) params.set('page_size', String(next.page_size))
   if (next.q) params.set('q', next.q)
   // Mặc định không nằm trên URL cho link ngắn và dễ đọc.
   if (next.sort_by !== 'updated_at') params.set('sort_by', next.sort_by)
@@ -67,7 +72,7 @@ export function scenarioLink(query: ScenarioQueryState, change: Partial<Scenario
 /** Tham số gửi cho GET /scenarios. */
 export const scenarioListQuery = (query: ScenarioQueryState): ScenarioQuery => ({
   page: query.page,
-  page_size: PAGE_SIZE,
+  page_size: query.page_size,
   search: query.q,
   sort_by: query.sort_by,
   sort_dir: query.sort_dir,

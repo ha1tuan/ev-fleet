@@ -1,0 +1,32 @@
+/* Khung cuộn duy nhất của bảng: cuộn cả ngang lẫn dọc ngay trong bảng, không đẩy cả trang cuộn. */
+.scroll {
+  /* Giấu thanh cuộn cho gọn; bảng vẫn kéo được bằng chuột, bàn di và bàn phím. */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* antd cho phần thân bảng tự cuộn ngang; tắt đi để chỉ còn một khung cuộn. */
+  :global(.ant-table-content) {
+    overflow: visible;
+  }
+
+  /* Cột rộng đúng bằng nội dung nên không bị bóp, hẹp hơn khung thì vẫn trải hết bề ngang. */
+  :global(.ant-table table) {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  /* Mỗi ô nằm trên một dòng: thà kéo ngang còn hơn cột bị bóp xuống dòng. */
+  :global(.ant-table-cell) {
+    white-space: nowrap;
+  }
+
+  /* Cuộn dọc thì tiêu đề vẫn dính trên cùng. Nền trắng của antd che được dòng chạy phía dưới. */
+  :global(.ant-table-thead) :global(.ant-table-cell) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+}

@@ -5,7 +5,7 @@ import type { ScenarioQueryState } from '../model/adminQuery'
 import type { Scenario } from '../model/types'
 import { ScenarioTable } from './ScenarioTable'
 
-const query: ScenarioQueryState = { page: 1, sort_by: 'updated_at', sort_dir: 'desc' }
+const query: ScenarioQueryState = { page: 1, page_size: 20, sort_by: 'updated_at', sort_dir: 'desc' }
 
 const scenario = (over: Partial<Scenario> = {}): Scenario => ({
   id: 's1',
@@ -60,8 +60,10 @@ describe('ScenarioTable', () => {
   })
 
   it('đang chạy thao tác ghi thì khóa nút của đúng dòng đó', () => {
-    expect(render({ busyId: 's1' })).toContain('disabled=""')
-    expect(render({ busyId: 'khac' })).not.toContain('disabled=""')
+    // Chỉ xét phần bảng, vì thanh phân trang cũng có nút bị khóa.
+    const body = (html: string) => html.split('ant-pagination')[0]
+    expect(body(render({ busyId: 's1' }))).toContain('disabled=""')
+    expect(body(render({ busyId: 'khac' }))).not.toContain('disabled=""')
   })
 
   it('không có dòng nào thì hiện chữ trống', () => {
