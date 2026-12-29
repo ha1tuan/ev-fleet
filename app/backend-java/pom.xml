@@ -58,10 +58,15 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
+        <!--
+          Driver PostgreSQL. Scope compile chu khong phai runtime: ConstraintErrors doc ten rang
+          buoc tu PSQLException.getServerErrorMessage().getConstraint() de doi thanh loi nghiep vu
+          (ban Python doc tu exc.diag.constraint_name). JDBC chuan khong co duong nao lay ten nay.
+          Van la dung thu vien da co san, khong them thu vien moi, khong doi phien ban.
+        -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
         </dependency>
         <!--
           Client Redis cho cache. Dung thang Lettuce chu khong qua spring-boot-starter-data-redis:

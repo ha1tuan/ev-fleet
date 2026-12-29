@@ -50,13 +50,36 @@ public abstract class ReadService<Q extends CacheableQuery, I> {
     /** Kieu cua gia tri trong cache. Lop con khai bao vi Java xoa kieu luc bien dich. */
     protected abstract TypeToken<Page<I>> pageType();
 
-    public Page<I> list(Q query) {
-        // Trong transaction co the doc thay du lieu chua commit, nen khong dua vao cache.
+    protected final Cache cache() {
+        return cache;
+    }
+
+    protected final Transactor transactor() {
+        return transactor;
+    }
+
+    protected final String cacheNamespace() {
+        return cacheNamespace;
+    }
+
+    protected final Integer cacheTtlSeconds() {
+        return cacheTtlSeconds;
+    }
+
+    /**
+     * Doc mot gia tri, qua cache neu co bat.
+     *
+     * <p>Trong transaction co the doc thay du lieu chua commit, nen khong dua vao cache.
+     */
+    protected final <T> T read(String key, TypeToken<T> type, java.util.function.Supplier<T> load) {
         if (cacheTtlSeconds == null || transactor.active()) {
-            return repository.list(query);
+            return load.get();
         }
+        return cache.getOrLoad(cacheNamespace, key, type, cacheTtlSeconds, load);
+    }
+
+    public Page<I> list(Q query) {
         String key = "list:" + Digest.sha256Hex(query.canonicalJson());
-        return cache.getOrLoad(
-                cacheNamespace, key, pageType(), cacheTtlSeconds, () -> repository.list(query));
+        return read(key, pageType(), () -> repository.list(query));
     }
 }

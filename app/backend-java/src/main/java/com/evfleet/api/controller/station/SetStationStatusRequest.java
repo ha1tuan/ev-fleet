@@ -12,6 +12,7 @@ public record SetStationStatusRequest(String status) {
     public static final List<String> FIELDS = List.of("status");
 
     public static SetStationStatusRequest of(JsonNode body) {
+        BodyFields.rejectNul(body);
         List<String> wrong = new ArrayList<>();
         String status = BodyFields.oneOf(body, "status", StationWriteLimits.STATUS_VALUES, wrong);
         wrong.addAll(BodyFields.unknownFields(body, FIELDS));

@@ -26,6 +26,19 @@ class MessagesTest {
     }
 
     @Test
+    void cau_loi_500_giong_het_ban_python() {
+        // Da doi chieu that: ban Python tra dung cau nay o api/response/errors.py.
+        assertThat(Messages.internal()).isEqualTo("Hệ thống gặp lỗi, vui lòng thử lại sau.");
+    }
+
+    @Test
+    void duong_dan_la_va_sai_phuong_thuc_dung_cau_tieng_anh_cua_http() {
+        // FastAPI tra cau chuan cua HTTP, khong dich sang tieng Viet.
+        assertThat(Messages.notFound()).isEqualTo("Not Found");
+        assertThat(Messages.methodNotAllowed()).isEqualTo("Method Not Allowed");
+    }
+
+    @Test
     void bo_qua_ten_rong() {
         assertThat(Messages.invalidRequest(List.of("", "  "))).isEqualTo("Dữ liệu gửi lên không hợp lệ.");
     }

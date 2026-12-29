@@ -2,7 +2,7 @@
 
 > Nguyên tắc viết backend bản Java. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Bản Python đang chạy nằm ở [app/backend/CLAUDE.md](../backend/CLAUDE.md) — **quy tắc nghiệp vụ, routine và dạng trả về đọc ở file đó**, file này chỉ nói phần riêng của Java.
 >
-> **Hiện trạng:** khung + **9/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, và cả bảy endpoint của `/stations` (`GET /stations`, `GET /stations/{id}`, `GET /stations/tiles/{z}/{x}/{y}`, `POST /stations`, `PUT /stations/{id}`, `PUT /stations/{id}/status`, `DELETE /stations/{id}`). Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
+> **Hiện trạng:** khung + **20/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, cả bảy endpoint của `/stations`, và 11 endpoint của `/scenarios` (6) và `/scenario-events` (5). **Còn lại `GET /routes`.** Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
 
 ## 1. Cấu trúc
 
@@ -13,13 +13,13 @@ src/main/java/com/evfleet/
     response/              dạng lỗi chung, ApiExceptionHandler
     middleware/            RequestIdFilter
     query/                 AllowedParams, StrictQuery
-    controller/<module>/   controller, request, mapper (ward, category, station)
+    controller/<module>/   controller, request, mapper (ward, category, station, scenario)
     controller/shared/     ApiPaths, PageLimits, BodyFields, IdResponse
   core/domain/<module>/    entity, lỗi nghiệp vụ; shared/ dùng chung (station: Tiles, Simulation)
-  core/application/<module>/  use case, dto, ports; shared/ có lớp cha
+  core/application/<module>/  use case, dto, ports; shared/ có lớp cha (ReadService, CrudService)
   core/infrastructure/
-    persistence/           Routines, SpringTransactor
-    repositories/<module>/ khai báo routine, không có câu SQL (ward, category, station)
+    persistence/           Routines, SpringTransactor, ConstraintErrors
+    repositories/<module>/ khai báo routine, không có câu SQL (ward, category, station, scenario)
     services/geo/          H3CellIndexer — nơi duy nhất import com.uber:h3
     cache/                 JsonCodec, MemoryCache, RedisCache
 src/test/java/com/evfleet/
@@ -40,6 +40,13 @@ src/test/java/com/evfleet/
 Java 21, Spring Boot 4.2.1, Maven Wrapper. Spring MVC, Bean Validation, Actuator, HikariCP, Spring JDBC (`JdbcClient`), Lettuce (client Redis), `com.uber:h3` (database không có extension H3 nên backend tự tính ô rồi truyền xuống). Test: JUnit 5, AssertJ, ArchUnit 1.5.1, Testcontainers 2.0.5.
 
 **Không dùng:** JPA, Hibernate, Lombok, WebFlux. Thêm thư viện khác phải hỏi trước.
+
+## 3b. Lỗi của bản Python đã biết, **cố ý giữ nguyên**
+
+Thêm một sự kiện vào `scenario_id` không tồn tại trả **500 INTERNAL** ở cả hai bản: khóa ngoại
+`scenario_event_scenario_id_fkey` do PostgreSQL tự đặt tên nên không có trong bảng
+`constraint_errors` của bản Python, và bản Java giữ đúng bảng đó. Đáng lẽ phải là 400 hoặc 404.
+Sửa thì phải sửa **cả hai bản cùng lúc**, nếu không `compare_with_python.py` sẽ báo lệch.
 
 ## 4. Khác bản Python ở đâu
 
@@ -68,6 +75,9 @@ Những chỗ **phải giống** mà dễ quên, đã đối chiếu thật vớ
 | Ô H3 khi ghi | Tính lại từ `lat`/`lng` ở backend, **bỏ qua giá trị client gửi**. Bản Python dùng h3 4.5.1, `com.uber:h3` 4.6.0 cùng chuẩn H3 v4 nên ra cùng chuỗi ô |
 | Trạm sạc vừa tạo | Tạo sẵn **một trụ** và đủ `port_count` cổng, nếu không trạm sẽ không khớp bộ lọc `charging_car`. Điểm đổi pin: một tủ và đủ `slot_count` ngăn |
 | Xóa trạm | **Xóa mềm**: bản ghi còn, `deleted_on` và `deleted_by` được đặt, trạm biến mất khỏi danh sách, chi tiết và ô vector. Xóa lần hai trả 404 |
+| Xóa kịch bản | **Xóa thật**, kéo theo mọi sự kiện của nó (`on delete cascade`) |
+| Lỗi 500 | Câu chữ phải giống hệt: `"Hệ thống gặp lỗi, vui lòng thử lại sau."` (`MessagesTest` giữ) |
+| Tên ràng buộc chưa khai báo | Giữ nguyên **500 INTERNAL** như bản Python, không tự đoán một mã lỗi khác. Thêm tên vào bảng `ConstraintErrors` của một bản là hai bản lệch nhau |
 
 Vì dùng chung cache nên **khóa phải giống từng byte**: `evfleet:cache:<namespace>:<phiên bản>:list:<sha256>`, trong đó sha256 bằm chuỗi JSON do `CanonicalJson` sinh ra, phải khớp `model_dump_json()` của Pydantic (đúng thứ tự trường, không khoảng trắng, không escape ký tự tiếng Việt). `WardCacheKeyTest` và `CategoryCacheKeyTest` giữ các chuỗi băm lấy thẳng từ code Python; đổi thứ tự trường là test đỏ.
 
@@ -88,9 +98,14 @@ Mọi thứ còn lại **phải giống hệt**: đường dẫn, tên trường
 - PostgreSQL không tự đổi `double precision` sang `numeric`: tham số `numeric` phải truyền `BigDecimal`.
 - Database locale `C` làm `ILIKE` không khớp chữ hoa có dấu. Testcontainers phải tạo database với `LOCALE_PROVIDER icu ICU_LOCALE 'vi'`.
 - Ô vector MVT là `bytea`, đọc ra `byte[]`, trả với `Content-Type: application/vnd.mapbox-vector-tile`.
+- **Chuỗi Java là `varchar`, PostgreSQL không tự đổi sang `jsonb`.** Tham số `jsonb` (`vehicle_counts`, `params`) phải bọc `Routines.json(...)` để thành `(:key)::jsonb`. Bản Python không vướng vì psycopg gửi chuỗi dưới kiểu `unknown`, kiểu PostgreSQL ép được sang bất kỳ kiểu nào.
+- **Mảng rỗng không có phần tử nào để đoán kiểu.** `ward_ids` rỗng là hợp lệ, nên tham số mảng phải khai `Routines.array(values, "uuid")`; mảng rỗng được viết thẳng `ARRAY[]::uuid[]` và **không** truyền tham số nào.
+- **Pydantic phân biệt "không khai mặc định" với "mặc định là null".** `magnitude: float | None = Field(gt=0)` là **bắt buộc có mặt** nhưng được phép `null`, nên thân rỗng vẫn báo tên `magnitude`. Dùng `nullableDecimalAbove` chứ không phải `optionalDecimalAbove`.
+- **Ký tự NUL trong thân request** cắt ngang mọi kiểm tra khác và câu báo lỗi **không nêu tên trường nào** (`BodyFields.rejectNul`). Trước đây chỉ tham số query mới chặn NUL.
+- **Khai báo lại một trường của lớp cha thì Pydantic giữ nguyên vị trí cũ.** Vì thế thứ tự báo lỗi của `/scenario-events` là `page, page_size, search, sort_dir, scenario_id, sort_by` — `scenario_id` đứng **giữa** `sort_dir` và `sort_by`, còn trong DTO (và do đó trong khóa cache) thì `scenario_id` đứng **cuối**. Hai thứ tự này khác nhau.
 - **Thân request không phân biệt được "thiếu trường" với "trường bằng null" nếu dùng record Java.** Pydantic phân biệt được, nên controller ghi đọc `JsonNode` từng trường qua `BodyFields` rồi gom tên trường sai lại một câu, kèm tên trường lạ xếp sau.
 - **Procedure nhận `INOUT p_id uuid`**: truyền `null` nghĩa là "sinh mới", nhận lại `null` nghĩa là "không tìm thấy". `Routines.procedure` trả `Optional<UUID>`; repository đổi `Optional.empty()` thành `StationNotFoundException`.
-- **Test ghi phải có database riêng** (`station_write`), không dùng chung với test đọc: thêm trạm mới là các khẳng định "đúng tám trạm của file mẫu" bên lớp đọc hỏng ngay.
+- **Test ghi phải có database riêng** (`station_write`, `scenario`), không dùng chung với test đọc: thêm bản ghi mới là các khẳng định "đúng tám trạm của file mẫu" bên lớp đọc hỏng ngay.
 - **Không bao giờ đối chiếu đường thành công của POST, PUT, DELETE với database thật của máy** — nó có hơn tám nghìn trạm thật. `compare_with_python.py` chỉ thêm ca ghi bị từ chối trước khi chạm database; đường thành công do `StationWriteDatabaseTest` khẳng định trên bản sao Testcontainers.
 - `DATABASE_URL` trong `app/.env` là dạng libpq (`postgresql://...`), phải đổi sang dạng JDBC — xem [DatabaseUrl](src/main/java/com/evfleet/host/DatabaseUrl.java). Hai bản dùng chung một biến, không khai báo hai lần.
 

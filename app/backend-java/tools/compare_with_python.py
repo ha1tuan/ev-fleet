@@ -36,6 +36,28 @@ BASE = {
 }
 CHARGING = BASE | {"kind": "charging", "vehicle_type": "car", "power_kw": 60, "port_count": 2}
 SWAP = BASE | {"kind": "swap", "slot_count": 4, "battery_type": "P1"}
+SCENARIO = {
+    "code": "kb_doi_chieu",
+    "name": "Kich ban doi chieu",
+    "description": None,
+    "context_code": "normal_day",
+    "trip_count": 100,
+    "is_active": False,
+    "vehicle_counts": [],
+    "ward_ids": [],
+}
+EVENT = {
+    "scenario_id": MISSING,
+    "event_type_code": "demand_surge",
+    "name": None,
+    "starts_at": "17:00",
+    "ends_at": "19:00",
+    "station_id": None,
+    "magnitude": 2,
+    "params": {},
+    "ward_ids": [],
+    "is_active": True,
+}
 UPDATE = {
     "name": "Tram doi chieu",
     "status": "operational",
@@ -186,6 +208,105 @@ CASES = [
     ("DELETE", "/api/v1/stations/" + MISSING + "?deleted_by=toi&zzz=1", None),
     ("PATCH", "/api/v1/stations/" + MISSING, UPDATE),   # 405, kem header Allow
     ("POST", "/api/v1/wards", {}),                      # 405
+    # Kich ban: doc
+    "/api/v1/scenarios",
+    "/api/v1/scenarios?page=1&page_size=5",
+    "/api/v1/scenarios?sort_by=name&sort_dir=asc",
+    "/api/v1/scenarios?sort_by=trip_count&sort_dir=desc",
+    "/api/v1/scenarios?context_code=normal_day",
+    "/api/v1/scenarios?context_code=",                   # chuoi rong, khong phai bo loc
+    "/api/v1/scenarios?is_active=true",
+    "/api/v1/scenarios?is_active=no",
+    "/api/v1/scenarios?search=kb",
+    "/api/v1/scenarios?search=%25",                      # search=%
+    "/api/v1/scenarios?page_size=101",                   # sai
+    "/api/v1/scenarios?page=0",                          # sai
+    "/api/v1/scenarios?sort_by=code",                    # sai
+    "/api/v1/scenarios?sort_by=zzz&sort_dir=zzz",        # sai ca hai, kiem thu tu
+    "/api/v1/scenarios?page=0&sort_by=zzz&sort_dir=zzz", # ba cho sai
+    "/api/v1/scenarios?is_active=2",                     # sai
+    "/api/v1/scenarios?context_code=" + "a" * 51,        # sai
+    "/api/v1/scenarios?unknown=1&page=0",                # sai hai cho
+    "/api/v1/scenarios/",                                # dau gach cuoi
+    "/api/v1/scenarios/" + MISSING,                      # 404
+    "/api/v1/scenarios/khong-phai-uuid",                 # sai
+    # Su kien
+    "/api/v1/scenario-events?scenario_id=" + MISSING,
+    "/api/v1/scenario-events",                           # thieu scenario_id, sai
+    "/api/v1/scenario-events?scenario_id=abc",           # sai
+    "/api/v1/scenario-events?scenario_id=abc&sort_by=zzz&sort_dir=zzz",  # thu tu: sort_dir, scenario_id, sort_by
+    "/api/v1/scenario-events?scenario_id=" + MISSING + "&sort_by=event_type_code&sort_dir=desc",
+    "/api/v1/scenario-events?scenario_id=" + MISSING + "&sort_by=name",  # sai
+    "/api/v1/scenario-events?scenario_id=" + MISSING + "&unknown=1",     # sai
+    "/api/v1/scenario-events/",                          # dau gach cuoi
+    "/api/v1/scenario-events/" + MISSING,                # 404
+    "/api/v1/scenario-events/khong-phai-uuid",           # sai
+    # Kich ban: ghi. Chi ca bi tu choi truoc khi cham database.
+    ("POST", "/api/v1/scenarios", {}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"zzz": 1, "name": ""}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"code": "KB-A"}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"code": ""}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"code": "1kb"}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"name": "a" * 201}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"description": "a" * 1001}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"trip_count": -1}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"trip_count": 10_000_001}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"is_active": "co"}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"context_code": ""}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"vehicle_counts": [{"vehicle_type_code": "", "vehicle_count": -1}]}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"vehicle_counts": [{"vehicle_type_code": "car", "vehicle_count": 1, "zzz": 1}]}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"vehicle_counts": [
+        {"vehicle_type_code": "car", "vehicle_count": 1},
+        {"vehicle_type_code": "car", "vehicle_count": 2}]}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"vehicle_counts": [
+        {"vehicle_type_code": f"v{index}", "vehicle_count": 1} for index in range(21)]}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"ward_ids": ["khong-phai-uuid"]}),
+    ("POST", "/api/v1/scenarios", SCENARIO | {"ward_ids": [MISSING] * 201}),
+    # Boi canh la: loi nghiep vu 400 SCENARIO_CONTEXT_INVALID, transaction rollback nen khong ghi gi
+    ("POST", "/api/v1/scenarios", SCENARIO | {"context_code": "khong_co_boi_canh_nay"}),
+    ("POST", "/api/v1/scenarios", "{khong phai json}"),
+    ("POST", "/api/v1/scenarios", "[]"),
+    ("POST", "/api/v1/scenarios/", SCENARIO),            # dau gach cuoi
+    ("PUT", "/api/v1/scenarios/" + MISSING, SCENARIO),   # 404
+    ("PUT", "/api/v1/scenarios/khong-phai-uuid", SCENARIO),
+    ("PUT", "/api/v1/scenarios/" + MISSING, {}),
+    ("PUT", "/api/v1/scenarios/" + MISSING, SCENARIO | {"zzz": 1}),
+    ("PUT", "/api/v1/scenarios/" + MISSING + "/active", {"is_active": True}),   # 404
+    ("PUT", "/api/v1/scenarios/" + MISSING + "/active", {}),
+    ("PUT", "/api/v1/scenarios/" + MISSING + "/active", {"is_active": True, "zzz": 1}),
+    ("PUT", "/api/v1/scenarios/" + MISSING + "/active", {"is_active": "co"}),
+    ("DELETE", "/api/v1/scenarios/" + MISSING, None),    # 404
+    ("DELETE", "/api/v1/scenarios/khong-phai-uuid", None),
+    # Su kien: ghi
+    ("POST", "/api/v1/scenario-events", {}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"zzz": 1, "event_type_code": ""}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"scenario_id": "khong-phai-uuid"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"name": "a" * 201}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"starts_at": "25:00"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"starts_at": "17"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"starts_at": "17:00+07:00"}),  # khong neu ten truong
+    ("POST", "/api/v1/scenario-events", EVENT | {"starts_at": "17:00:30"}),     # hop le, 500 vi kich ban khong co
+    ("POST", "/api/v1/scenario-events", EVENT | {"magnitude": 0}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"magnitude": 1001}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"station_id": "khong-phai-uuid"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"params": []}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"params": {f"k{index}": 1 for index in range(21)}}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"params": {"a": {"b": {"c": {"d": {"e": {"f": 1}}}}}}}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"params": {"a": "x" * 4096}}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"ward_ids": ["khong-phai-uuid"]}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"ward_ids": [MISSING] * 201}),
+    # Luat nghiep vu: 400 kem ma rieng
+    ("POST", "/api/v1/scenario-events", EVENT | {"starts_at": "19:00", "ends_at": "17:00"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"starts_at": "17:00", "ends_at": "17:00"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"magnitude": None}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"event_type_code": "station_down"}),
+    ("POST", "/api/v1/scenario-events", EVENT | {"event_type_code": "station_down", "magnitude": None}),
+    ("POST", "/api/v1/scenario-events", "[]"),
+    ("PUT", "/api/v1/scenario-events/" + MISSING, {}),
+    ("PUT", "/api/v1/scenario-events/khong-phai-uuid", EVENT),
+    ("PUT", "/api/v1/scenario-events/" + MISSING, EVENT | {"starts_at": "19:00", "ends_at": "17:00"}),
+    ("DELETE", "/api/v1/scenario-events/" + MISSING, None),   # 404
+    ("DELETE", "/api/v1/scenario-events/khong-phai-uuid", None),
 ]
 
 

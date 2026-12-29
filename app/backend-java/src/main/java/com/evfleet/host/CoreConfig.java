@@ -4,6 +4,12 @@ import com.evfleet.core.application.category.CategoryRepository;
 import com.evfleet.core.application.category.CategoryService;
 import com.evfleet.core.application.category.CategoryUseCase;
 import com.evfleet.core.application.shared.ports.Cache;
+import com.evfleet.core.application.scenario.ScenarioEventRepository;
+import com.evfleet.core.application.scenario.ScenarioEventService;
+import com.evfleet.core.application.scenario.ScenarioEventUseCase;
+import com.evfleet.core.application.scenario.ScenarioRepository;
+import com.evfleet.core.application.scenario.ScenarioService;
+import com.evfleet.core.application.scenario.ScenarioUseCase;
 import com.evfleet.core.application.station.CellIndexer;
 import com.evfleet.core.application.station.StationRepository;
 import com.evfleet.core.application.station.StationService;
@@ -18,6 +24,8 @@ import com.evfleet.core.infrastructure.cache.RedisCache;
 import com.evfleet.core.infrastructure.persistence.Routines;
 import com.evfleet.core.infrastructure.persistence.SpringTransactor;
 import com.evfleet.core.infrastructure.repositories.category.CategoryRepositoryImpl;
+import com.evfleet.core.infrastructure.repositories.scenario.ScenarioEventRepositoryImpl;
+import com.evfleet.core.infrastructure.repositories.scenario.ScenarioRepositoryImpl;
 import com.evfleet.core.infrastructure.repositories.station.StationRepositoryImpl;
 import com.evfleet.core.infrastructure.services.geo.H3CellIndexer;
 import com.evfleet.core.infrastructure.repositories.ward.WardRepositoryImpl;
@@ -114,6 +122,28 @@ public class CoreConfig {
             CellIndexer cellIndexer,
             java.time.Clock clock) {
         return new StationService(repository, transactor, cache, cellIndexer, clock);
+    }
+
+    @Bean
+    public ScenarioRepository scenarioRepository(Routines routines, JsonCodec codec) {
+        return new ScenarioRepositoryImpl(routines, codec);
+    }
+
+    @Bean
+    public ScenarioUseCase scenarioUseCase(
+            ScenarioRepository repository, Transactor transactor, Cache cache) {
+        return new ScenarioService(repository, transactor, cache);
+    }
+
+    @Bean
+    public ScenarioEventRepository scenarioEventRepository(Routines routines, JsonCodec codec) {
+        return new ScenarioEventRepositoryImpl(routines, codec);
+    }
+
+    @Bean
+    public ScenarioEventUseCase scenarioEventUseCase(
+            ScenarioEventRepository repository, Transactor transactor, Cache cache) {
+        return new ScenarioEventService(repository, transactor, cache);
     }
 
     @Bean

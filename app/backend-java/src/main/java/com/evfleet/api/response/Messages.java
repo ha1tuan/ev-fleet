@@ -30,8 +30,9 @@ public final class Messages {
         return "Method Not Allowed";
     }
 
+    /** Dung nguyen cau cua ban Python ({@code api/response/errors.py}) de hai ban giong het nhau. */
     public static String internal() {
-        return "Lỗi phía máy chủ. Hãy thử lại sau.";
+        return "Hệ thống gặp lỗi, vui lòng thử lại sau.";
     }
 
     private Messages() {}

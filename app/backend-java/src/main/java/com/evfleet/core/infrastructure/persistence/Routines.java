@@ -30,7 +30,7 @@ public final class Routines {
 
     /** Goi function tra ve nhieu dong. Danh sach rong nghia la khong co du lieu. */
     public <T> List<T> function(String name, Map<String, Object> params, RowMapper<T> mapper) {
-        return jdbc.sql(functionSql(name, params)).params(params).query(mapper).list();
+        return jdbc.sql(functionSql(name, params)).params(bind(params)).query(mapper).list();
     }
 
     /** Goi function tra ve mot dong. {@code Optional.empty()} nghia la khong tim thay. */
@@ -50,7 +50,7 @@ public final class Routines {
                 "SELECT total, coalesce(array_to_json(items)::text, '[]') AS items FROM "
                         + call(name, params);
         return jdbc.sql(sql)
-                .params(params)
+                .params(bind(params))
                 .query((rows, number) -> new RoutinePage(rows.getLong("total"), rows.getString("items")))
                 .single();
     }
@@ -69,7 +69,7 @@ public final class Routines {
         String sql = "CALL " + call(name, params);
         List<UUID> rows =
                 jdbc.sql(sql)
-                        .params(params)
+                        .params(bind(params))
                         .query((result, number) -> result.getObject("p_id", UUID.class))
                         .list();
         return rows.isEmpty() ? Optional.empty() : Optional.ofNullable(rows.get(0));
@@ -91,15 +91,62 @@ public final class Routines {
     }
 
     /**
+     * Mot tham so kieu mang cua PostgreSQL, vi du {@code uuid[]}.
+     *
+     * <p>Can lop boc nay vi mang <b>rong</b> khong con phan tu nao de doan kieu, ma
+     * {@code scenario_create} thi nhan duoc {@code ward_ids} rong. Dung {@link #array} de tao.
+     */
+    public record SqlArray(Collection<?> values, String elementType) {
+
+        public SqlArray {
+            check(elementType);
+        }
+    }
+
+    /** Tham so mang, vi du {@code array(wardIds, "uuid")}. Nhan ca mang rong. */
+    public static SqlArray array(Collection<?> values, String elementType) {
+        return new SqlArray(values, elementType);
+    }
+
+    /**
+     * Mot tham so phai ep kieu ngay trong cau lenh, vi du {@code jsonb}.
+     *
+     * <p>JDBC gui chuoi Java duoi kieu {@code varchar}, ma PostgreSQL <b>khong tu doi</b>
+     * {@code varchar} sang {@code jsonb}, nen phai viet {@code (:key)::jsonb}. Ban Python khong vuong
+     * cho nay vi psycopg gui chuoi duoi kieu {@code unknown}, kieu ma PostgreSQL ep duoc sang bat ky
+     * kieu nao.
+     */
+    public record SqlCast(Object value, String sqlType) {
+
+        public SqlCast {
+            check(sqlType);
+        }
+    }
+
+    /** Tham so {@code jsonb}; {@code null} van la {@code null}. */
+    public static SqlCast json(String value) {
+        return new SqlCast(value, "jsonb");
+    }
+
+    /**
      * Cho mot tham so.
      *
-     * <p>Tham so {@code text[]} cua PostgreSQL khong nhan thang mot {@code List} hay {@code String[]}.
-     * Spring JDBC bung {@code :key} cua mot {@code Collection} thanh {@code ?, ?, ?}, nen boc trong
-     * {@code ARRAY[...]::text[]} la truyen duoc, van la tham so chu khong ghep chuoi.
+     * <p>Tham so mang cua PostgreSQL khong nhan thang mot {@code List} hay {@code String[]}. Spring
+     * JDBC bung {@code :key} cua mot {@code Collection} thanh {@code ?, ?, ?}, nen boc trong
+     * {@code ARRAY[...]::<kieu>[]} la truyen duoc, van la tham so chu khong ghep chuoi.
      *
      * <p>{@code null} thi de nguyen {@code :key}: kieu cua tham so lay tu chu ky cua routine.
      */
     private static String placeholder(Map.Entry<String, Object> entry) {
+        if (entry.getValue() instanceof SqlArray array) {
+            // Mang rong khong co phan tu nao de bung, nen viet thang ARRAY[]::<kieu>[].
+            return array.values().isEmpty()
+                    ? "ARRAY[]::" + array.elementType() + "[]"
+                    : "ARRAY[:" + entry.getKey() + "]::" + array.elementType() + "[]";
+        }
+        if (entry.getValue() instanceof SqlCast cast) {
+            return "(:" + entry.getKey() + ")::" + cast.sqlType();
+        }
         if (entry.getValue() instanceof Collection<?> values) {
             if (values.isEmpty()) {
                 // Mang rong khong gui duoc qua query string nen khong co that; chan cho chac.
@@ -108,6 +155,30 @@ public final class Routines {
             return "ARRAY[:" + entry.getKey() + "]::text[]";
         }
         return ":" + entry.getKey();
+    }
+
+    /**
+     * Bo cac tham so mang rong ra khoi map truyen cho Spring JDBC.
+     *
+     * <p>{@code ARRAY[]::uuid[]} khong con {@code :key} nao trong cau lenh, con tham so thua thi
+     * Spring JDBC bao loi, nen phai bo di. Mang khong rong thi tra ve chinh {@code values}.
+     */
+    private static Map<String, Object> bind(Map<String, Object> params) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            if (entry.getValue() instanceof SqlArray array) {
+                if (!array.values().isEmpty()) {
+                    out.put(entry.getKey(), array.values());
+                }
+                continue;
+            }
+            if (entry.getValue() instanceof SqlCast cast) {
+                out.put(entry.getKey(), cast.value());
+                continue;
+            }
+            out.put(entry.getKey(), entry.getValue());
+        }
+        return out;
     }
 
     private static void check(String name) {

@@ -26,6 +26,7 @@ public record UpdateStationRequest(
             List.of("name", "status", "address", "operator", "opening_hours", "lat", "lng");
 
     public static UpdateStationRequest of(JsonNode body) {
+        BodyFields.rejectNul(body);
         List<String> wrong = new ArrayList<>();
         String name =
                 BodyFields.text(

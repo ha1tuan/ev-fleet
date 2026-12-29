@@ -52,6 +52,7 @@ public record CreateStationRequest(
                     "battery_type");
 
     public static CreateStationRequest of(JsonNode body) {
+        BodyFields.rejectNul(body);
         List<String> wrong = new ArrayList<>();
         String name =
                 BodyFields.text(
