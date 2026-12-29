@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import clsx from 'clsx'
-import { Button } from '@/shared/ui/Button'
+import { RowAction } from '@/shared/ui/RowAction'
 import { Table, type TableColumn } from '@/shared/ui/Table'
 import { eventTypeLabel, formatTimeRange, targetLabel } from '../model/labels'
 import type { ScenarioEvent } from '../model/types'
@@ -67,18 +67,9 @@ export function ScenarioEventTable({ rows, total, busyId, empty, onEdit, onDelet
         cell: (event) => {
           const busy = busyId === event.id
           return (
-            <div className="flex justify-end gap-1">
-              <Button tone="ghost" disabled={busy} onClick={() => onEdit(event)}>
-                Sửa
-              </Button>
-              <Button
-                tone="ghost"
-                disabled={busy}
-                onClick={() => onDelete(event)}
-                className="text-danger"
-              >
-                Xóa
-              </Button>
+            <div className="flex justify-end gap-0.5">
+              <RowAction icon="edit" label="Sửa sự kiện" disabled={busy} onClick={() => onEdit(event)} />
+              <RowAction icon="trash" label="Xóa sự kiện" danger disabled={busy} onClick={() => onDelete(event)} />
             </div>
           )
         },

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import clsx from 'clsx'
 import { Link } from 'react-router'
 import { formatNumber } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/Button'
+import { RowAction } from '@/shared/ui/RowAction'
 import { Table, type TableColumn } from '@/shared/ui/Table'
 import { adminLink, PAGE_SIZE, type AdminGroup, type AdminQuery } from '../model/adminQuery'
 import { statusLabel } from '../model/stationText'
@@ -89,21 +89,15 @@ export function StationTable({
         cell: (station) => {
           const busy = busyId === station.id
           return (
-            <div className="flex justify-end gap-1">
-              <Button tone="ghost" disabled={busy} onClick={() => onEdit(station)}>
-                Sửa
-              </Button>
-              <Button tone="ghost" disabled={busy} onClick={() => onToggleStatus(station)}>
-                {station.status === 'operational' ? 'Đóng' : 'Mở'}
-              </Button>
-              <Button
-                tone="ghost"
+            <div className="flex justify-end gap-0.5">
+              <RowAction icon="edit" label="Sửa trạm" disabled={busy} onClick={() => onEdit(station)} />
+              <RowAction
+                icon="power"
+                label={station.status === 'operational' ? 'Đóng trạm' : 'Mở trạm'}
                 disabled={busy}
-                onClick={() => onDelete(station)}
-                className="text-danger"
-              >
-                Xóa
-              </Button>
+                onClick={() => onToggleStatus(station)}
+              />
+              <RowAction icon="trash" label="Xóa trạm" danger disabled={busy} onClick={() => onDelete(station)} />
             </div>
           )
         },

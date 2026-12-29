@@ -59,9 +59,10 @@ describe('StationTable', () => {
     expect(html).toContain('—')
   })
 
+  // Nút thao tác chỉ có icon nên tên việc nằm ở aria-label.
   it('nút Đóng khi trạm đang hoạt động, nút Mở khi đã đóng', () => {
-    expect(render()).toContain('>Đóng<')
-    expect(render({ rows: [station({ status: 'closed' })] })).toContain('>Mở<')
+    expect(render()).toContain('aria-label="Đóng trạm"')
+    expect(render({ rows: [station({ status: 'closed' })] })).toContain('aria-label="Mở trạm"')
   })
 
   it('đang chạy thao tác ghi thì khóa nút của đúng dòng đó', () => {

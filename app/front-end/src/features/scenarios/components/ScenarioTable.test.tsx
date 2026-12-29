@@ -53,9 +53,10 @@ describe('ScenarioTable', () => {
     expect(html).toContain('12.000')
   })
 
+  // Nút thao tác chỉ có icon nên tên việc nằm ở aria-label.
   it('kịch bản đang tắt hiện nút Bật, đang bật hiện nút Tắt', () => {
-    expect(render()).toContain('>Bật<')
-    expect(render({ rows: [scenario({ is_active: true })] })).toContain('>Tắt<')
+    expect(render()).toContain('aria-label="Bật kịch bản"')
+    expect(render({ rows: [scenario({ is_active: true })] })).toContain('aria-label="Tắt kịch bản"')
   })
 
   it('đang chạy thao tác ghi thì khóa nút của đúng dòng đó', () => {

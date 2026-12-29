@@ -27,6 +27,9 @@ export const iconNames = [
   'branch',
   'collapse',
   'expand',
+  'edit',
+  'trash',
+  'power',
 ] as const
 
 export type IconName = (typeof iconNames)[number]

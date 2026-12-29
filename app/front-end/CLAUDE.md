@@ -19,7 +19,7 @@ src/
       index.ts             những gì feature cho bên ngoài dùng
     ...
   shared/
-    ui/<Tên>/              component nền của hệ thiết kế: Button, Icon, LoadError, Modal, Sidebar, Toast
+    ui/<Tên>/              component nền của hệ thiết kế: Button, Icon, LoadError, Modal, RowAction, Sidebar, Table, Toast
     api/                   client.ts (axios), errors.ts (ApiError), result.ts (Result)
     lib/                   hàm thật sự dùng chung: định dạng giờ, số, useResult (tải lại theo giờ)
     map/                   useBaseMap (tạo bản đồ nền), tintStyle (đổi màu nền), readToken
@@ -129,6 +129,7 @@ export function StatusBadge({ status, compact = false, className }: Props) {
 - `shared/ui/Modal`, `shared/ui/Button`, `shared/ui/Table` và `shared/ui/Toast` là lớp mỏng bọc antd, giữ API riêng của hệ (`size`, `tone`, `columns`). Component của feature dùng antd thẳng (`Form`, `Input`, `Select`, `TimePicker`, `Checkbox`).
 - CSS của antd sinh lúc chạy nên nằm ngoài `@layer` và thắng class Tailwind cùng độ ưu tiên. Muốn Tailwind thắng thì thêm dấu `!`: `className="w-full!"`.
 - Bảng: khai cột bằng `TableColumn` (`key`, `header`, `cell`, `sortBy`, `align`), backend đã cắt sẵn một trang nên `<Table>` tắt phân trang của antd và tự vẽ `Pagination` bên dưới. Tiêu đề cột sắp xếp được và từng số trang đều là link, vì trang và thứ tự nằm trên URL.
+- Cột "Thao tác" của bảng dùng `shared/ui/RowAction`: nút chỉ có icon, tên việc nằm ở `aria-label` và tooltip (`Sửa trạm`, `Mở trạm`, `Xóa trạm`). Đừng thêm chữ vào nút, cột sẽ chật.
 - Thông báo ngắn: `useToast()` trong `shared/ui/Toast` bọc `message` của antd lấy từ `App.useApp()`. Gọi `toast('Đã lưu')` cho việc xong, `toast('Không lưu được', 'error')` cho lỗi. Phải nằm trong `<App>` của antd, đã bọc sẵn ở `main.tsx`.
 - Thanh bên dùng `Menu` của antd: mỗi mục là một `Link` nằm trong `label`, nên vẫn có `aria-current` và mở được bằng chuột giữa.
 - Thanh bên thu gọn: `Menu` của antd có độ rộng riêng (`collapsedWidth`, mặc định 90px). Nó phải khớp với độ rộng thanh bên trừ padding của khung cuộn, nếu không menu tràn ra ngoài và icon lệch khỏi giữa.

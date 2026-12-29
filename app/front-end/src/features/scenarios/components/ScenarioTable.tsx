@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import clsx from 'clsx'
 import { Link } from 'react-router'
 import { formatDate, formatNumber } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/Button'
+import { RowAction } from '@/shared/ui/RowAction'
 import { Table, type TableColumn } from '@/shared/ui/Table'
 import { PAGE_SIZE, scenarioLink, type ScenarioQueryState } from '../model/adminQuery'
 import type { Scenario } from '../model/types'
@@ -112,21 +112,15 @@ export function ScenarioTable({
         cell: (scenario) => {
           const busy = busyId === scenario.id
           return (
-            <div className="flex justify-end gap-1">
-              <Button tone="ghost" disabled={busy} onClick={() => onEdit(scenario)}>
-                Sửa
-              </Button>
-              <Button tone="ghost" disabled={busy} onClick={() => onToggleActive(scenario)}>
-                {scenario.is_active ? 'Tắt' : 'Bật'}
-              </Button>
-              <Button
-                tone="ghost"
+            <div className="flex justify-end gap-0.5">
+              <RowAction icon="edit" label="Sửa kịch bản" disabled={busy} onClick={() => onEdit(scenario)} />
+              <RowAction
+                icon="power"
+                label={scenario.is_active ? 'Tắt kịch bản' : 'Bật kịch bản'}
                 disabled={busy}
-                onClick={() => onDelete(scenario)}
-                className="text-danger"
-              >
-                Xóa
-              </Button>
+                onClick={() => onToggleActive(scenario)}
+              />
+              <RowAction icon="trash" label="Xóa kịch bản" danger disabled={busy} onClick={() => onDelete(scenario)} />
             </div>
           )
         },
