@@ -68,6 +68,13 @@
           cache nay phai dung chung khoa voi ban Python nen can tu quyet dinh tung khoa va tung
           thoi gian cho, va tranh viec Actuator bao DOWN khi CACHE_BACKEND=memory ma khong co Redis.
         -->
+        <!-- O H3: database khong co extension H3 nen backend tinh roi truyen xuong. Ban Python
+             dung h3 4.5.1, h3-java 4.x cung theo chuan H3 v4 nen ra cung chuoi o. -->
+        <dependency>
+            <groupId>com.uber</groupId>
+            <artifactId>h3</artifactId>
+            <version>4.6.0</version>
+        </dependency>
         <dependency>
             <groupId>io.lettuce</groupId>
             <artifactId>lettuce-core</artifactId>

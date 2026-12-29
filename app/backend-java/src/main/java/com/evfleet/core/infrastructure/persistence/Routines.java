@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.RowMapper;
@@ -56,6 +57,23 @@ public final class Routines {
 
     /** Mot trang do routine tra ve: {@code items} con la chuoi JSON, chua doi sang DTO. */
     public record RoutinePage(long total, String itemsJson) {}
+
+    /**
+     * Goi PROCEDURE, tra ve tham so {@code INOUT p_id}.
+     *
+     * <p>Quy uoc giong ban Python: procedure nhan {@code INOUT p_id uuid}; khi them thi truyen
+     * {@code null} va database sinh uuid, khi sua hoac xoa thi {@code null} tra ve nghia la khong tim
+     * thay. Procedure khong tu {@code COMMIT} — use case moi la noi mo transaction.
+     */
+    public Optional<UUID> procedure(String name, Map<String, Object> params) {
+        String sql = "CALL " + call(name, params);
+        List<UUID> rows =
+                jdbc.sql(sql)
+                        .params(params)
+                        .query((result, number) -> result.getObject("p_id", UUID.class))
+                        .list();
+        return rows.isEmpty() ? Optional.empty() : Optional.ofNullable(rows.get(0));
+    }
 
     static String functionSql(String name, Map<String, Object> params) {
         return "SELECT * FROM " + call(name, params);

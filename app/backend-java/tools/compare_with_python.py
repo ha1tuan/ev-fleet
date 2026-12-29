@@ -10,11 +10,41 @@ request sai định dạng, bản Python trả 400 còn bản Java trả 422; th
 
 Ô vector trả về nhị phân nên so từng byte. `Cache-Control` của ô vector đếm ngược tới mốc 10 phút
 nên hai lần gọi có thể lệch vài giây; chỉ so phần đầu `private, max-age=`.
+
+Mỗi ca là một chuỗi đường dẫn (GET), hoặc bộ `(phương thức, đường dẫn, thân)`.
+
+**Ca ghi chỉ được phép là ca bị từ chối trước khi chạm database** — sai định dạng, 404, sai phương
+thức. Database đang chạy là database thật của máy, có hơn tám nghìn trạm; không bao giờ đối chiếu
+đường thành công của POST, PUT hay DELETE ở đây. Đường thành công đã có
+`StationWriteDatabaseTest` khẳng định trên bản sao dựng bằng Testcontainers.
 """
 import json, sys, urllib.error, urllib.request
 
 PY = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 JAVA = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8080"
+
+MISSING = "00000000-0000-0000-0000-000000000000"
+
+BASE = {
+    "name": "Tram doi chieu",
+    "status": "operational",
+    "address": None,
+    "operator": None,
+    "opening_hours": None,
+    "lat": 21.03,
+    "lng": 105.84,
+}
+CHARGING = BASE | {"kind": "charging", "vehicle_type": "car", "power_kw": 60, "port_count": 2}
+SWAP = BASE | {"kind": "swap", "slot_count": 4, "battery_type": "P1"}
+UPDATE = {
+    "name": "Tram doi chieu",
+    "status": "operational",
+    "address": None,
+    "operator": None,
+    "opening_hours": None,
+    "lat": 21.03,
+    "lng": 105.84,
+}
 
 CASES = [
     "/api/v1/wards",
@@ -113,14 +143,63 @@ CASES = [
     "/api/v1/stations/tiles/12",                     # 404
     "/api/v1/stations/tiles/12/1",                   # 404
     "/khong-co-duong-nay",                           # 404
+    # Tram: ghi. Chi ca bi tu choi truoc khi cham database — xem ghi chu dau file.
+    ("POST", "/api/v1/stations", {}),
+    ("POST", "/api/v1/stations", {"zzz": 1, "name": "", "kind": "charging"}),
+    ("POST", "/api/v1/stations", CHARGING | {"name": ""}),
+    ("POST", "/api/v1/stations", CHARGING | {"name": "a" * 201}),
+    ("POST", "/api/v1/stations", CHARGING | {"address": "a" * 301}),
+    ("POST", "/api/v1/stations", CHARGING | {"kind": "bus"}),
+    ("POST", "/api/v1/stations", CHARGING | {"status": "zzz"}),
+    ("POST", "/api/v1/stations", CHARGING | {"lat": 91}),
+    ("POST", "/api/v1/stations", CHARGING | {"lng": 181}),
+    ("POST", "/api/v1/stations", CHARGING | {"lat": "abc"}),
+    ("POST", "/api/v1/stations", CHARGING | {"power_kw": 0}),
+    ("POST", "/api/v1/stations", CHARGING | {"power_kw": 1001}),
+    ("POST", "/api/v1/stations", CHARGING | {"port_count": 0}),
+    ("POST", "/api/v1/stations", CHARGING | {"port_count": 101}),
+    ("POST", "/api/v1/stations", SWAP | {"slot_count": 0}),
+    ("POST", "/api/v1/stations", SWAP | {"slot_count": 101}),
+    ("POST", "/api/v1/stations", SWAP | {"battery_type": ""}),
+    ("POST", "/api/v1/stations", SWAP | {"battery_type": "a" * 51}),
+    # Sai thiet bi: loi nghiep vu, 400 STATION_EQUIPMENT_INVALID o ca hai ban
+    ("POST", "/api/v1/stations", BASE | {"kind": "charging"}),
+    ("POST", "/api/v1/stations", BASE | {"kind": "swap"}),
+    ("POST", "/api/v1/stations", CHARGING | {"slot_count": 5}),
+    ("POST", "/api/v1/stations", SWAP | {"power_kw": 60}),
+    ("POST", "/api/v1/stations", "{khong phai json}"),
+    ("POST", "/api/v1/stations", "[]"),
+    ("POST", "/api/v1/stations/", CHARGING),            # dau gach cuoi
+    ("PUT", "/api/v1/stations/" + MISSING, UPDATE),     # 404
+    ("PUT", "/api/v1/stations/khong-phai-uuid", UPDATE),
+    ("PUT", "/api/v1/stations/" + MISSING, {}),
+    ("PUT", "/api/v1/stations/" + MISSING, UPDATE | {"kind": "charging"}),  # truong la
+    ("PUT", "/api/v1/stations/" + MISSING, UPDATE | {"lat": 91}),
+    ("PUT", "/api/v1/stations/" + MISSING + "/status", {"status": "zzz"}),
+    ("PUT", "/api/v1/stations/" + MISSING + "/status", {}),
+    ("PUT", "/api/v1/stations/" + MISSING + "/status", {"status": "closed"}),  # 404
+    ("PUT", "/api/v1/stations/" + MISSING + "/status", {"status": "closed", "zzz": 1}),
+    ("DELETE", "/api/v1/stations/" + MISSING, None),                   # thieu deleted_by
+    ("DELETE", "/api/v1/stations/" + MISSING + "?deleted_by=", None),  # rong
+    ("DELETE", "/api/v1/stations/" + MISSING + "?deleted_by=toi", None),  # 404
+    ("DELETE", "/api/v1/stations/khong-phai-uuid?deleted_by=toi", None),
+    ("DELETE", "/api/v1/stations/" + MISSING + "?deleted_by=toi&zzz=1", None),
+    ("PATCH", "/api/v1/stations/" + MISSING, UPDATE),   # 405, kem header Allow
+    ("POST", "/api/v1/wards", {}),                      # 405
 ]
 
 
 TILE_TYPE = "application/vnd.mapbox-vector-tile"
 
 
-def fetch(base, path):
-    request = urllib.request.Request(base + path, method="GET")
+def fetch(base, method, path, body):
+    data = None
+    headers = {}
+    if body is not None:
+        # Chuoi la than JSON hong co y; dict thi tu ma hoa.
+        data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(base + path, method=method, data=data, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             return response.status, response.read(), response.headers
@@ -146,16 +225,18 @@ def normalize(raw, headers):
 
 
 same = different = expected = unexpected = 0
-for path in CASES:
-    py_status, py_raw, py_headers = fetch(PY, path)
-    java_status, java_raw, java_headers = fetch(JAVA, path)
+for case in CASES:
+    method, path, body = ("GET", case, None) if isinstance(case, str) else case
+    label_path = path if method == "GET" else f"{method} {path}"
+    py_status, py_raw, py_headers = fetch(PY, method, path, body)
+    java_status, java_raw, java_headers = fetch(JAVA, method, path, body)
     py_body = normalize(py_raw, py_headers)
     java_body = normalize(java_raw, java_headers)
     ok_status = py_status == java_status
     ok_body = py_body == java_body
     if ok_status and ok_body:
         same += 1
-        print(f"KHỚP      [{py_status}] {path}")
+        print(f"KHỚP      [{py_status}] {label_path}")
     else:
         different += 1
         label = "CHỈ KHÁC MÃ" if ok_body and (py_status, java_status) == (400, 422) else "LỆCH"
@@ -163,7 +244,7 @@ for path in CASES:
             expected += 1
         else:
             unexpected += 1
-        print(f"{label:9} {path}")
+        print(f"{label:9} {label_path}")
         print(f"          Python [{py_status}]: {py_body[:300]}")
         print(f"          Java   [{java_status}]: {java_body[:300]}")
 

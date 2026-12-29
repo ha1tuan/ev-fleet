@@ -2,7 +2,7 @@
 
 > Nguyên tắc viết backend bản Java. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Bản Python đang chạy nằm ở [app/backend/CLAUDE.md](../backend/CLAUDE.md) — **quy tắc nghiệp vụ, routine và dạng trả về đọc ở file đó**, file này chỉ nói phần riêng của Java.
 >
-> **Hiện trạng:** khung + **5/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, `GET /stations`, `GET /stations/{id}`, `GET /stations/tiles/{z}/{x}/{y}`. Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
+> **Hiện trạng:** khung + **9/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, và cả bảy endpoint của `/stations` (`GET /stations`, `GET /stations/{id}`, `GET /stations/tiles/{z}/{x}/{y}`, `POST /stations`, `PUT /stations/{id}`, `PUT /stations/{id}/status`, `DELETE /stations/{id}`). Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
 
 ## 1. Cấu trúc
 
@@ -14,11 +14,14 @@ src/main/java/com/evfleet/
     middleware/            RequestIdFilter
     query/                 AllowedParams, StrictQuery
     controller/<module>/   controller, request, mapper (ward, category, station)
+    controller/shared/     ApiPaths, PageLimits, BodyFields, IdResponse
   core/domain/<module>/    entity, lỗi nghiệp vụ; shared/ dùng chung (station: Tiles, Simulation)
   core/application/<module>/  use case, dto, ports; shared/ có lớp cha
   core/infrastructure/
     persistence/           Routines, SpringTransactor
     repositories/<module>/ khai báo routine, không có câu SQL (ward, category, station)
+    services/geo/          H3CellIndexer — nơi duy nhất import com.uber:h3
+    cache/                 JsonCodec, MemoryCache, RedisCache
 src/test/java/com/evfleet/
   arch/                    ArchUnit
   testsupport/             EvFleetDatabase (Testcontainers), ProbeController, JsonConverters
@@ -34,7 +37,7 @@ src/test/java/com/evfleet/
 
 ## 3. Công nghệ
 
-Java 21, Spring Boot 4.2.1, Maven Wrapper. Spring MVC, Bean Validation, Actuator, HikariCP, Spring JDBC (`JdbcClient`), Lettuce (client Redis). Test: JUnit 5, AssertJ, ArchUnit 1.5.1, Testcontainers 2.0.5.
+Java 21, Spring Boot 4.2.1, Maven Wrapper. Spring MVC, Bean Validation, Actuator, HikariCP, Spring JDBC (`JdbcClient`), Lettuce (client Redis), `com.uber:h3` (database không có extension H3 nên backend tự tính ô rồi truyền xuống). Test: JUnit 5, AssertJ, ArchUnit 1.5.1, Testcontainers 2.0.5.
 
 **Không dùng:** JPA, Hibernate, Lombok, WebFlux. Thêm thư viện khác phải hỏi trước.
 
@@ -62,6 +65,9 @@ Những chỗ **phải giống** mà dễ quên, đã đối chiếu thật vớ
 | Lỗi nghiệp vụ có mã HTTP riêng | **400** kèm mã riêng, không phải 422. Ví dụ `TILE_OUT_OF_RANGE`. Dùng `BadRequestException` trong `core.domain.shared` |
 | Ô vector | 200 kể cả khi rỗng (`Content-Length: 0`), `Content-Type: application/vnd.mapbox-vector-tile`, `Cache-Control: private, max-age=<giây tới mốc 10 phút>` |
 | Cache Redis | **Dùng chung** namespace và khóa phiên bản với bản Python (quyết định của chủ dự án) |
+| Ô H3 khi ghi | Tính lại từ `lat`/`lng` ở backend, **bỏ qua giá trị client gửi**. Bản Python dùng h3 4.5.1, `com.uber:h3` 4.6.0 cùng chuẩn H3 v4 nên ra cùng chuỗi ô |
+| Trạm sạc vừa tạo | Tạo sẵn **một trụ** và đủ `port_count` cổng, nếu không trạm sẽ không khớp bộ lọc `charging_car`. Điểm đổi pin: một tủ và đủ `slot_count` ngăn |
+| Xóa trạm | **Xóa mềm**: bản ghi còn, `deleted_on` và `deleted_by` được đặt, trạm biến mất khỏi danh sách, chi tiết và ô vector. Xóa lần hai trả 404 |
 
 Vì dùng chung cache nên **khóa phải giống từng byte**: `evfleet:cache:<namespace>:<phiên bản>:list:<sha256>`, trong đó sha256 bằm chuỗi JSON do `CanonicalJson` sinh ra, phải khớp `model_dump_json()` của Pydantic (đúng thứ tự trường, không khoảng trắng, không escape ký tự tiếng Việt). `WardCacheKeyTest` và `CategoryCacheKeyTest` giữ các chuỗi băm lấy thẳng từ code Python; đổi thứ tự trường là test đỏ.
 
@@ -82,6 +88,10 @@ Mọi thứ còn lại **phải giống hệt**: đường dẫn, tên trường
 - PostgreSQL không tự đổi `double precision` sang `numeric`: tham số `numeric` phải truyền `BigDecimal`.
 - Database locale `C` làm `ILIKE` không khớp chữ hoa có dấu. Testcontainers phải tạo database với `LOCALE_PROVIDER icu ICU_LOCALE 'vi'`.
 - Ô vector MVT là `bytea`, đọc ra `byte[]`, trả với `Content-Type: application/vnd.mapbox-vector-tile`.
+- **Thân request không phân biệt được "thiếu trường" với "trường bằng null" nếu dùng record Java.** Pydantic phân biệt được, nên controller ghi đọc `JsonNode` từng trường qua `BodyFields` rồi gom tên trường sai lại một câu, kèm tên trường lạ xếp sau.
+- **Procedure nhận `INOUT p_id uuid`**: truyền `null` nghĩa là "sinh mới", nhận lại `null` nghĩa là "không tìm thấy". `Routines.procedure` trả `Optional<UUID>`; repository đổi `Optional.empty()` thành `StationNotFoundException`.
+- **Test ghi phải có database riêng** (`station_write`), không dùng chung với test đọc: thêm trạm mới là các khẳng định "đúng tám trạm của file mẫu" bên lớp đọc hỏng ngay.
+- **Không bao giờ đối chiếu đường thành công của POST, PUT, DELETE với database thật của máy** — nó có hơn tám nghìn trạm thật. `compare_with_python.py` chỉ thêm ca ghi bị từ chối trước khi chạm database; đường thành công do `StationWriteDatabaseTest` khẳng định trên bản sao Testcontainers.
 - `DATABASE_URL` trong `app/.env` là dạng libpq (`postgresql://...`), phải đổi sang dạng JDBC — xem [DatabaseUrl](src/main/java/com/evfleet/host/DatabaseUrl.java). Hai bản dùng chung một biến, không khai báo hai lần.
 
 ## 6. Lệnh
@@ -104,4 +114,5 @@ python3 tools/compare_with_python.py http://127.0.0.1:8000 http://127.0.0.1:8080
 
 `tools/compare_with_python.py` gọi cùng một request tới hai bản và so từng ký tự (bỏ `request_id`).
 Nó chỉ chấp nhận đúng một khác biệt: request sai định dạng thì Python trả 400 còn Java trả 422.
-Thêm endpoint mới thì thêm ca vào danh sách `CASES` trong file đó.
+Thêm endpoint mới thì thêm ca vào danh sách `CASES` trong file đó — mỗi ca là một chuỗi đường dẫn (GET)
+hoặc bộ `(phương thức, đường dẫn, thân)`.

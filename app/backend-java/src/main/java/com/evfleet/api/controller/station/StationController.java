@@ -1,21 +1,31 @@
 package com.evfleet.api.controller.station;
 
 import com.evfleet.api.controller.shared.ApiPaths;
+import com.evfleet.api.controller.shared.IdResponse;
 import com.evfleet.api.controller.shared.PageLimits;
+import com.evfleet.api.response.InvalidRequestException;
 import com.evfleet.api.query.AllowedParams;
 import com.evfleet.api.query.StrictQuery;
 import com.evfleet.core.application.station.StationTile;
 import com.evfleet.core.application.station.StationUseCase;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
 
 /** Endpoint doc tram: danh sach, chi tiet va o vector cho ban do. */
 @RestController
@@ -76,6 +86,67 @@ public class StationController {
                         categories,
                         StrictQuery.unknownParams(httpRequest));
         return StationMapper.toResponse(service.list(request.toQuery()));
+    }
+
+    /**
+     * Them tram nhap tay. Tra <b>201</b> kem {@code id} vua sinh.
+     *
+     * <p>Nhan than request duoi dang {@link JsonNode} chu khong bind thang vao record, de phan biet
+     * <b>thieu truong</b> voi <b>truong bang null</b> — xem {@code BodyFields}.
+     */
+    @PostMapping(
+            value = {"", "/"},
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @AllowedParams({})
+    public IdResponse create(@RequestBody JsonNode body) {
+        CreateStationRequest request = CreateStationRequest.of(object(body));
+        return IdResponse.of(service.create(request.toCommand()));
+    }
+
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @AllowedParams({})
+    public IdResponse update(@PathVariable("id") UUID id, @RequestBody JsonNode body) {
+        UpdateStationRequest request = UpdateStationRequest.of(object(body));
+        return IdResponse.of(service.update(id, request.toCommand()));
+    }
+
+    /** Doi rieng trang thai, de nut dong hoac mo lai tram khong phai gui lai ca ban ghi. */
+    @PutMapping(
+            value = "/{id}/status",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @AllowedParams({})
+    public IdResponse setStatus(@PathVariable("id") UUID id, @RequestBody JsonNode body) {
+        SetStationStatusRequest request = SetStationStatusRequest.of(object(body));
+        return IdResponse.of(service.setStatus(id, request.status()));
+    }
+
+    /** Xoa mem: tram bien mat khoi moi duong doc nhung ban ghi van con. */
+    @DeleteMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @AllowedParams({"deleted_by"})
+    public IdResponse delete(
+            @PathVariable("id") UUID id,
+            @RequestParam(name = "deleted_by", required = false) String deletedBy,
+            HttpServletRequest httpRequest) {
+        DeleteStationRequest request =
+                DeleteStationRequest.of(deletedBy, StrictQuery.unknownParams(httpRequest));
+        return IdResponse.of(service.delete(id, request.deletedBy()));
+    }
+
+    /**
+     * Than request phai la mot doi tuong JSON. Mang hay so thi bao loi khong neu ten truong nao,
+     * giong ban Python.
+     */
+    private static JsonNode object(JsonNode body) {
+        if (body == null || !body.isObject()) {
+            throw new InvalidRequestException(List.of());
+        }
+        return body;
     }
 
     /**

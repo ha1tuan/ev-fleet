@@ -2,7 +2,9 @@ package com.evfleet.api.controller.station;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,12 +12,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.evfleet.api.query.StrictQueryInterceptor;
 import com.evfleet.api.response.ApiExceptionHandler;
+import com.evfleet.core.application.shared.IdResult;
 import com.evfleet.core.application.shared.Page;
+import com.evfleet.core.application.station.CreateStationCommand;
 import com.evfleet.core.application.station.ListStationsQuery;
 import com.evfleet.core.application.station.StationDetail;
 import com.evfleet.core.application.station.StationListItem;
 import com.evfleet.core.application.station.StationTile;
 import com.evfleet.core.application.station.StationUseCase;
+import com.evfleet.core.application.station.UpdateStationCommand;
 import com.evfleet.core.domain.station.StationNotFoundException;
 import com.evfleet.core.domain.station.Tiles;
 import java.time.Instant;
@@ -26,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -38,6 +44,15 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class StationControllerTest {
 
     private static final UUID ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID NEW_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+    /** Phan dung chung cua than request them va sua, du moi truong bat buoc. */
+    private static final String FIELDS =
+            "\"status\":\"operational\",\"address\":null,\"operator\":null,"
+                    + "\"opening_hours\":null,\"lat\":21.02631,\"lng\":105.85852";
+
+    private static final String CHARGING_EQUIPMENT =
+            "\"vehicle_type\":\"car\",\"power_kw\":60,\"port_count\":2";
 
     /** Use case gia: ghi lai truy van nhan duoc de kiem gia tri mac dinh. */
     private static final class SpyUseCase implements StationUseCase {
@@ -103,6 +118,44 @@ class StationControllerTest {
             tileCoordinates = new int[] {z, x, y};
             tileCategories = categories;
             return new StationTile(tileContent, 423);
+        }
+
+        CreateStationCommand created;
+        UpdateStationCommand updated;
+        String statusSet;
+        String deletedBy;
+
+        @Override
+        public IdResult create(CreateStationCommand command) {
+            created = command;
+            return new IdResult(NEW_ID);
+        }
+
+        @Override
+        public IdResult update(UUID id, UpdateStationCommand command) {
+            if (missing) {
+                throw new StationNotFoundException();
+            }
+            updated = command;
+            return new IdResult(id);
+        }
+
+        @Override
+        public IdResult setStatus(UUID id, String status) {
+            if (missing) {
+                throw new StationNotFoundException();
+            }
+            statusSet = status;
+            return new IdResult(id);
+        }
+
+        @Override
+        public IdResult delete(UUID id, String by) {
+            if (missing) {
+                throw new StationNotFoundException();
+            }
+            deletedBy = by;
+            return new IdResult(id);
         }
     }
 
@@ -411,5 +464,267 @@ class StationControllerTest {
         mvc.perform(get("/api/v1/stations/tiles/12/1/1").param("unknown", "1"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: unknown."));
+    }
+
+    // Them tram
+
+    private org.springframework.test.web.servlet.ResultActions postBody(String body)
+            throws Exception {
+        return mvc.perform(
+                post("/api/v1/stations").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions putBody(String path, String body)
+            throws Exception {
+        return mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void them_tram_sac_tra_201_kem_id() throws Exception {
+        postBody("{\"name\":\"Trạm mới\",\"kind\":\"charging\"," + FIELDS + "," + CHARGING_EQUIPMENT + "}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(NEW_ID.toString()));
+
+        assertThat(useCase.created.name()).isEqualTo("Trạm mới");
+        assertThat(useCase.created.kind()).isEqualTo("charging");
+        assertThat(useCase.created.powerKw()).isEqualByComparingTo("60");
+        assertThat(useCase.created.portCount()).isEqualTo(2);
+    }
+
+    @Test
+    void them_diem_doi_pin_tra_201() throws Exception {
+        postBody(
+                        "{\"name\":\"Tủ mới\",\"kind\":\"swap\","
+                                + FIELDS
+                                + ",\"slot_count\":4,\"battery_type\":\"P1\"}")
+                .andExpect(status().isCreated());
+
+        assertThat(useCase.created.slotCount()).isEqualTo(4);
+        assertThat(useCase.created.batteryType()).isEqualTo("P1");
+    }
+
+    @Test
+    void o_h3_khong_nhan_tu_client() throws Exception {
+        // Request khong khai bao h3_res8, h3_res9 nen gui len la truong thua.
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"charging\","
+                                + FIELDS
+                                + ","
+                                + CHARGING_EQUIPMENT
+                                + ",\"h3_res8\":\"gia-mao\"}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: h3_res8."));
+    }
+
+    @Test
+    void than_rong_thi_ke_het_truong_bat_buoc_theo_thu_tu_khai_bao() throws Exception {
+        postBody("{}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(
+                        jsonPath("$.error.message")
+                                .value(
+                                        "Dữ liệu gửi lên không hợp lệ: name, status, address, operator,"
+                                                + " opening_hours, lat, lng, kind."));
+    }
+
+    @Test
+    void truong_duoc_phep_null_van_phai_co_mat() throws Exception {
+        // address: str | None = Field(max_length=300) — khong co gia tri mac dinh nen bat buoc gui.
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"charging\",\"status\":\"operational\","
+                                + "\"operator\":null,\"opening_hours\":null,\"lat\":21,\"lng\":105,"
+                                + CHARGING_EQUIPMENT
+                                + "}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: address."));
+    }
+
+    @Test
+    void truong_thua_xep_sau_truong_sai() throws Exception {
+        postBody("{\"name\":\"\",\"kind\":\"charging\"," + FIELDS + "," + CHARGING_EQUIPMENT + ",\"zzz\":1}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: name, zzz."));
+    }
+
+    @ParameterizedTest(name = "{0} ngoai gioi han -> truong {1}")
+    @CsvSource({
+        "0,power_kw",
+        "1001,power_kw",
+    })
+    void cong_suat_ngoai_gioi_han_bi_tu_choi(String powerKw, String field) throws Exception {
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"charging\","
+                                + FIELDS
+                                + ",\"vehicle_type\":\"car\",\"power_kw\":"
+                                + powerKw
+                                + ",\"port_count\":2}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(
+                        jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: " + field + "."));
+    }
+
+    @ParameterizedTest(name = "port_count={0} ngoai gioi han")
+    @ValueSource(strings = {"0", "101"})
+    void so_cong_ngoai_gioi_han_bi_tu_choi(String portCount) throws Exception {
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"charging\","
+                                + FIELDS
+                                + ",\"vehicle_type\":\"car\",\"power_kw\":60,\"port_count\":"
+                                + portCount
+                                + "}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: port_count."));
+    }
+
+    @ParameterizedTest(name = "slot_count={0} ngoai gioi han")
+    @ValueSource(strings = {"0", "101"})
+    void so_ngan_ngoai_gioi_han_bi_tu_choi(String slotCount) throws Exception {
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"swap\","
+                                + FIELDS
+                                + ",\"battery_type\":\"P1\",\"slot_count\":"
+                                + slotCount
+                                + "}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: slot_count."));
+    }
+
+    @Test
+    void loai_pin_rong_bi_tu_choi() throws Exception {
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"swap\","
+                                + FIELDS
+                                + ",\"slot_count\":4,\"battery_type\":\"\"}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: battery_type."));
+    }
+
+    @Test
+    void dia_chi_qua_dai_bi_tu_choi() throws Exception {
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"charging\",\"status\":\"operational\","
+                                + "\"address\":\""
+                                + "a".repeat(301)
+                                + "\",\"operator\":null,\"opening_hours\":null,"
+                                + "\"lat\":21,\"lng\":105,"
+                                + CHARGING_EQUIPMENT
+                                + "}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: address."));
+    }
+
+    @Test
+    void thiet_bi_khong_dung_loai_tram_thi_tra_400_kem_ma_rieng() throws Exception {
+        // Tram sac ma khong khai tru.
+        postBody("{\"name\":\"T\",\"kind\":\"charging\"," + FIELDS + "}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("STATION_EQUIPMENT_INVALID"));
+        // Diem doi pin ma lai khai cong suat.
+        postBody(
+                        "{\"name\":\"T\",\"kind\":\"swap\","
+                                + FIELDS
+                                + ",\"slot_count\":4,\"battery_type\":\"P1\",\"power_kw\":10}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("STATION_EQUIPMENT_INVALID"));
+    }
+
+    @Test
+    void than_khong_phai_json_thi_bao_loi_khong_neu_ten_truong() throws Exception {
+        postBody("khong-phai-json")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ."));
+    }
+
+    @Test
+    void than_la_mang_thi_cung_bao_loi_khong_neu_ten_truong() throws Exception {
+        postBody("[1,2]")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ."));
+    }
+
+    // Sua tram
+
+    @Test
+    void sua_tram_tra_ve_id() throws Exception {
+        putBody("/api/v1/stations/" + ID, "{\"name\":\"Trạm sửa\"," + FIELDS + "}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ID.toString()));
+
+        assertThat(useCase.updated.name()).isEqualTo("Trạm sửa");
+    }
+
+    @Test
+    void sua_tram_khong_cho_doi_loai() throws Exception {
+        putBody("/api/v1/stations/" + ID, "{\"name\":\"T\"," + FIELDS + ",\"kind\":\"swap\"}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: kind."));
+    }
+
+    @Test
+    void sua_tram_khong_co_thi_tra_404() throws Exception {
+        useCase.missing = true;
+
+        putBody("/api/v1/stations/" + ID, "{\"name\":\"T\"," + FIELDS + "}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("STATION_NOT_FOUND"));
+    }
+
+    // Doi trang thai
+
+    @Test
+    void doi_trang_thai_tra_ve_id() throws Exception {
+        putBody("/api/v1/stations/" + ID + "/status", "{\"status\":\"closed\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ID.toString()));
+
+        assertThat(useCase.statusSet).isEqualTo("closed");
+    }
+
+    @Test
+    void doi_trang_thai_sai_gia_tri_bi_tu_choi() throws Exception {
+        putBody("/api/v1/stations/" + ID + "/status", "{\"status\":\"zzz\"}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: status."));
+    }
+
+    @Test
+    void doi_trang_thai_co_truong_thua_bi_tu_choi() throws Exception {
+        putBody("/api/v1/stations/" + ID + "/status", "{\"status\":\"closed\",\"extra\":1}")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: extra."));
+    }
+
+    // Xoa mem
+
+    @Test
+    void xoa_mem_tra_ve_id() throws Exception {
+        mvc.perform(delete("/api/v1/stations/" + ID).param("deleted_by", "toi"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ID.toString()));
+
+        assertThat(useCase.deletedBy).isEqualTo("toi");
+    }
+
+    @Test
+    void xoa_mem_thieu_nguoi_xoa_bi_tu_choi() throws Exception {
+        mvc.perform(delete("/api/v1/stations/" + ID))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: deleted_by."));
+    }
+
+    @Test
+    void xoa_mem_nguoi_xoa_rong_bi_tu_choi() throws Exception {
+        mvc.perform(delete("/api/v1/stations/" + ID).param("deleted_by", ""))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.message").value("Dữ liệu gửi lên không hợp lệ: deleted_by."));
+    }
+
+    @Test
+    void xoa_mem_tram_khong_co_thi_tra_404() throws Exception {
+        useCase.missing = true;
+
+        mvc.perform(delete("/api/v1/stations/" + ID).param("deleted_by", "toi"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("STATION_NOT_FOUND"));
     }
 }

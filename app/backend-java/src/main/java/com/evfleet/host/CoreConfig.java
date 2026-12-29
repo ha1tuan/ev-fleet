@@ -4,6 +4,7 @@ import com.evfleet.core.application.category.CategoryRepository;
 import com.evfleet.core.application.category.CategoryService;
 import com.evfleet.core.application.category.CategoryUseCase;
 import com.evfleet.core.application.shared.ports.Cache;
+import com.evfleet.core.application.station.CellIndexer;
 import com.evfleet.core.application.station.StationRepository;
 import com.evfleet.core.application.station.StationService;
 import com.evfleet.core.application.station.StationUseCase;
@@ -18,6 +19,7 @@ import com.evfleet.core.infrastructure.persistence.Routines;
 import com.evfleet.core.infrastructure.persistence.SpringTransactor;
 import com.evfleet.core.infrastructure.repositories.category.CategoryRepositoryImpl;
 import com.evfleet.core.infrastructure.repositories.station.StationRepositoryImpl;
+import com.evfleet.core.infrastructure.services.geo.H3CellIndexer;
 import com.evfleet.core.infrastructure.repositories.ward.WardRepositoryImpl;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
@@ -98,13 +100,20 @@ public class CoreConfig {
         return new StationRepositoryImpl(routines, codec);
     }
 
+    /** Nap thu vien native H3 mot lan luc khoi dong. */
+    @Bean
+    public CellIndexer cellIndexer() {
+        return new H3CellIndexer();
+    }
+
     @Bean
     public StationUseCase stationUseCase(
             StationRepository repository,
             Transactor transactor,
             Cache cache,
+            CellIndexer cellIndexer,
             java.time.Clock clock) {
-        return new StationService(repository, transactor, cache, clock);
+        return new StationService(repository, transactor, cache, cellIndexer, clock);
     }
 
     @Bean
