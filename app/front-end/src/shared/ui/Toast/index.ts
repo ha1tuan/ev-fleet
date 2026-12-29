@@ -1,2 +1,1 @@
-export { ToastProvider } from './ToastProvider'
-export { useToast } from './context'
+export { useToast, type ToastTone } from './useToast'

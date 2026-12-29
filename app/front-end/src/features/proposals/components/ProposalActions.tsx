@@ -30,7 +30,7 @@ export function ProposalActions({ view, open, children }: Props) {
   const action = `/proposals/${proposal.id}/decision`
 
   const announce = useEffectEvent((result: DecisionResult) => {
-    if (!result.ok) toast(result.message)
+    if (!result.ok) toast(result.message, 'error')
     else toast(result.decision === 'approve' ? text.done : 'Đã từ chối đề xuất')
   })
   useEffect(() => {

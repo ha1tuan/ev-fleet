@@ -82,7 +82,7 @@ export function ScenarioAdminPage() {
       list.retry()
     } catch (error) {
       const api = error instanceof ApiError ? error : undefined
-      toast(api ? `Không lưu được (${api.code})` : 'Không lưu được, thử lại sau')
+      toast(api ? `Không lưu được (${api.code})` : 'Không lưu được, thử lại sau', 'error')
     } finally {
       setBusyId(undefined)
     }
@@ -112,7 +112,7 @@ export function ScenarioAdminPage() {
     try {
       open({ id: item.id, form: formOf(await getScenario(item.id)) })
     } catch {
-      toast('Không mở được form sửa, thử lại sau')
+      toast('Không mở được form sửa, thử lại sau', 'error')
     } finally {
       setBusyId(undefined)
     }
