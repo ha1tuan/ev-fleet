@@ -35,8 +35,8 @@ EV Fleet điều phối **sạc** và **đổi pin** cho đội xe điện ở H
                  │ HTTPS /api/v1 (JSON snake_case)  │
                  ▼                                  │
         ┌──────────────────┐   tìm đường    ┌───────┴────────┐
-        │  Backend API     │───────────────▶│  GraphHopper   │
-        │  FastAPI         │   (chưa nối)   │  (8989)        │
+        │  Backend API     │  GET /routes   │  GraphHopper   │
+        │  FastAPI         │───────────────▶│  (8989)        │
         └───┬───────────┬──┘                └────────────────┘
             │           │ Redis Streams
    function │           │ agent.requests / agent.results
@@ -53,12 +53,33 @@ EV Fleet điều phối **sạc** và **đổi pin** cho đội xe điện ở H
                                   └──────────┘
 ```
 
+**Backend API đang chuyển sang Java 21 + Spring Boot** (`app/backend-java/`). Sơ đồ trên vẽ **bản đang chạy**:
+cho tới khi bản Java khớp hết 21 endpoint và được duyệt, FastAPI vẫn là bản phục vụ web. Xem mục 7 và 8.
+
+### 2.1 Khối sắp thêm (chưa có dòng code nào trong repo)
+
+```
+   ┌────────────────────┐  GPS qua gRPC stream   ┌──────────┐      ┌──────────┐
+   │  Mô phỏng GPS      │───────────────────────▶│   DE     │─────▶│  Kafka   │
+   │  Java + SUMO       │                        │ cổng gRPC│      └────┬─────┘
+   └────────────────────┘                        └──────────┘           │
+                                                                        ▼
+                                         Backend CHỈ ĐỌC        ┌──────────────┐
+                                     trạng thái xe và trạm ◀────│    Redis     │
+                                     (không nhận, không lưu     └──────────────┘
+                                      GPS thô)
+```
+
+Ba khối `Mô phỏng GPS`, `DE`, `Kafka` **chưa tồn tại**: không có trong `app/docker-compose.yml`, không có
+thư mục, không có contract. Phần mô phỏng GPS do nhóm khác làm riêng, không nằm trong đợt chuyển backend này.
+Tên key Redis và dạng dữ liệu mà backend đọc **chưa chốt** — phải có trước khi làm giai đoạn nối agent.
+
 ## 3. Các khối chính
 
 | Khối | Thư mục | Trách nhiệm | Không làm |
 |---|---|---|---|
 | Web điều hành | `app/front-end/` | Hiển thị trạm, xe, đề xuất; thao tác duyệt/từ chối; quản lý trạm | Không chứa nghiệp vụ tính toán, không gọi database |
-| Backend API | `app/backend/` | Hợp đồng API, quy tắc nghiệp vụ, giữ chỗ, sinh cảnh báo, lưu proposal | Không gọi LLM, không chứa logic chọn trạm của agent |
+| Backend API | `app/backend/` (Python, đang chạy)<br>`app/backend-java/` (Java, đang chuyển) | Hợp đồng API, quy tắc nghiệp vụ, sinh cảnh báo, lưu proposal | Không gọi LLM, không chứa logic chọn trạm của agent, **không nhận và không lưu GPS thô** |
 | Agent AI | `app/agent/` | Chọn trạm trong `options` của cảnh báo, viết lý do | Không gọi API backend, không ghi database nghiệp vụ |
 | Database | `app/db/` | Bảng, function, procedure; nguồn duy nhất của cấu trúc dữ liệu | Không chứa quy tắc nghiệp vụ (nằm ở `domain`) |
 | Bản đồ Hà Nội | `app/hanoi-map/` | Nền bản đồ vector, tìm đường | |
@@ -67,8 +88,12 @@ EV Fleet điều phối **sạc** và **đổi pin** cho đội xe điện ở H
 ### 3.1 Backend — Clean Architecture
 
 Bốn tầng, phụ thuộc chỉ đi vào trong: `host` → `api`, `infrastructure` → `application` → `domain`.
-`api` và `infrastructure` không biết nhau, chỉ gặp qua interface (`abc.ABC`) khai báo ở `application`
-(`ports_in.py` cho chiều vào, `ports_out.py` cho chiều ra). `host/` là nơi duy nhất nối dây (DI viết tay).
+`api` và `infrastructure` không biết nhau, chỉ gặp qua interface khai báo ở `application`
+(`ports_in` cho chiều vào, `ports_out` cho chiều ra). `host` là nơi duy nhất nối dây (DI viết tay).
+
+Bản Java giữ nguyên bốn tầng đó: `host`, `api`, `core.domain`, `core.application`, `core.infrastructure`.
+Thêm một ràng buộc mà bản Python không cần: **`core.domain` và `core.application` không được import Spring**,
+kiểm bằng một test ArchUnit. DI vẫn khai báo tường minh trong `host`, không rải `@Component` khắp nơi.
 
 Chia theo **module nghiệp vụ**, cùng một tên ở mọi tầng:
 `category h3grid hitl routing demand station dispatch scorecard planning scenario`.
@@ -125,11 +150,12 @@ không mất; agent chết thì sự kiện nằm lại trong stream; hai bên n
 **Giá phải trả:** outbox có thể gửi trùng. Mọi nơi nhận phải chịu được trùng (bảng `processed_event`,
 `alert_id` duy nhất, mỗi cảnh báo tối đa một proposal). Sự kiện lỗi 3 lần chuyển sang stream `.dead`.
 
-### 4.3 Giữ chỗ
+### 4.3 Giữ chỗ — **chưa làm, mới là thiết kế**
 
-Hạn 15 phút. Mỗi `unit_id` chỉ có một giữ chỗ `active`. Chọn chỗ bằng `FOR UPDATE SKIP LOCKED`,
-hết chỗ trả 409 `SLOT_UNAVAILABLE`. `POST /reservations` cần header `Idempotency-Key`.
-Không cache giữ chỗ và số chỗ trống.
+Chưa có bảng `reservation`, chưa có endpoint `POST /reservations`, chưa có procedure nào.
+**Không nằm trong đợt chuyển sang Java này.** Khi làm thì theo thiết kế: hạn 15 phút, mỗi `unit_id` chỉ có
+một giữ chỗ `active`, chọn chỗ bằng `FOR UPDATE SKIP LOCKED`, hết chỗ trả 409 `SLOT_UNAVAILABLE`,
+`POST /reservations` cần header `Idempotency-Key`, không cache giữ chỗ và số chỗ trống.
 
 ## 5. Dữ liệu
 
@@ -143,7 +169,7 @@ Schema `core`, PostgreSQL có PostGIS cho tọa độ và truy vấn theo ô b�
 | Trạng thái thiết bị | `charger_status_history`, `port_status_history`, `cabinet_status_history` |
 | Không gian, quy hoạch | `admin_boundary`, `candidate_site` |
 | Danh mục dùng chung | `category_group`, `category` |
-| Hạ tầng kỹ thuật | `schema_migrations`, outbox, `processed_event` |
+| Hạ tầng kỹ thuật | `schema_migrations`. Bảng `outbox` và `processed_event` **chưa có**, sẽ thêm khi làm phần nối agent |
 
 **Thay đổi cấu trúc:** mỗi thay đổi một file `db/sql/NNNN_<mô_tả>.sql`, chạy trong một transaction và
 ghi số của mình vào `schema_migrations` nên chạy lại lần hai không đổi gì. `db/schema.sql` là ảnh chụp
@@ -159,17 +185,17 @@ thì thay hai function này và bỏ trường `simulated`.
 |---|---|
 | Hợp đồng API | `contracts/openapi.yaml` là nguồn chung; model Pydantic sinh bằng `datamodel-codegen`, không sửa tay. Có test so class request với file hợp đồng |
 | Dạng JSON | snake_case, thời gian RFC 3339 UTC, mét, giây, SoC 0–100, `_pct` 0–100 và `_ratio` 0–1 |
-| Lỗi | `{"error":{"code","message","request_id"}}`. Sai định dạng → 400 `INVALID_REQUEST`; lỗi không khai báo → 500 `INTERNAL`, chi tiết chỉ vào log. Client rẽ nhánh theo `code`, không theo `message` |
+| Lỗi | `{"error":{"code","message","request_id"}}`. Sai định dạng → `INVALID_REQUEST`: bản Python trả **400**, bản Java trả **422** (quyết định của chủ dự án); lỗi không khai báo → 500 `INTERNAL`, chi tiết chỉ vào log. Client rẽ nhánh theo `code`, **không theo `message` và không theo mã HTTP** — `shared/api/errors.ts` của web không so mã HTTP với số nào, nên chênh lệch 400/422 không ảnh hưởng web |
 | Cache | Tắt mặc định; bật bằng `cache_namespace` + `cache_ttl_s` ở service, áp cho danh sách và chi tiết. `CACHE_BACKEND=memory` khi chạy một tiến trình, `redis` khi nhiều tiến trình. Redis lỗi thì đọc thẳng database |
 | Log, truy vết | `logging` chuẩn, luôn kèm `request_id` từ `RequestIdMiddleware` |
-| Giám sát | `prometheus-client` đã có trong requirements, chưa gắn endpoint |
+| Giám sát | **Chưa có.** `prometheus-client` nằm trong `requirements.txt` nhưng không file nào import. Bản Java sẽ dùng Spring Boot Actuator cho `health` và `readiness` |
 | Cấu hình | `app/.env`, đọc một lần qua `load_settings()` trong `host/settings.py`; không gọi `os.environ` ở nơi khác |
-| Xác thực | **Chưa có.** API chỉ nghe ở `127.0.0.1`, dev dùng `DEV_API_TOKEN` trong danh sách `API_TOKENS`. Cách đăng nhập thật chưa chốt |
+| Xác thực | **Chưa có.** API chỉ nghe ở `127.0.0.1`. `host/settings.py` chỉ có 4 biến (`DATABASE_URL`, `CACHE_BACKEND`, `REDIS_URL`, `GRAPHHOPPER_URL`) — **không có `API_TOKENS`**; `DEV_API_TOKEN` chỉ là header mà proxy Vite gắn thêm. Cách đăng nhập thật chưa chốt |
 | Truy cập chéo | Backend không bật CORS; web dev đi qua proxy của Vite |
 
 ## 7. Công nghệ
 
-### Backend
+### Backend API — bản Python (đang chạy, sẽ xóa sau khi bản Java khớp hết)
 
 | Việc | Công nghệ | Phiên bản | Vì sao |
 |---|---|---|---|
@@ -182,6 +208,36 @@ thì thay hai function này và bỏ trường `simulated`.
 | HTTP client | httpx | 0.29.0 | Gọi GraphHopper |
 | Kiểm tra | ruff, import-linter, pytest | 0.17.8 / 2.18 / 9.2.0 | Lint, chặn vi phạm chiều phụ thuộc, test |
 | Sinh model | datamodel-code-generator | 0.116.0 | Từ `openapi.yaml` ra `api/apigen/models.py` |
+
+`requirements.txt` **thiếu `redis`** dù backend dùng thật (khai trong `app/backend/pyproject.toml`).
+File này trộn dependency của API và của agent; khi xóa API Python phải tách ra.
+
+### Backend API — bản Java (đích)
+
+| Việc | Công nghệ | Ghi chú |
+|---|---|---|
+| Ngôn ngữ | Java 21 | |
+| Build | Maven Wrapper (`mvnw`) | Không bắt máy cài Maven |
+| Web framework | Spring MVC | Không WebFlux |
+| Validate | Bean Validation | Request sai → 422 `INVALID_REQUEST` |
+| Sức khỏe tiến trình | Spring Boot Actuator | |
+| Pool kết nối | HikariCP | Mỗi kết nối phải `SET TIME ZONE 'UTC'` |
+| Truy cập DB | Spring JDBC (`JdbcClient`) | Gọi thẳng function và procedure. **Không JPA, không Hibernate** |
+| Lưới ô | `com.uber:h3` | Database không có extension H3 |
+| Kiểm chiều phụ thuộc | ArchUnit | `core.domain` và `core.application` không import Spring |
+| Test | JUnit 5 + Testcontainers (ảnh `postgis/postgis`) | DB thật, locale ICU `vi` |
+
+**Cố ý không dùng:** JPA và Hibernate (database first, mọi truy cập qua routine), Lombok.
+Thêm thư viện nào khác cũng phải hỏi chủ dự án trước.
+
+### Mô phỏng GPS (chưa làm, nhóm khác làm riêng)
+
+| Việc | Công nghệ |
+|---|---|
+| Sinh chuyến đi | Java + Eclipse SUMO |
+| Gửi GPS | gRPC stream tới DE |
+| Vận chuyển | Kafka |
+| Backend đọc trạng thái | Redis (chỉ đọc) |
 
 ### Agent
 
@@ -222,17 +278,40 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 
 ## 8. Hiện trạng
 
+**Backend API bản Python — đang chạy, 21 endpoint, 262 hàm test (có `parametrize` nên số ca thực tế nhiều hơn).**
+
 | Phần | Trạng thái |
 |---|---|
-| Backend dùng chung (lớp cha, cache, dạng lỗi, transaction) | Xong |
-| Module `station` | Đọc và ghi: `GET /stations`, `/stations/{id}`, `/stations/tiles/{z}/{x}/{y}`, `POST /stations`, `PUT /stations/{id}`, `PUT /stations/{id}/status`, `DELETE /stations/{id}` (xóa mềm) |
+| Backend dùng chung (lớp cha, cache, dạng lỗi, transaction, `X-Request-ID`) | Xong |
+| Module `station` | Đọc và ghi, 6 endpoint: `GET /stations`, `GET /stations/{id}`, `GET /stations/tiles/{z}/{x}/{y}`, `POST /stations`, `PUT /stations/{id}`, `PUT /stations/{id}/status`, `DELETE /stations/{id}` (xóa mềm) |
 | Module `category` | Chỉ đọc: `GET /categories` |
-| Các module nghiệp vụ còn lại | Chưa làm |
-| Agent | Mới là khung thư mục, `main.py` in thông báo rồi thoát |
-| Web | Tổng quan, Bản đồ, ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`) lấy dữ liệu thật; xe, đề xuất, nhu cầu là dữ liệu mẫu trong `src/mocks/` |
+| Module `ward` | Chỉ đọc: `GET /wards` |
+| Module `scenario` | Đọc và ghi, 11 endpoint: `/scenarios` (6) và `/scenario-events` (5) |
+| Module `routing` | `GET /routes`, gọi GraphHopper |
+| Các module còn lại (`dispatch`, `hitl`, `demand`, `h3grid`, `planning`, `scorecard`) | **Chỉ có `__init__.py` rỗng.** Không có endpoint khung, không có endpoint trả dữ liệu mẫu |
+| Giữ chỗ, cảnh báo, proposal | Chưa có bảng, chưa có endpoint |
 | Đăng nhập | Chưa có |
+
+**Backend API bản Java — mới quyết định, chưa có code.**
+
+| Giai đoạn | Trạng thái |
+|---|---|
+| 1. Khảo sát 21 endpoint và hành vi phải giữ | Xong |
+| 2. Cập nhật tài liệu (file này, `CLAUDE.md`, `architect.md`, `README.md`) | Xong |
+| 3. Khung Java (`app/backend-java/`, Maven Wrapper, 5 tầng, ArchUnit, Actuator, Testcontainers) | Chưa làm |
+| 4. Chuyển 21 endpoint theo nhóm, đối chiếu từng nhóm với bản Python | Chưa làm |
+| 5. Nối agent qua outbox và Redis Streams | Chưa làm, phải chốt contract message trước |
+| 6. Docker Compose và CI cho dịch vụ Java | Chưa làm |
+
+**Các phần khác.**
+
+| Phần | Trạng thái |
+|---|---|
+| Agent | Mới là khung thư mục, `main.py` in thông báo rồi thoát |
+| Web | Tổng quan, Bản đồ, ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`), trang Kịch bản lấy dữ liệu thật; xe, đề xuất, nhu cầu là dữ liệu mẫu trong `src/mocks/` |
 | Nối GraphHopper | Đã có `GET /routes` và bảng tìm đường trên trang Bản đồ; chưa dùng trong đề xuất, nên đường nối trong đề xuất vẫn là đường thẳng |
-| CI, Dockerfile cho backend và agent, typecheck Python, test với Redis thật | Chưa có |
+| Mô phỏng GPS, DE, Kafka | Chưa có gì trong repo |
+| CI, Dockerfile, typecheck Python, test với Redis thật | Chưa có |
 
 ## 9. Rủi ro và nợ kỹ thuật
 
@@ -245,3 +324,7 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 | Hợp đồng đi trước phần lớn hiện thực | Kiểu dữ liệu trong `features/*/model/types.ts` là tạm, dễ lệch | Có endpoint thì sửa kiểu theo hợp đồng ngay |
 | Quyết định duyệt, từ chối chỉ lưu trong bộ nhớ web | Tải lại trang là mất | Làm module `hitl` và bảng quyết định |
 | Routine của module ghi nhầm bảng module khác | Vỡ ranh giới module | Chưa có công cụ kiểm tra, phải xem khi review |
+| Chạy song song hai backend trên cùng Redis | Hai bản ghi đè cache của nhau; bản này đọc phải cache bản kia ghi | Chấp nhận: hai bản dùng **chung cache Redis**, cùng namespace và cùng khóa phiên bản. Nên tắt một bản khi đối chiếu, hoặc dùng `CACHE_BACKEND=memory` |
+| Bản Java trả 422 còn bản Python trả 400 cho request sai | Khi đối chiếu hai bản sẽ lệch ở mọi ca request sai | Đây là chênh lệch **cố ý**, phải ghi thành ngoại lệ trong script đối chiếu; thân lỗi và `error.code` vẫn giống hệt |
+| Tài liệu cũ hơn code | Sửa tài liệu theo tài liệu cũ sẽ nhân đôi cái sai | Luôn tin code; mục 8 của file này đã dựng lại từ code ngày 29/12/2026 |
+| `openapi.yaml` lệch code ở 6 chỗ | Sinh code hoặc viết test theo hợp đồng sẽ sai | Nặng nhất: thân request `PUT /stations/{id}` sai thụt lề nên `properties:` rỗng. Hành vi đang chạy là chuẩn; sửa hợp đồng phải hỏi chủ dự án |
