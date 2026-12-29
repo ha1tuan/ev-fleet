@@ -2,7 +2,7 @@
 
 > Nguyên tắc viết backend bản Java. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Bản Python đang chạy nằm ở [app/backend/CLAUDE.md](../backend/CLAUDE.md) — **quy tắc nghiệp vụ, routine và dạng trả về đọc ở file đó**, file này chỉ nói phần riêng của Java.
 >
-> **Hiện trạng:** khung + **2/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`. Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
+> **Hiện trạng:** khung + **5/21 endpoint** đã chuyển: `GET /wards`, `GET /categories`, `GET /stations`, `GET /stations/{id}`, `GET /stations/tiles/{z}/{x}/{y}`. Bản Python vẫn là bản phục vụ web cho tới khi đủ 21 endpoint và được duyệt.
 
 ## 1. Cấu trúc
 
@@ -13,12 +13,12 @@ src/main/java/com/evfleet/
     response/              dạng lỗi chung, ApiExceptionHandler
     middleware/            RequestIdFilter
     query/                 AllowedParams, StrictQuery
-    controller/<module>/   controller, request, mapper (ward, category)
-  core/domain/<module>/    entity, lỗi nghiệp vụ; shared/ dùng chung
+    controller/<module>/   controller, request, mapper (ward, category, station)
+  core/domain/<module>/    entity, lỗi nghiệp vụ; shared/ dùng chung (station: Tiles, Simulation)
   core/application/<module>/  use case, dto, ports; shared/ có lớp cha
   core/infrastructure/
     persistence/           Routines, SpringTransactor
-    repositories/<module>/ khai báo routine, không có câu SQL (ward, category)
+    repositories/<module>/ khai báo routine, không có câu SQL (ward, category, station)
 src/test/java/com/evfleet/
   arch/                    ArchUnit
   testsupport/             EvFleetDatabase (Testcontainers), ProbeController, JsonConverters
@@ -56,6 +56,11 @@ Những chỗ **phải giống** mà dễ quên, đã đối chiếu thật vớ
 | Ký tự NUL | Cắt ngang mọi kiểm tra khác, câu báo lỗi **không** nêu tên trường nào |
 | Thứ tự tên trường trong câu báo lỗi | Đúng thứ tự khai báo của Pydantic. `PageRequest` khai báo `sort_dir`, còn `sort_by` là trường mới của lớp con, nên **`sort_dir` đứng trước `sort_by`**: `page, page_size, search, sort_dir, sort_by, <bộ lọc riêng>` |
 | Bộ lọc chuỗi khác `search` | Không cắt khoảng trắng, không đổi chuỗi rỗng thành `null`. `?group=` là lọc theo chuỗi rỗng, không phải bỏ lọc |
+| Tham số dạng danh sách | Phần tử sai thì tên trường kèm **chỉ số**: `categories.0`, `categories.1` |
+| Tham số `true`/`false` | Nhận đúng những chuỗi Pydantic nhận: `true false 1 0 yes no on off t f y n`, không phân biệt hoa thường. `2` là sai |
+| Luật liên trường | Chạy **sau** và chỉ khi mọi trường đều đúng. Khi nó báo lỗi thì câu báo lỗi **không nêu tên trường nào** (ví dụ thiếu một nửa `near_lat`/`near_lng`) |
+| Lỗi nghiệp vụ có mã HTTP riêng | **400** kèm mã riêng, không phải 422. Ví dụ `TILE_OUT_OF_RANGE`. Dùng `BadRequestException` trong `core.domain.shared` |
+| Ô vector | 200 kể cả khi rỗng (`Content-Length: 0`), `Content-Type: application/vnd.mapbox-vector-tile`, `Cache-Control: private, max-age=<giây tới mốc 10 phút>` |
 | Cache Redis | **Dùng chung** namespace và khóa phiên bản với bản Python (quyết định của chủ dự án) |
 
 Vì dùng chung cache nên **khóa phải giống từng byte**: `evfleet:cache:<namespace>:<phiên bản>:list:<sha256>`, trong đó sha256 bằm chuỗi JSON do `CanonicalJson` sinh ra, phải khớp `model_dump_json()` của Pydantic (đúng thứ tự trường, không khoảng trắng, không escape ký tự tiếng Việt). `WardCacheKeyTest` và `CategoryCacheKeyTest` giữ các chuỗi băm lấy thẳng từ code Python; đổi thứ tự trường là test đỏ.
@@ -67,7 +72,11 @@ Mọi thứ còn lại **phải giống hệt**: đường dẫn, tên trường
 - **Tham số query lạ phải bị từ chối.** Spring MVC mặc định bỏ qua; bản Python trả lỗi. Mỗi endpoint danh sách phải có `@AllowedParams`.
 - **Tham số query nhận dưới dạng `String` rồi tự kiểm trong `PageLimits`**, không dùng annotation của Bean Validation. Hai lý do: phải gom hết các trường sai vào một câu báo lỗi như Pydantic, và tên trường phải đúng như client gửi (`page_size`) chứ không phải tên biến Java (`pageSize`). Bean Validation dùng cho thân request của POST và PUT.
 - **JSON là snake_case**, đặt một lần bằng `spring.jackson.property-naming-strategy`. Nhưng `@ModelAttribute` gắn tham số query theo tên thuộc tính Java, **không** theo Jackson: tham số `page_size` phải khai báo `@RequestParam("page_size")` hoặc đặt tên thuộc tính đúng như vậy.
-- **MockMvc kiểu `standaloneSetup` không nạp cấu hình Jackson** trong `application.yaml`, nên tên trường ra camelCase (`groupCode`). Test controller phải gắn `JsonConverters.snakeCase()`.
+- **MockMvc kiểu `standaloneSetup` không nạp cấu hình Jackson** trong `application.yaml`, nên tên trường ra camelCase (`groupCode`). Test controller phải gắn `JsonConverters.snakeCase()`. `setMessageConverters` **thay hết** bộ mặc định, nên endpoint trả `byte[]` phải dùng `JsonConverters.jsonAndBytes()`.
+- **Tham số `text[]` của PostgreSQL không nhận thẳng `List` hay `String[]`.** `Routines` bọc thành `ARRAY[:key]::text[]`; Spring JDBC bung `:key` của một `Collection` thành `?, ?, ?` nên vẫn là tham số chứ không ghép chuỗi.
+- **Tên trạm trong database lưu dạng NFD**, chuỗi NFC viết trong mã nguồn Java sẽ không bằng. Test phải chuẩn hóa bằng `java.text.Normalizer`.
+- **Jackson 3 không có `WRITE_DATES_AS_TIMESTAMPS`** và ghi `Instant` theo ISO-8601 (`...Z`) sẵn, không cần cấu hình.
+- **Mỗi lớp test tích hợp một database riêng** (`EvFleetDatabase.url("station")`). Dùng chung thì các lớp giẫm nhau: lớp này xóa sạch `core.category` làm bộ lọc `categories` của trạm hết mã hợp lệ, lớp kia xóa sạch `core.admin_boundary` thì vướng khóa ngoại của `core.station`.
 - **Mỗi kết nối phải `SET TIME ZONE 'UTC'`** (`connectionInitSql` của Hikari). Bỏ là thời gian trong `items jsonb[]` lệch múi giờ.
 - `items jsonb[]` không map thẳng sang POJO. Đọc bằng `array_to_json(items)::text` rồi cho Jackson đọc một lần.
 - PostgreSQL không tự đổi `double precision` sang `numeric`: tham số `numeric` phải truyền `BigDecimal`.

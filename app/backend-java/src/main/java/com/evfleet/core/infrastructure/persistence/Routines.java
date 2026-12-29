@@ -1,5 +1,6 @@
 package com.evfleet.core.infrastructure.persistence;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -65,10 +66,30 @@ public final class Routines {
         check(name);
         params.keySet().forEach(Routines::check);
         String arguments =
-                params.keySet().stream()
-                        .map(key -> "p_" + key + " => :" + key)
+                params.entrySet().stream()
+                        .map(entry -> "p_" + entry.getKey() + " => " + placeholder(entry))
                         .collect(Collectors.joining(", "));
         return name + "(" + arguments + ")";
+    }
+
+    /**
+     * Cho mot tham so.
+     *
+     * <p>Tham so {@code text[]} cua PostgreSQL khong nhan thang mot {@code List} hay {@code String[]}.
+     * Spring JDBC bung {@code :key} cua mot {@code Collection} thanh {@code ?, ?, ?}, nen boc trong
+     * {@code ARRAY[...]::text[]} la truyen duoc, van la tham so chu khong ghep chuoi.
+     *
+     * <p>{@code null} thi de nguyen {@code :key}: kieu cua tham so lay tu chu ky cua routine.
+     */
+    private static String placeholder(Map.Entry<String, Object> entry) {
+        if (entry.getValue() instanceof Collection<?> values) {
+            if (values.isEmpty()) {
+                // Mang rong khong gui duoc qua query string nen khong co that; chan cho chac.
+                throw new IllegalArgumentException("tham so mang rong: " + entry.getKey());
+            }
+            return "ARRAY[:" + entry.getKey() + "]::text[]";
+        }
+        return ":" + entry.getKey();
     }
 
     private static void check(String name) {

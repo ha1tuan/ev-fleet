@@ -1,5 +1,6 @@
 package com.evfleet.testsupport;
 
+import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,6 +19,17 @@ public final class JsonConverters {
                 JsonMapper.builder()
                         .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
                         .build());
+    }
+
+    /**
+     * Ca JSON lan {@code byte[]}: endpoint o vector tra mang byte, ma
+     * {@code setMessageConverters} thay het bo mac dinh nen phai tu them
+     * {@code ByteArrayHttpMessageConverter}.
+     */
+    public static HttpMessageConverter<?>[] jsonAndBytes() {
+        return new HttpMessageConverter<?>[] {
+            snakeCase(), new org.springframework.http.converter.ByteArrayHttpMessageConverter()
+        };
     }
 
     private JsonConverters() {}

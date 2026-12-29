@@ -292,14 +292,14 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 | Giữ chỗ, cảnh báo, proposal | Chưa có bảng, chưa có endpoint |
 | Đăng nhập | Chưa có |
 
-**Backend API bản Java — khung xong, 2/21 endpoint, 155 hàm test.**
+**Backend API bản Java — khung xong, 5/21 endpoint, 276 hàm test.**
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 1. Khảo sát 21 endpoint và hành vi phải giữ | Xong |
 | 2. Cập nhật tài liệu (file này, `CLAUDE.md`, `architect.md`, `README.md`) | Xong |
 | 3. Khung Java (`app/backend-java/`, Maven Wrapper, 5 tầng, ArchUnit, Actuator, Testcontainers) | Xong |
-| 4. Chuyển 21 endpoint theo nhóm, đối chiếu từng nhóm với bản Python | Đang làm — 2/21: `GET /wards`, `GET /categories` |
+| 4. Chuyển 21 endpoint theo nhóm, đối chiếu từng nhóm với bản Python | Đang làm — 5/21: `GET /wards`, `GET /categories`, ba endpoint đọc của `/stations` |
 | 5. Nối agent qua outbox và Redis Streams | Chưa làm, phải chốt contract message trước |
 | 6. Docker Compose và CI cho dịch vụ Java | Chưa làm |
 

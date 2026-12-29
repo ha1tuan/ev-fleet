@@ -4,6 +4,9 @@ import com.evfleet.core.application.category.CategoryRepository;
 import com.evfleet.core.application.category.CategoryService;
 import com.evfleet.core.application.category.CategoryUseCase;
 import com.evfleet.core.application.shared.ports.Cache;
+import com.evfleet.core.application.station.StationRepository;
+import com.evfleet.core.application.station.StationService;
+import com.evfleet.core.application.station.StationUseCase;
 import com.evfleet.core.application.shared.ports.Transactor;
 import com.evfleet.core.application.ward.WardRepository;
 import com.evfleet.core.application.ward.WardService;
@@ -14,6 +17,7 @@ import com.evfleet.core.infrastructure.cache.RedisCache;
 import com.evfleet.core.infrastructure.persistence.Routines;
 import com.evfleet.core.infrastructure.persistence.SpringTransactor;
 import com.evfleet.core.infrastructure.repositories.category.CategoryRepositoryImpl;
+import com.evfleet.core.infrastructure.repositories.station.StationRepositoryImpl;
 import com.evfleet.core.infrastructure.repositories.ward.WardRepositoryImpl;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
@@ -81,6 +85,26 @@ public class CoreConfig {
     public CategoryUseCase categoryUseCase(
             CategoryRepository repository, Transactor transactor, Cache cache) {
         return new CategoryService(repository, transactor, cache);
+    }
+
+    /** Dong ho tach rieng de test dat duoc moc thoi gian cua so mo phong. */
+    @Bean
+    public java.time.Clock clock() {
+        return java.time.Clock.systemUTC();
+    }
+
+    @Bean
+    public StationRepository stationRepository(Routines routines, JsonCodec codec) {
+        return new StationRepositoryImpl(routines, codec);
+    }
+
+    @Bean
+    public StationUseCase stationUseCase(
+            StationRepository repository,
+            Transactor transactor,
+            Cache cache,
+            java.time.Clock clock) {
+        return new StationService(repository, transactor, cache, clock);
     }
 
     @Bean

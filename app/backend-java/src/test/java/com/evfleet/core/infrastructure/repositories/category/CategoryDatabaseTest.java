@@ -28,7 +28,9 @@ import org.testcontainers.junit.jupiter.EnabledIfDockerAvailable;
 /**
  * {@code GET /categories} chay that: HTTP, use case, function {@code category_list}, PostgreSQL.
  *
- * <p>Cache de {@code memory} de moi test doc thang database.
+ * <p>Cache de {@code memory} de moi test doc thang database. Database rieng mang ten
+ * {@code category}: {@code @BeforeAll} xoa sach {@code core.category}, lam the trong database dung
+ * chung se lam bo loc {@code categories} cua tram het ma hop le.
  */
 @EnabledIfDockerAvailable
 @SpringBootTest(classes = Application.class)
@@ -36,7 +38,7 @@ class CategoryDatabaseTest {
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) {
-        registry.add("DATABASE_URL", EvFleetDatabase::url);
+        registry.add("DATABASE_URL", () -> EvFleetDatabase.url("category"));
         registry.add("CACHE_BACKEND", () -> "memory");
     }
 
@@ -46,7 +48,7 @@ class CategoryDatabaseTest {
      */
     @BeforeAll
     static void seed() throws SQLException {
-        try (Connection connection = EvFleetDatabase.connect();
+        try (Connection connection = EvFleetDatabase.connect("category");
                 Statement statement = connection.createStatement()) {
             statement.execute("DELETE FROM core.category");
             statement.execute("DELETE FROM core.category_group");

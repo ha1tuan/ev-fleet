@@ -29,7 +29,9 @@ import org.testcontainers.junit.jupiter.EnabledIfDockerAvailable;
 /**
  * {@code GET /wards} chay that: HTTP, use case, function {@code ward_list}, PostgreSQL + PostGIS.
  *
- * <p>Cache de {@code memory} de moi test doc thang database.
+ * <p>Cache de {@code memory} de moi test doc thang database. Database rieng mang ten {@code ward}:
+ * {@code @BeforeAll} xoa sach {@code core.admin_boundary}, lam the trong database dung chung se vuong
+ * khoa ngoai cua {@code core.station}.
  */
 @EnabledIfDockerAvailable
 @SpringBootTest(classes = Application.class)
@@ -37,14 +39,14 @@ class WardDatabaseTest {
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) {
-        registry.add("DATABASE_URL", EvFleetDatabase::url);
+        registry.add("DATABASE_URL", () -> EvFleetDatabase.url("ward"));
         registry.add("CACHE_BACKEND", () -> "memory");
     }
 
     /** Ba phuong, va mot dong admin_level 4 (ca thanh pho) phai bi loai ra. */
     @BeforeAll
     static void seed() throws SQLException {
-        try (Connection connection = EvFleetDatabase.connect();
+        try (Connection connection = EvFleetDatabase.connect("ward");
                 Statement statement = connection.createStatement()) {
             statement.execute("DELETE FROM core.admin_boundary");
             statement.execute(

@@ -1,6 +1,7 @@
 package com.evfleet.api.response;
 
 import com.evfleet.api.middleware.RequestId;
+import com.evfleet.core.domain.shared.BadRequestException;
 import com.evfleet.core.domain.shared.ConflictException;
 import com.evfleet.core.domain.shared.DomainException;
 import com.evfleet.core.domain.shared.NotFoundException;
@@ -49,6 +50,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ErrorEnvelope> onConflict(ConflictException exc) {
         return build(HttpStatus.CONFLICT, exc.code(), exc.getMessage());
+    }
+
+    /**
+     * Loi nghiep vu dung dinh dang nhung sai luat, vi du o ban do ngoai gioi han: <b>400</b> kem ma
+     * rieng cua loi. Ban Python noi tung loi voi ma HTTP trong {@code controller/<module>/errors.py}.
+     */
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ErrorEnvelope> onBadRequest(BadRequestException exc) {
+        return build(HttpStatus.BAD_REQUEST, exc.code(), exc.getMessage());
     }
 
     @ExceptionHandler(DomainException.class)

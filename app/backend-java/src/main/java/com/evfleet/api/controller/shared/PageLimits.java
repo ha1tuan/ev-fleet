@@ -25,6 +25,11 @@ public final class PageLimits {
     public static final String DEFAULT_PAGE_SIZE = "20";
     public static final int MAX_SEARCH_LENGTH = 100;
 
+    /** Chuoi Pydantic coi la dung va la sai, dung cho tham so kieu boolean. */
+    private static final List<String> TRUE_WORDS = List.of("true", "1", "yes", "on", "t", "y");
+
+    private static final List<String> FALSE_WORDS = List.of("false", "0", "no", "off", "f", "n");
+
     public static int page(String raw, List<String> wrong) {
         return number(raw, MIN_PAGE, MAX_PAGE, "page", wrong);
     }
@@ -67,6 +72,86 @@ public final class PageLimits {
             return null;
         }
         return raw;
+    }
+
+    /**
+     * Bo loc dang danh sach gia tri co dinh, co the khong gui.
+     *
+     * <p>Chuoi rong <b>khong</b> duoc coi la khong gui: {@code ?kind=} la gia tri sai, giong Pydantic.
+     */
+    public static String oneOf(String raw, List<String> allowed, String field, List<String> wrong) {
+        if (raw == null) {
+            return null;
+        }
+        if (!allowed.contains(raw)) {
+            wrong.add(field);
+            return null;
+        }
+        return raw;
+    }
+
+    /**
+     * Bo loc dang dung/sai, co the khong gui.
+     *
+     * <p>Nhan dung nhung chuoi Pydantic nhan: {@code true false 1 0 yes no on off t f}, khong phan biet
+     * chu hoa chu thuong. Gia tri khac la sai, ke ca {@code 2}.
+     */
+    public static Boolean flag(String raw, String field, List<String> wrong) {
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.toLowerCase(java.util.Locale.ROOT);
+        if (TRUE_WORDS.contains(value)) {
+            return Boolean.TRUE;
+        }
+        if (FALSE_WORDS.contains(value)) {
+            return Boolean.FALSE;
+        }
+        wrong.add(field);
+        return null;
+    }
+
+    /**
+     * Toa do, co the khong gui. Tu choi ca vo cuc va NaN, giong {@code allow_inf_nan=False} cua
+     * Pydantic — neu khong PostGIS se nhan duoc toa do vo nghia.
+     */
+    public static Double coordinate(
+            String raw, double min, double max, String field, List<String> wrong) {
+        if (raw == null) {
+            return null;
+        }
+        try {
+            double value = Double.parseDouble(raw.strip());
+            if (!Double.isFinite(value) || value < min || value > max) {
+                wrong.add(field);
+                return null;
+            }
+            return value;
+        } catch (NumberFormatException exc) {
+            wrong.add(field);
+            return null;
+        }
+    }
+
+    /**
+     * Bo loc dang danh sach, moi phan tu phai thuoc tap cho phep.
+     *
+     * <p>Ten truong bao loi kem <b>chi so</b> cua phan tu sai ({@code categories.0}), dung nhu Pydantic
+     * danh so phan tu trong danh sach.
+     */
+    public static List<String> enumList(
+            String[] raw, List<String> allowed, String field, List<String> wrong) {
+        if (raw == null || raw.length == 0) {
+            return null;
+        }
+        boolean ok = true;
+        for (int index = 0; index < raw.length; index++) {
+            if (!allowed.contains(raw[index])) {
+                wrong.add(field + "." + index);
+                ok = false;
+            }
+        }
+        return ok ? List.of(raw) : null;
     }
 
     /** Cot sap xep: moi module cho phep mot tap rieng. */

@@ -20,6 +20,34 @@ public final class CanonicalJson {
         return append(name, value == null ? "null" : quote(value));
     }
 
+    /** Pydantic ghi {@code true} / {@code false}, khong ghi {@code True}. */
+    public CanonicalJson flag(String name, Boolean value) {
+        return append(name, value == null ? "null" : value ? "true" : "false");
+    }
+
+    /**
+     * So thuc. {@code Double.toString} va Pydantic cung ghi {@code 21.0} cho so nguyen, nen hai ban
+     * ra cung chuoi voi moi toa do thuc te.
+     */
+    public CanonicalJson decimal(String name, Double value) {
+        return append(name, value == null ? "null" : Double.toString(value));
+    }
+
+    /** Mang chuoi, khong co khoang trang sau dau phay. */
+    public CanonicalJson texts(String name, java.util.List<String> values) {
+        if (values == null) {
+            return append(name, "null");
+        }
+        StringBuilder out = new StringBuilder("[");
+        for (int index = 0; index < values.size(); index++) {
+            if (index > 0) {
+                out.append(',');
+            }
+            out.append(quote(values.get(index)));
+        }
+        return append(name, out.append(']').toString());
+    }
+
     public String build() {
         return text.append('}').toString();
     }
