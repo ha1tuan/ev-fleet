@@ -28,7 +28,7 @@ export function addRouteLayer(map: MapLibreMap) {
       type: 'line',
       source: ROUTE_LAYER,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': readToken('--color-action'), 'line-width': LINE_WIDTH },
+      paint: { 'line-color': readToken('--color-route'), 'line-width': LINE_WIDTH },
     },
     VEHICLE_LAYER,
   )

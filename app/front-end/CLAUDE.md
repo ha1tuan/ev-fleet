@@ -93,6 +93,7 @@ Trên một phần tử, không để Tailwind và module cùng đặt một thu
 | `ink`, `ink-soft`, `body`, `muted` | chữ, từ đậm đến nhạt |
 | `battery-low`, `battery-mid`, `battery-ok` | mức pin dưới 20%, 20 đến 40%, từ 40%. Ngưỡng nằm ở `features/vehicles/model/battery.ts` |
 | `reserved` | chỗ đã giữ. Không dùng làm màu chữ |
+| `route` | đường tìm được trên bản đồ. Xanh lục để không lẫn với `action` của ghim trạm |
 | `heat-1` … `heat-5` | năm bậc nhu cầu |
 | `map-*` | nền bản đồ, áp lúc chạy bằng `tintStyle`, không sửa `style.json` trên máy chủ |
 
