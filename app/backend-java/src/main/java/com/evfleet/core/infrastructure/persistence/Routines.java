@@ -37,14 +37,38 @@ public final class Routines {
         return function(name, params, mapper).stream().findFirst();
     }
 
+    /**
+     * Goi function danh sach {@code <module>_list}, tra ve mot dong {@code (total, items)}.
+     *
+     * <p>{@code items} la {@code jsonb[]}, kieu nay khong map thang sang POJO duoc. Doi thanh mot
+     * chuoi JSON ngay trong cau lenh: mang rong thanh {@code []}, khong bao gio thanh {@code null}.
+     */
+    public RoutinePage page(String name, Map<String, Object> params) {
+        String sql =
+                "SELECT total, coalesce(array_to_json(items)::text, '[]') AS items FROM "
+                        + call(name, params);
+        return jdbc.sql(sql)
+                .params(params)
+                .query((rows, number) -> new RoutinePage(rows.getLong("total"), rows.getString("items")))
+                .single();
+    }
+
+    /** Mot trang do routine tra ve: {@code items} con la chuoi JSON, chua doi sang DTO. */
+    public record RoutinePage(long total, String itemsJson) {}
+
     static String functionSql(String name, Map<String, Object> params) {
+        return "SELECT * FROM " + call(name, params);
+    }
+
+    /** Phan {@code ten(p_a => :a, ...)} dung chung cho moi cach goi. */
+    private static String call(String name, Map<String, Object> params) {
         check(name);
         params.keySet().forEach(Routines::check);
         String arguments =
                 params.keySet().stream()
                         .map(key -> "p_" + key + " => :" + key)
                         .collect(Collectors.joining(", "));
-        return "SELECT * FROM " + name + "(" + arguments + ")";
+        return name + "(" + arguments + ")";
     }
 
     private static void check(String name) {

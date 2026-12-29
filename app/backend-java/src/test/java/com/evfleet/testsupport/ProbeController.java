@@ -1,6 +1,9 @@
 package com.evfleet.testsupport;
 
 import com.evfleet.api.query.AllowedParams;
+import com.evfleet.api.query.StrictQuery;
+import com.evfleet.api.response.InvalidRequestException;
+import jakarta.servlet.http.HttpServletRequest;
 import com.evfleet.core.domain.shared.ConflictException;
 import com.evfleet.core.domain.shared.NotFoundException;
 import jakarta.validation.Valid;
@@ -45,7 +48,13 @@ public class ProbeController {
 
     @GetMapping(value = "/list", produces = MediaType.APPLICATION_JSON_VALUE)
     @AllowedParams({"page", "page_size", "search"})
-    public Map<String, Object> list(@Valid @ModelAttribute ProbeQuery query) {
+    public Map<String, Object> list(
+            @Valid @ModelAttribute ProbeQuery query, HttpServletRequest request) {
+        // Giong controller that: tham so la duoc ghep vao cung mot cau bao loi.
+        java.util.List<String> unknown = StrictQuery.unknownParams(request);
+        if (!unknown.isEmpty()) {
+            throw new InvalidRequestException(unknown);
+        }
         return Map.of("items", java.util.List.of(), "page", query.page());
     }
 

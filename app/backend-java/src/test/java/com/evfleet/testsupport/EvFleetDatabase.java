@@ -38,18 +38,36 @@ public final class EvFleetDatabase {
     /** Test chay tu thu muc app/backend-java. */
     private static final Path SQL_FOLDER = Path.of("../db/sql");
 
+    private static PostgreSQLContainer container;
     private static String url;
 
-    public static PostgreSQLContainer container() {
-        return new PostgreSQLContainer(IMAGE);
-    }
-
-    /** Tao database va ap toan bo {@code db/sql/}. Goi nhieu lan chi lam mot lan. */
-    public static synchronized String prepare(PostgreSQLContainer container) {
+    /**
+     * Mot container dung chung cho ca lan chay test (mau singleton cua Testcontainers), thay vi moi
+     * lop test mot container. Ryuk don dep khi JVM thoat.
+     */
+    public static synchronized String url() {
         if (url == null) {
+            container = new PostgreSQLContainer(IMAGE);
+            container.start();
             url = build(container);
         }
         return url;
+    }
+
+    /** Ket noi JDBC toi chinh database do {@link #url()} tao ra, dung cho fixture cua test. */
+    public static synchronized Connection connect() throws SQLException {
+        url();
+        return DriverManager.getConnection(
+                jdbcUrl(container), container.getUsername(), container.getPassword());
+    }
+
+    private static String jdbcUrl(PostgreSQLContainer running) {
+        return "jdbc:postgresql://"
+                + running.getHost()
+                + ':'
+                + running.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)
+                + '/'
+                + DATABASE;
     }
 
     private static String build(PostgreSQLContainer container) {
@@ -62,14 +80,7 @@ public final class EvFleetDatabase {
                 statement.execute(
                         "CREATE DATABASE " + DATABASE + " TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'vi'");
             }
-            String target =
-                    "jdbc:postgresql://"
-                            + container.getHost()
-                            + ':'
-                            + container.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)
-                            + '/'
-                            + DATABASE;
-            try (Connection connection = DriverManager.getConnection(target, user, password);
+            try (Connection connection = DriverManager.getConnection(jdbcUrl(container), user, password);
                     Statement statement = connection.createStatement()) {
                 statement.execute("CREATE SCHEMA core");
                 statement.execute("CREATE EXTENSION postgis");

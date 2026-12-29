@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -76,7 +78,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorEnvelope> onHandlerValidation(HandlerMethodValidationException exc) {
         List<String> fields = new ArrayList<>();
         exc.getParameterValidationResults()
-                .forEach(result -> fields.add(result.getMethodParameter().getParameterName()));
+                .forEach(result -> fields.add(parameterName(result.getMethodParameter())));
         return invalid(fields);
     }
 
@@ -145,6 +147,18 @@ public class ApiExceptionHandler {
     private ResponseEntity<ErrorEnvelope> build(HttpStatus status, String code, String message) {
         return ResponseEntity.status(status)
                 .body(ErrorEnvelope.of(code, message, RequestId.current()));
+    }
+
+    /**
+     * Ten truong bao cho client phai la ten client gui len ({@code page_size}), khong phai ten bien
+     * trong Java ({@code pageSize}).
+     */
+    private static String parameterName(MethodParameter parameter) {
+        RequestParam annotation = parameter.getParameterAnnotation(RequestParam.class);
+        if (annotation != null && !annotation.name().isEmpty()) {
+            return annotation.name();
+        }
+        return parameter.getParameterName();
     }
 
     private static String lastNode(jakarta.validation.Path path) {

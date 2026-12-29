@@ -63,6 +63,15 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!--
+          Client Redis cho cache. Dung thang Lettuce chu khong qua spring-boot-starter-data-redis:
+          cache nay phai dung chung khoa voi ban Python nen can tu quyet dinh tung khoa va tung
+          thoi gian cho, va tranh viec Actuator bao DOWN khi CACHE_BACKEND=memory ma khong co Redis.
+        -->
+        <dependency>
+            <groupId>io.lettuce</groupId>
+            <artifactId>lettuce-core</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

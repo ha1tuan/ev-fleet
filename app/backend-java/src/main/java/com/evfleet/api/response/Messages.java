@@ -18,12 +18,16 @@ public final class Messages {
                 : INVALID_REQUEST + ": " + String.join(", ", unique) + ".";
     }
 
+    /**
+     * Duong dan la va sai phuong thuc: ban Python tra dung cau chuan cua HTTP ({@code "Not Found"},
+     * {@code "Method Not Allowed"}), khong phai tieng Viet. Giu y het de hai ban khop nhau.
+     */
     public static String notFound() {
-        return "Không tìm thấy đường dẫn này.";
+        return "Not Found";
     }
 
     public static String methodNotAllowed() {
-        return "Phương thức này không dùng được cho đường dẫn đã gọi.";
+        return "Method Not Allowed";
     }
 
     public static String internal() {

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.evfleet.api.middleware.RequestId;
 import com.evfleet.api.middleware.RequestIdFilter;
+import com.evfleet.api.middleware.TrailingSlashRedirectFilter;
 import com.evfleet.api.query.StrictQueryInterceptor;
 import com.evfleet.testsupport.ProbeController;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,7 @@ class ErrorContractTest {
                 MockMvcBuilders.standaloneSetup(new ProbeController())
                         .setControllerAdvice(new ApiExceptionHandler())
                         .addInterceptors(new StrictQueryInterceptor())
-                        .addFilters(new RequestIdFilter())
+                        .addFilters(new RequestIdFilter(), new TrailingSlashRedirectFilter())
                         .build();
     }
 
@@ -131,6 +132,14 @@ class ErrorContractTest {
         assertThat(id).isNotNull().hasSize(36);
         // Chua co cau hinh snake_case trong test dung rieng, nen o day ten truong la requestId.
         assertThat(result.getResponse().getContentAsString()).contains(id);
+    }
+
+    @Test
+    void duong_dan_co_gach_cuoi_thi_chuyen_huong_307_giu_nguyen_query() throws Exception {
+        // Dung nhu redirect_slashes cua FastAPI.
+        mvc.perform(get("/probe/list/?page=2"))
+                .andExpect(status().isTemporaryRedirect())
+                .andExpect(header().string("Location", "http://localhost/probe/list?page=2"));
     }
 
     @Test

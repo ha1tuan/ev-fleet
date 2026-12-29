@@ -1,41 +1,49 @@
 package com.evfleet.api.query;
 
 import com.evfleet.api.response.InvalidRequestException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Kiem tham so query truoc khi Spring gan vao request object. */
+/** Kiem tham so query truoc khi gan vao request object. */
 public final class StrictQuery {
 
     /** PostgreSQL khong luu duoc ky tu NUL, nen tu choi ngay o cong vao. */
     private static final char NUL = '\0';
 
+    /** Noi {@link StrictQueryInterceptor} de lai danh sach tham so la cho controller doc. */
+    static final String UNKNOWN_ATTRIBUTE = StrictQuery.class.getName() + ".unknown";
+
     /**
-     * Tu choi tham so la va ky tu NUL.
+     * Tu choi ngay khi co ky tu NUL, va tra ve ten cac tham so la.
      *
-     * @param params tham so client gui len
-     * @param allowed ten tham so endpoint nhan
-     * @throws InvalidRequestException khi co tham so la hoac co ky tu NUL
+     * <p>Ban Python kiem NUL bang mot validator o muc model, chay <b>truoc</b> moi validator cua tung
+     * truong, nen NUL cat ngang tat ca va cau bao loi khong neu ten truong nao. Con tham so la thi
+     * Pydantic gom chung voi loi cua tung truong, va xep <b>sau</b> chung — nen o day chi tra ve ten,
+     * de {@code ListWardsRequest} ghep vao cuoi danh sach.
      */
-    public static void check(Map<String, String[]> params, Set<String> allowed) {
+    public static List<String> check(Map<String, String[]> params, Set<String> allowed) {
         List<String> unknown = new ArrayList<>();
-        boolean hasNul = false;
         for (Map.Entry<String, String[]> entry : params.entrySet()) {
             if (!allowed.contains(entry.getKey())) {
                 unknown.add(entry.getKey());
             }
             for (String value : entry.getValue()) {
                 if (value != null && value.indexOf(NUL) >= 0) {
-                    hasNul = true;
+                    throw new InvalidRequestException(List.of());
                 }
             }
         }
-        // Ky tu NUL khong keo theo ten truong, giong ban Python: cau bao loi ket thuc bang dau cham.
-        if (!unknown.isEmpty() || hasNul) {
-            throw new InvalidRequestException(hasNul ? List.of() : unknown);
-        }
+        return unknown;
+    }
+
+    /** Ten cac tham so la cua request nay, do interceptor de lai. */
+    @SuppressWarnings("unchecked")
+    public static List<String> unknownParams(HttpServletRequest request) {
+        Object found = request.getAttribute(UNKNOWN_ATTRIBUTE);
+        return found == null ? List.of() : (List<String>) found;
     }
 
     /** Chuoi chi co khoang trang nghia la khong tim. Cat khoang trang truoc khi do do dai. */

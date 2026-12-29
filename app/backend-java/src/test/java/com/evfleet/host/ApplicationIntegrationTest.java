@@ -25,26 +25,20 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.junit.jupiter.api.BeforeEach;
 import com.evfleet.api.middleware.RequestIdFilter;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.EnabledIfDockerAvailable;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Chay ca ung dung voi PostgreSQL + PostGIS that: cau hinh, pool, HTTP va goi routine.
  *
  * <p>Khong co Docker thi bo qua ca lop nay, khong bao hong.
  */
-@Testcontainers
 @EnabledIfDockerAvailable
 @SpringBootTest(classes = {Application.class, ProbeController.class})
 class ApplicationIntegrationTest {
 
-    @Container static final PostgreSQLContainer POSTGRES = EvFleetDatabase.container();
-
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) {
-        registry.add("DATABASE_URL", () -> EvFleetDatabase.prepare(POSTGRES));
+        registry.add("DATABASE_URL", EvFleetDatabase::url);
         registry.add("CACHE_BACKEND", () -> "memory");
     }
 
@@ -100,8 +94,9 @@ class ApplicationIntegrationTest {
         Optional<Long> total =
                 routines.functionOne("ward_list", params, (rows, number) -> rows.getLong("total"));
 
-        // Bang admin_boundary trong, nhung van phai goi duoc va tra ve mot dong.
-        assertThat(total).contains(0L);
+        // Du lieu do WardDatabaseTest them vao cung database nay, nen chi khang dinh goi duoc.
+        assertThat(total).isPresent();
+        assertThat(total.get()).isNotNegative();
     }
 
     @Test

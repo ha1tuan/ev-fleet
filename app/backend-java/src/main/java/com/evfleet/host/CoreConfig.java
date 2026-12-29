@@ -1,12 +1,26 @@
 package com.evfleet.host;
 
+import com.evfleet.core.application.shared.ports.Cache;
 import com.evfleet.core.application.shared.ports.Transactor;
+import com.evfleet.core.application.ward.WardRepository;
+import com.evfleet.core.application.ward.WardService;
+import com.evfleet.core.application.ward.WardUseCase;
+import com.evfleet.core.infrastructure.cache.JsonCodec;
+import com.evfleet.core.infrastructure.cache.MemoryCache;
+import com.evfleet.core.infrastructure.cache.RedisCache;
 import com.evfleet.core.infrastructure.persistence.Routines;
 import com.evfleet.core.infrastructure.persistence.SpringTransactor;
+import com.evfleet.core.infrastructure.repositories.ward.WardRepositoryImpl;
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.RedisURI;
+import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Noi day cac tang. Day la <b>noi duy nhat</b> biet ca interface lan lop hien thuc.
@@ -17,6 +31,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 @Configuration
 public class CoreConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(CoreConfig.class);
+
+    /** Cache hong thi con database de doc, nen bo cuoc som. Giong {@code TIMEOUT_S} ban Python. */
+    private static final Duration REDIS_TIMEOUT = Duration.ofMillis(200);
+
     @Bean
     public Transactor transactor(PlatformTransactionManager manager) {
         return new SpringTransactor(manager);
@@ -25,5 +44,37 @@ public class CoreConfig {
     @Bean
     public Routines routines(JdbcClient jdbc) {
         return new Routines(jdbc);
+    }
+
+    /** Dung chung {@code ObjectMapper} voi tang HTTP, nen cache cung la snake_case. */
+    @Bean
+    public JsonCodec jsonCodec(ObjectMapper mapper) {
+        return new JsonCodec(mapper);
+    }
+
+    /**
+     * {@code CACHE_BACKEND=redis} thi dung chung cache voi ban Python, {@code memory} thi moi tien
+     * trinh mot cache rieng.
+     */
+    @Bean
+    public Cache cache(Settings settings, JsonCodec codec) {
+        if (!"redis".equals(settings.cacheBackend())) {
+            log.info("cache trong bo nho tien trinh");
+            return new MemoryCache(codec);
+        }
+        RedisURI uri = RedisURI.create(settings.redisUrl());
+        uri.setTimeout(REDIS_TIMEOUT);
+        log.info("cache tren Redis, dung chung khoa voi ban Python");
+        return new RedisCache(RedisClient.create(uri), codec);
+    }
+
+    @Bean
+    public WardRepository wardRepository(Routines routines, JsonCodec codec) {
+        return new WardRepositoryImpl(routines, codec);
+    }
+
+    @Bean
+    public WardUseCase wardUseCase(WardRepository repository, Transactor transactor, Cache cache) {
+        return new WardService(repository, transactor, cache);
     }
 }
