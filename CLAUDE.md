@@ -94,7 +94,15 @@ for f in app/db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; 
 (cd app/agent && PYTHONPATH=src python src/main.py)
 ```
 
-Lệnh cho backend Java sẽ thêm vào đây khi `app/backend-java/` được tạo (giai đoạn 3).
+Backend bản Java (mới có khung, chưa có endpoint nghiệp vụ):
+
+```bash
+# API Java ở http://127.0.0.1:8080. Cần JDK 21; Maven tải sẵn bằng ./mvnw
+(cd app/backend-java && ./mvnw spring-boot:run)
+
+# chỉ kiểm tra cấu hình và kết nối database rồi thoát
+(cd app/backend-java && ./mvnw spring-boot:run -Dspring-boot.run.arguments=--check)
+```
 
 **Kiểm tra trước khi hoàn thành task**, chạy phần đã sửa:
 
@@ -102,7 +110,10 @@ Lệnh cho backend Java sẽ thêm vào đây khi `app/backend-java/` được t
 (cd app/backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
 (cd app/agent && PYTHONPATH=src lint-imports)
 (cd app/front-end && npm run lint && npm run build && npx vitest run)
+(cd app/backend-java && ./mvnw -B test)
 ```
+
+Test tích hợp của bản Java dựng PostgreSQL + PostGIS thật bằng Testcontainers, nên cần Docker. Không có Docker thì những test đó bị bỏ qua, phần còn lại vẫn chạy.
 
 `hanoi-map` cần `data/hanoi.mbtiles` và `raw/hanoi.osm.pbf`. Hai file này nặng nên không nằm trong git. Sửa `style.json` thì chạy `docker restart hanoi-tileserver`.
 

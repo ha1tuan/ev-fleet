@@ -1,0 +1,75 @@
+# CLAUDE.md
+
+> Nguyên tắc viết backend bản Java. Phần chung của cả repo nằm ở [CLAUDE.md gốc](../../CLAUDE.md). Bản Python đang chạy nằm ở [app/backend/CLAUDE.md](../backend/CLAUDE.md) — **quy tắc nghiệp vụ, routine và dạng trả về đọc ở file đó**, file này chỉ nói phần riêng của Java.
+>
+> **Hiện trạng: mới có khung.** Chưa có endpoint nghiệp vụ nào. Bản Python vẫn là bản phục vụ web.
+
+## 1. Cấu trúc
+
+```
+src/main/java/com/evfleet/
+  host/                    Application, Settings, DataSourceConfig, CoreConfig, WebConfig
+  api/
+    response/              dạng lỗi chung, ApiExceptionHandler
+    middleware/            RequestIdFilter
+    query/                 AllowedParams, StrictQuery
+    controller/<module>/   router, request, mapper (chưa có)
+  core/domain/<module>/    entity, lỗi nghiệp vụ; shared/ dùng chung
+  core/application/<module>/  use case, dto, ports; shared/ có lớp cha
+  core/infrastructure/
+    persistence/           Routines, SpringTransactor
+    repositories/<module>/ khai báo routine, không có câu SQL (chưa có)
+src/test/java/com/evfleet/
+  arch/                    ArchUnit
+  testsupport/             EvFleetDatabase (Testcontainers), ProbeController
+```
+
+## 2. Chiều phụ thuộc
+
+`host` → `api`, `infrastructure` → `application` → `domain`.
+
+- **`core.domain` và `core.application` không được import Spring**, cũng không import jakarta, Jackson, slf4j, Hikari. Test `ArchitectureTest` chặn việc này.
+- `api` và `core.infrastructure` không import nhau, chỉ gặp nhau qua interface trong `core.application.shared.ports`.
+- `core` **không có annotation của Spring**: không `@Component`, không `@Service`, không `@Repository`. Nối dây tay trong [CoreConfig](src/main/java/com/evfleet/host/CoreConfig.java). `@SpringBootApplication` chỉ quét `com.evfleet.host` và `com.evfleet.api`.
+
+## 3. Công nghệ
+
+Java 21, Spring Boot 4.2.1, Maven Wrapper. Spring MVC, Bean Validation, Actuator, HikariCP, Spring JDBC (`JdbcClient`). Test: JUnit 5, AssertJ, ArchUnit 1.5.1, Testcontainers 2.0.5.
+
+**Không dùng:** JPA, Hibernate, Lombok, WebFlux. Thêm thư viện khác phải hỏi trước.
+
+## 4. Khác bản Python ở đâu
+
+| Việc | Python | Java | Vì sao |
+|---|---|---|---|
+| Request sai định dạng | 400 `INVALID_REQUEST` | **422** `INVALID_REQUEST` | Quyết định của chủ dự án. Web rẽ nhánh theo `error.code` nên không ảnh hưởng |
+| Cổng | 8000 | **8080** | Chạy song song được |
+| Cache Redis | | **dùng chung** namespace và khóa phiên bản với bản Python | Quyết định của chủ dự án |
+
+Mọi thứ còn lại **phải giống hệt**: đường dẫn, tên trường, kiểu, `null` và mảng rỗng, thời gian UTC dạng `...Z`, phân trang, dạng lỗi, transaction, khóa.
+
+## 5. Dễ sai
+
+- **Tham số query lạ phải bị từ chối.** Spring MVC mặc định bỏ qua; bản Python trả lỗi. Mỗi endpoint danh sách phải có `@AllowedParams`.
+- **JSON là snake_case**, đặt một lần bằng `spring.jackson.property-naming-strategy`. Nhưng `@ModelAttribute` gắn tham số query theo tên thuộc tính Java, **không** theo Jackson: tham số `page_size` phải khai báo `@RequestParam("page_size")` hoặc đặt tên thuộc tính đúng như vậy.
+- **Mỗi kết nối phải `SET TIME ZONE 'UTC'`** (`connectionInitSql` của Hikari). Bỏ là thời gian trong `items jsonb[]` lệch múi giờ.
+- `items jsonb[]` không map thẳng sang POJO. Đọc bằng `array_to_json(items)::text` rồi cho Jackson đọc một lần.
+- PostgreSQL không tự đổi `double precision` sang `numeric`: tham số `numeric` phải truyền `BigDecimal`.
+- Database locale `C` làm `ILIKE` không khớp chữ hoa có dấu. Testcontainers phải tạo database với `LOCALE_PROVIDER icu ICU_LOCALE 'vi'`.
+- Ô vector MVT là `bytea`, đọc ra `byte[]`, trả với `Content-Type: application/vnd.mapbox-vector-tile`.
+- `DATABASE_URL` trong `app/.env` là dạng libpq (`postgresql://...`), phải đổi sang dạng JDBC — xem [DatabaseUrl](src/main/java/com/evfleet/host/DatabaseUrl.java). Hai bản dùng chung một biến, không khai báo hai lần.
+
+## 6. Lệnh
+
+Chạy từ thư mục này. Trên Windows dùng Git Bash, `./mvnw` vẫn chạy được (hoặc `mvnw.cmd`).
+
+```bash
+# API ở http://127.0.0.1:8080
+./mvnw spring-boot:run
+
+# chỉ kiểm tra cấu hình và kết nối database rồi thoát
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--check
+
+# bắt buộc qua trước khi báo xong. Test tích hợp cần Docker; không có Docker thì bị bỏ qua
+./mvnw -B test
+```
