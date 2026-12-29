@@ -15,6 +15,7 @@ from core.domain.routing.errors import (
     PointOutOfBoundsError,
     RouteEngineUnavailableError,
 )
+from core.domain.shared.errors import DomainError
 from core.infrastructure.services.graphhopper.dto import (
     GraphHopperErrorDto,
     GraphHopperPathsDto,
@@ -33,7 +34,7 @@ TIMEOUT_S = 10.0
 MIN_POINTS = 2
 """Dưới hai điểm thì lớp `line` của bản đồ không vẽ được, coi như không có đường."""
 
-ERROR_BY_DETAIL: dict[str, type[Exception]] = {
+ERROR_BY_DETAIL: dict[str, type[DomainError]] = {
     "com.graphhopper.util.exceptions.PointOutOfBoundsException": PointOutOfBoundsError,
     "com.graphhopper.util.exceptions.PointNotFoundException": PointNotSnappedError,
 }
@@ -49,12 +50,12 @@ class GraphHopperEngine(RouteEngine):
 
     async def find(
         self, start: LatLng, ends: tuple[LatLng, ...], vehicle: VehicleType
-    ) -> tuple[Route | None, ...]:
+    ) -> tuple[Route | DomainError | None, ...]:
         if not ends:
             return ()
         limit = asyncio.Semaphore(MAX_CONCURRENT_ROUTES)
 
-        async def one(end: LatLng) -> Route | None:
+        async def one(end: LatLng) -> Route | DomainError | None:
             async with limit:
                 return await self._find_one(start, end, vehicle)
 
@@ -62,7 +63,9 @@ class GraphHopperEngine(RouteEngine):
         # hủy các nhánh còn lại, vì khi đó không kết quả nào đáng tin.
         return tuple(await asyncio.gather(*(one(end) for end in ends)))
 
-    async def _find_one(self, start: LatLng, end: LatLng, vehicle: VehicleType) -> Route | None:
+    async def _find_one(
+        self, start: LatLng, end: LatLng, vehicle: VehicleType
+    ) -> Route | DomainError | None:
         params = [
             ("point", str(start)),
             ("point", str(end)),
@@ -80,9 +83,8 @@ class GraphHopperEngine(RouteEngine):
             raise RouteEngineUnavailableError from exc
 
         if response.status_code == httpx.codes.BAD_REQUEST:
-            # Trả về bình thường nghĩa là 400 thuộc về đích, không phải điểm đi.
-            self._raise_if_start_failed(response)
-            return None
+            # Trả về nghĩa là 400 thuộc về đích, không phải điểm đi.
+            return self._destination_error(response)
         if response.status_code != httpx.codes.OK:
             logger.warning("GraphHopper trả mã %s", response.status_code)
             raise RouteEngineUnavailableError
@@ -98,8 +100,12 @@ class GraphHopperEngine(RouteEngine):
             logger.warning("GraphHopper trả dữ liệu sai dạng: %s", exc)
             raise RouteEngineUnavailableError from exc
 
-    def _raise_if_start_failed(self, response: httpx.Response) -> None:
-        """Ném khi 400 thuộc về điểm đi hoặc không hiểu được; trả về bình thường khi thuộc đích."""
+    def _destination_error(self, response: httpx.Response) -> DomainError | None:
+        """Ném khi 400 thuộc về điểm đi hoặc không hiểu được.
+
+        Thuộc về đích thì trả lý do để tầng gọi nói đúng câu nhắc, hoặc `None` khi không hiểu
+        lý do: thà báo không có đường còn hơn bịa ra một câu nhắc sai.
+        """
         try:
             hints = GraphHopperErrorDto.model_validate_json(response.content).hints
         except ValueError as exc:
@@ -108,9 +114,11 @@ class GraphHopperEngine(RouteEngine):
         if hint is None or hint.details is None:
             logger.warning("GraphHopper trả 400 không nêu lý do")
             raise RouteEngineUnavailableError
-        if hint.point_index is not None and hint.point_index != START_INDEX:
-            return
         error = ERROR_BY_DETAIL.get(hint.details)
+        if hint.point_index is not None and hint.point_index != START_INDEX:
+            if error is None:
+                logger.warning("GraphHopper trả 400 cho đích với lý do lạ: %s", hint.details)
+            return error() if error is not None else None
         if error is None:
             logger.warning("GraphHopper trả 400 với lý do lạ: %s", hint.details)
             raise RouteEngineUnavailableError

@@ -10,6 +10,7 @@ from core.application.routing.dto import FindRouteInputDto, FindRouteOutputDto
 from core.application.routing.ports_in import RouteUseCase
 from core.application.routing.ports_out import RouteEngine
 from core.domain.routing.errors import RouteNotFoundError
+from core.domain.shared.errors import DomainError
 
 
 class RouteServiceImpl(RouteUseCase):
@@ -20,6 +21,9 @@ class RouteServiceImpl(RouteUseCase):
         """Không bắt lỗi của engine: để lỗi nghiệp vụ đi thẳng lên `api`."""
         routes = await self._engine.find(query.start, (query.end,), query.vehicle)
         route = routes[0] if routes else None
+        # Chỉ một đích, nên lý do của nó là lý do của cả yêu cầu.
+        if isinstance(route, DomainError):
+            raise route
         # Engine trả `None` vì nó không biết người gọi cần mấy đường. Ở đây cần đúng một.
         if route is None:
             raise RouteNotFoundError

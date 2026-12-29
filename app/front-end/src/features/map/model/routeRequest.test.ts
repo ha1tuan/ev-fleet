@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MapQuery } from './mapQuery'
-import { routeRequestOf } from './routeRequest'
+import { routeIssueOf, routeRequestOf } from './routeRequest'
 
 const query = (change: Partial<MapQuery> = {}): MapQuery => ({ vehicle: 'car', ...change })
 
@@ -39,5 +39,21 @@ describe('khi nào mới gọi API tìm đường', () => {
   it('bộ lọc không liên quan không đổi request', () => {
     const points = { start: '21.0285,105.8542', end: '21.0045,105.8430' } as const
     expect(routeRequestOf(query({ ...points, pin: 'low' }))).toEqual(routeRequestOf(query({ ...points, slots: 'free' })))
+  })
+})
+
+describe('lý do không gọi được API', () => {
+  it('hai điểm trùng nhau thì nêu lý do', () => {
+    expect(routeIssueOf({ vehicle: 'car', start: '21.0285,105.8542', end: ' 21.02850 , 105.85420 ' })).toBe(
+      'same-point',
+    )
+  })
+
+  it('chưa đủ hai điểm thì chưa phải lý do gì', () => {
+    expect(routeIssueOf({ vehicle: 'car', start: '21.0285,105.8542' })).toBeUndefined()
+  })
+
+  it('hai điểm khác nhau thì không có lý do', () => {
+    expect(routeIssueOf({ vehicle: 'car', start: '21.0285,105.8542', end: '21.0045,105.8430' })).toBeUndefined()
   })
 })

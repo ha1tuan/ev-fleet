@@ -11,6 +11,7 @@ from core.domain.routing.errors import (
     RouteEngineUnavailableError,
     RouteNotFoundError,
 )
+from core.domain.shared.errors import DomainError
 
 START = LatLng(lat=21.0285, lng=105.8542)
 END = LatLng(lat=21.0045, lng=105.843)
@@ -27,12 +28,12 @@ ROUTE = Route(
 class FakeRouteEngine(RouteEngine):
     def __init__(self) -> None:
         self.calls: list[tuple[LatLng, tuple[LatLng, ...], VehicleType]] = []
-        self.results: tuple[Route | None, ...] = (ROUTE,)
+        self.results: tuple[Route | DomainError | None, ...] = (ROUTE,)
         self.fail_with: type[Exception] | None = None
 
     async def find(
         self, start: LatLng, ends: tuple[LatLng, ...], vehicle: VehicleType
-    ) -> tuple[Route | None, ...]:
+    ) -> tuple[Route | DomainError | None, ...]:
         self.calls.append((start, ends, vehicle))
         if self.fail_with is not None:
             raise self.fail_with
@@ -74,6 +75,15 @@ async def test_none_becomes_route_not_found(
     """Chỗ duy nhất đổi `None` thành lỗi: engine không biết người gọi cần mấy đường."""
     engine.results = (None,)
     with pytest.raises(RouteNotFoundError):
+        await service.find(query())
+
+
+async def test_engine_reason_is_re_raised(
+    service: RouteServiceImpl, engine: FakeRouteEngine
+) -> None:
+    """Chỉ có một đích, nên lý do của nó là lý do của cả yêu cầu."""
+    engine.results = (PointOutOfBoundsError(),)
+    with pytest.raises(PointOutOfBoundsError):
         await service.find(query())
 
 

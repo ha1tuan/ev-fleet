@@ -6,7 +6,8 @@ import { Button } from '@/shared/ui/Button'
 import { Icon } from '@/shared/ui/Icon'
 import { mapLink, type MapQuery } from '../model/mapQuery'
 import { routeSummary } from '../model/routeFormat'
-import { routeRequestOf } from '../model/routeRequest'
+import { draftOf, fieldsOf, syncDraft, type RouteFields } from '../model/routeDraft'
+import { routeIssueOf, routeRequestOf, type RouteIssue } from '../model/routeRequest'
 import { routeVehicleLabel, routeVehicles, type RouteVehicle } from '../model/routeTypes'
 import type { RouteState } from '../model/useRoute'
 import { panelClass } from './panelClass'
@@ -25,15 +26,9 @@ type Props = {
 const PANEL_ID = 'route-panel'
 const PLACEHOLDER = '21.0285,105.8542'
 
-/** Ô nhập chỉ chép lại URL; khóa cho biết khi nào phải chép lại. */
-const keyOf = (query: MapQuery) => `${query.start ?? ''}|${query.end ?? ''}|${query.vehicle}`
-
-const draftOf = (query: MapQuery) => ({
-  key: keyOf(query),
-  start: query.start ?? '',
-  end: query.end ?? '',
-  vehicle: query.vehicle,
-})
+const ISSUE_MESSAGE: Record<RouteIssue, string> = {
+  'same-point': 'Điểm đi và điểm đến đang trùng nhau. Chọn hai điểm khác nhau.',
+}
 
 const vehicleOptions = routeVehicles.map((vehicle) => ({ value: vehicle, label: routeVehicleLabel[vehicle] }))
 
@@ -43,16 +38,18 @@ const cardClass = clsx(panelClass, 'absolute bottom-2 left-2 md:bottom-4 md:left
 export function RoutePanel({ query, state, picking, onPicking }: Props) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(true)
-  const [draft, setDraft] = useState(() => draftOf(query))
+  const [draft, setDraft] = useState(() => draftOf(fieldsOf(query)))
 
   // URL là nguồn sự thật: bấm lên bản đồ ghi thẳng vào URL, ô nhập phải theo. Chỉnh lúc render
   // chứ không trong effect, nếu không mỗi lần đổi URL lại tốn một vòng render thừa.
-  const key = keyOf(query)
-  if (draft.key !== key) setDraft(draftOf(query))
+  const synced = syncDraft(draft, fieldsOf(query))
+  if (synced !== draft) setDraft(synced)
 
-  const { start, end, vehicle } = draft
+  const { start, end, vehicle } = synced.typed
+  const setTyped = (next: Partial<RouteFields>) => setDraft({ ...synced, typed: { ...synced.typed, ...next } })
   const asQuery: MapQuery = { ...query, start: start || undefined, end: end || undefined, vehicle }
   const ready = Boolean(routeRequestOf(asQuery))
+  const issue = routeIssueOf(asQuery)
 
   if (!open)
     return (
@@ -95,7 +92,7 @@ export function RoutePanel({ query, state, picking, onPicking }: Props) {
         <Input
           value={start}
           placeholder={PLACEHOLDER}
-          onChange={(event) => setDraft({ ...draft, start: event.target.value })}
+          onChange={(event) => setTyped({ start: event.target.value })}
           onFocus={() => onPicking?.('start')}
           className={clsx(picking === 'start' && 'border-action!')}
         />
@@ -105,7 +102,7 @@ export function RoutePanel({ query, state, picking, onPicking }: Props) {
         <Input
           value={end}
           placeholder={PLACEHOLDER}
-          onChange={(event) => setDraft({ ...draft, end: event.target.value })}
+          onChange={(event) => setTyped({ end: event.target.value })}
           onFocus={() => onPicking?.('end')}
           className={clsx(picking === 'end' && 'border-action!')}
         />
@@ -115,13 +112,18 @@ export function RoutePanel({ query, state, picking, onPicking }: Props) {
         <Select
           value={vehicle}
           options={vehicleOptions}
-          onChange={(next: RouteVehicle) => setDraft({ ...draft, vehicle: next })}
+          onChange={(next: RouteVehicle) => setTyped({ vehicle: next })}
         />
       </label>
       <Button tone="primary" type="submit" disabled={!ready || state.status === 'loading'}>
         {state.status === 'loading' ? 'Đang tìm' : 'Tìm đường'}
       </Button>
       <p className="text-xs/4.5 text-muted">Bấm lên bản đồ để điền ô đang chọn.</p>
+      {issue && (
+        <p role="alert" className="text-xs/4.5 text-danger">
+          {ISSUE_MESSAGE[issue]}
+        </p>
+      )}
       {state.status === 'error' && state.message && (
         <p role="alert" className="text-xs/4.5 text-danger">
           {state.message}

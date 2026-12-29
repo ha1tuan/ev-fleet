@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
-from core.domain.routing.entities import LatLng, RouteBounds
+from core.domain.routing.entities import LatLng, Route, RouteBounds
 from core.domain.routing.errors import (
     PointNotSnappedError,
     PointOutOfBoundsError,
@@ -183,9 +183,40 @@ async def test_bad_start_raises_for_whole_batch(error: type[Exception]) -> None:
         await engine_with(always(bad_request(details))).find(START, (END, END_B), "car")
 
 
-async def test_bad_destination_is_none_not_raised() -> None:
-    """`point_index` 1 là đích; chỉ đích đó hỏng."""
+async def test_bad_destination_is_returned_not_raised() -> None:
+    """`point_index` 1 là đích; chỉ đích đó hỏng, các đích khác vẫn có đường."""
     engine = engine_with(always(bad_request(NOT_FOUND, point_index=1)))
+    (result,) = await engine.find(START, (END,), "car")
+    assert isinstance(result, PointNotSnappedError)
+
+
+@pytest.mark.parametrize(
+    ("details", "expected"),
+    [(OUT_OF_BOUNDS, PointOutOfBoundsError), (NOT_FOUND, PointNotSnappedError)],
+)
+async def test_bad_destination_carries_its_reason(details: str, expected: type[Exception]) -> None:
+    """Gõ ngược lng,lat ở ô điểm đến cũng phải nhận đúng câu nhắc như ở ô điểm đi."""
+    engine = engine_with(always(bad_request(details, point_index=1)))
+    (result,) = await engine.find(START, (END,), "car")
+    assert isinstance(result, expected)
+
+
+async def test_bad_destination_does_not_spoil_other_ends() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        _, end = request.url.params.get_list("point")
+        if end == "21.02,105.85":
+            return bad_request(OUT_OF_BOUNDS, point_index=1)
+        return ok()
+
+    routes = await engine_with(handler).find(START, (END, END_B, END_C), "car")
+    assert isinstance(routes[1], PointOutOfBoundsError)
+    assert isinstance(routes[0], Route)
+    assert isinstance(routes[2], Route)
+
+
+async def test_unknown_400_detail_on_destination_is_none() -> None:
+    """Không hiểu lý do thì không bịa câu nhắc: coi như đích không tới được."""
+    engine = engine_with(always(bad_request("com.example.Lạ", point_index=1)))
     assert await engine.find(START, (END,), "car") == (None,)
 
 

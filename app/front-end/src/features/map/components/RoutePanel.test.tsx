@@ -61,6 +61,13 @@ describe('bảng tìm đường', () => {
     expect(markup({ status: 'idle' })).toMatch(/class="[^"]*bg-white\/\d/)
   })
 
+  it('hai điểm trùng nhau thì nói rõ lý do, không chỉ khóa nút', () => {
+    const same = '21.0285,105.8542'
+    const html = markup({ status: 'idle' }, { vehicle: 'car', start: same, end: same })
+    expect(html).toMatch(/trùng nhau/i)
+    expect(html).toContain('role="alert"')
+  })
+
   it('điền sẵn tọa độ đang nằm trên URL', () => {
     expect(markup({ status: 'done', route })).toContain('21.0285,105.8542')
   })

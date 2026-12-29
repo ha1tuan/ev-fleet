@@ -43,7 +43,11 @@ export function MapPage() {
         routeBounds={route.status === 'done' ? route.route?.bounds : undefined}
         onPickPoint={(point) => {
           // Chưa chọn ô nào thì bấm bản đồ chỉ để xem, không ghi gì.
-          if (picking) navigate(mapLink(query, { [picking]: formatPoint(point) }), { replace: true })
+          if (!picking) return
+          navigate(mapLink(query, { [picking]: formatPoint(point) }), { replace: true })
+          // Bỏ chọn ngay: một lần chọn ô là một lần điền, nếu không mọi cú bấm sau đó
+          // đều dời điểm, kể cả bấm để xem trạm hay để mở cụm.
+          setPicking(undefined)
         }}
       />
       <MapFilters query={query} layers={layers} />
