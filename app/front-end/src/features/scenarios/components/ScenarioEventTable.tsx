@@ -1,14 +1,12 @@
 import { useMemo } from 'react'
 import clsx from 'clsx'
 import { Button } from '@/shared/ui/Button'
-import { Table, tableColumnHelper } from '@/shared/ui/Table'
+import { Table, type TableColumn } from '@/shared/ui/Table'
 import { eventTypeLabel, formatTimeRange, targetLabel } from '../model/labels'
 import type { ScenarioEvent } from '../model/types'
 
 /** Sự kiện của một kịch bản ít, loader lấy một lần 100 dòng nên bảng này chỉ có một trang. */
 export const EVENT_PAGE_SIZE = 100
-
-const helper = tableColumnHelper<ScenarioEvent>()
 
 type Props = {
   rows: ScenarioEvent[]
@@ -21,65 +19,71 @@ type Props = {
 }
 
 export function ScenarioEventTable({ rows, total, busyId, empty, onEdit, onDelete }: Props) {
-  const columns = useMemo(
-    () =>
-      helper.columns([
-        helper.accessor('starts_at', {
-          header: 'Khung giờ',
-          cell: ({ row }) => (
-            <span className="font-semibold text-ink tabular-nums">
-              {formatTimeRange(row.original.starts_at, row.original.ends_at)}
-            </span>
-          ),
-        }),
-        helper.accessor('event_type_code', {
-          header: 'Loại',
-          // Nhãn từ API đáng tin hơn bảng tra trong code; thiếu thì mới tra.
-          cell: ({ row }) => row.original.event_type_name || eventTypeLabel(row.original.event_type_code),
-        }),
-        helper.accessor('name', {
-          header: 'Tên',
-          cell: ({ getValue }) =>
-            getValue() ?? <span className="text-sm text-muted">Chưa đặt tên</span>,
-        }),
-        helper.display({
-          id: 'target',
-          header: 'Phạm vi',
-          cell: ({ row }) => <span className="text-sm text-ink-soft">{targetLabel(row.original)}</span>,
-        }),
-        helper.accessor('is_active', {
-          header: 'Trạng thái',
-          cell: ({ getValue }) => (
-            <span
-              className={clsx(
-                'inline-block rounded-3xl px-2.5 py-0.5 text-sm font-semibold',
-                getValue() ? 'bg-tint text-action' : 'bg-hover text-muted',
-              )}
-            >
-              {getValue() ? 'Đang bật' : 'Đang tắt'}
-            </span>
-          ),
-        }),
-        helper.display({
-          id: 'actions',
-          header: 'Thao tác',
-          meta: { align: 'right' },
-          cell: ({ row }) => {
-            const item = row.original
-            const busy = busyId === item.id
-            return (
-              <div className="flex justify-end gap-1">
-                <Button tone="ghost" disabled={busy} onClick={() => onEdit(item)}>
-                  Sửa
-                </Button>
-                <Button tone="ghost" disabled={busy} onClick={() => onDelete(item)} className="text-danger">
-                  Xóa
-                </Button>
-              </div>
-            )
-          },
-        }),
-      ]),
+  const columns: TableColumn<ScenarioEvent>[] = useMemo(
+    () => [
+      {
+        key: 'starts_at',
+        header: 'Khung giờ',
+        cell: (event) => (
+          <span className="font-semibold text-ink tabular-nums">
+            {formatTimeRange(event.starts_at, event.ends_at)}
+          </span>
+        ),
+      },
+      {
+        key: 'event_type_code',
+        header: 'Loại',
+        // Nhãn từ API đáng tin hơn bảng tra trong code; thiếu thì mới tra.
+        cell: (event) => event.event_type_name || eventTypeLabel(event.event_type_code),
+      },
+      {
+        key: 'name',
+        header: 'Tên',
+        cell: (event) => event.name ?? <span className="text-sm text-muted">Chưa đặt tên</span>,
+      },
+      {
+        key: 'target',
+        header: 'Phạm vi',
+        cell: (event) => <span className="text-sm text-ink-soft">{targetLabel(event)}</span>,
+      },
+      {
+        key: 'is_active',
+        header: 'Trạng thái',
+        cell: (event) => (
+          <span
+            className={clsx(
+              'inline-block rounded-3xl px-2.5 py-0.5 text-sm font-semibold',
+              event.is_active ? 'bg-tint text-action' : 'bg-hover text-muted',
+            )}
+          >
+            {event.is_active ? 'Đang bật' : 'Đang tắt'}
+          </span>
+        ),
+      },
+      {
+        key: 'actions',
+        header: 'Thao tác',
+        align: 'right',
+        cell: (event) => {
+          const busy = busyId === event.id
+          return (
+            <div className="flex justify-end gap-1">
+              <Button tone="ghost" disabled={busy} onClick={() => onEdit(event)}>
+                Sửa
+              </Button>
+              <Button
+                tone="ghost"
+                disabled={busy}
+                onClick={() => onDelete(event)}
+                className="text-danger"
+              >
+                Xóa
+              </Button>
+            </div>
+          )
+        },
+      },
+    ],
     [busyId, onEdit, onDelete],
   )
 

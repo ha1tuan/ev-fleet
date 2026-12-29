@@ -1,5 +1,2 @@
-export { tableColumnHelper } from './columns'
-export type { ColumnMeta, TableColumn } from './columns'
-export { Pagination } from './Pagination'
-export { lastPageOf, rowOffsetOf } from './pageNumbers'
+export type { TableColumn } from './columns'
 export { Table } from './Table'

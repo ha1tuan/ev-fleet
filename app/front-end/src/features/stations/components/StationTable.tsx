@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { Link } from 'react-router'
 import { formatNumber } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
-import { Table, tableColumnHelper } from '@/shared/ui/Table'
+import { Table, type TableColumn } from '@/shared/ui/Table'
 import { adminLink, PAGE_SIZE, type AdminGroup, type AdminQuery } from '../model/adminQuery'
 import { statusLabel } from '../model/stationText'
 import type { StationListItem } from '../model/types'
@@ -14,8 +14,6 @@ const statusTone: Record<string, string> = {
   planned: 'bg-hover text-ink-soft',
   closed: 'bg-hover text-muted',
 }
-
-const helper = tableColumnHelper<StationListItem>()
 
 type Props = {
   group: AdminGroup
@@ -43,49 +41,52 @@ export function StationTable({
 }: Props) {
   const amountLabel = group.kind === 'swap' ? 'Pin sẵn sàng' : 'Cổng trống'
 
-  const columns = useMemo(
-    () =>
-      helper.columns([
-      helper.accessor('name', {
+  const columns: TableColumn<StationListItem>[] = useMemo(
+    () => [
+      {
+        key: 'name',
         header: 'Tên trạm',
-        meta: { sortBy: 'name' },
-        cell: ({ row }) => (
+        sortBy: 'name',
+        cell: (station) => (
           <Link
-            to={adminLink(group.key, query, { station: row.original.id })}
+            to={adminLink(group.key, query, { station: station.id })}
             className="font-semibold text-action underline-offset-2 hover:underline"
           >
-            {row.original.name?.trim() || 'Chưa có tên'}
+            {station.name?.trim() || 'Chưa có tên'}
           </Link>
         ),
-      }),
-      helper.accessor('status', {
+      },
+      {
+        key: 'status',
         header: 'Trạng thái',
-        cell: ({ getValue }) => (
+        cell: (station) => (
           <span
             className={clsx(
               'inline-block rounded-3xl px-2.5 py-0.5 text-sm font-semibold',
-              statusTone[getValue()],
+              statusTone[station.status],
             )}
           >
-            {statusLabel[getValue()]}
+            {statusLabel[station.status]}
           </span>
         ),
-      }),
-      helper.accessor('address', {
+      },
+      {
+        key: 'address',
         header: 'Địa chỉ',
-        cell: ({ getValue }) => <span className="text-sm text-ink-soft">{getValue() ?? '—'}</span>,
-      }),
-      helper.accessor('free', {
+        cell: (station) => <span className="text-sm text-ink-soft">{station.address ?? '—'}</span>,
+      },
+      {
+        key: 'free',
         header: amountLabel,
-        meta: { sortBy: 'free', align: 'number' },
-        cell: ({ getValue }) => formatNumber(getValue()),
-      }),
-      helper.display({
-        id: 'actions',
+        sortBy: 'free',
+        align: 'number',
+        cell: (station) => formatNumber(station.free),
+      },
+      {
+        key: 'actions',
         header: 'Thao tác',
-        meta: { align: 'right' },
-        cell: ({ row }) => {
-          const station = row.original
+        align: 'right',
+        cell: (station) => {
           const busy = busyId === station.id
           return (
             <div className="flex justify-end gap-1">
@@ -106,8 +107,8 @@ export function StationTable({
             </div>
           )
         },
-      }),
-      ]),
+      },
+    ],
     [group.key, query, amountLabel, busyId, onEdit, onToggleStatus, onDelete],
   )
 

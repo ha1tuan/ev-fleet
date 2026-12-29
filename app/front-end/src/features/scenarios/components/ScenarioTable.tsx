@@ -3,11 +3,9 @@ import clsx from 'clsx'
 import { Link } from 'react-router'
 import { formatDate, formatNumber } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/Button'
-import { Table, tableColumnHelper } from '@/shared/ui/Table'
+import { Table, type TableColumn } from '@/shared/ui/Table'
 import { PAGE_SIZE, scenarioLink, type ScenarioQueryState } from '../model/adminQuery'
 import type { Scenario } from '../model/types'
-
-const helper = tableColumnHelper<Scenario>()
 
 type Props = {
   query: ScenarioQueryState
@@ -31,99 +29,109 @@ export function ScenarioTable({
   onToggleActive,
   onDelete,
 }: Props) {
-  const columns = useMemo(
-    () =>
-      helper.columns([
-        helper.accessor('name', {
-          header: 'Tên kịch bản',
-          meta: { sortBy: 'name' },
-          cell: ({ row }) => (
-            <Link
-              to={scenarioLink(query, { scenario: row.original.id })}
-              className="font-semibold text-action underline-offset-2 hover:underline"
-            >
-              {row.original.name}
-            </Link>
-          ),
-        }),
-        helper.accessor('code', {
-          header: 'Mã',
-          cell: ({ getValue }) => <code className="text-sm text-ink-soft">{getValue()}</code>,
-        }),
-        helper.accessor('context_name', {
-          header: 'Bối cảnh',
-          cell: ({ getValue }) => <span className="text-sm text-ink-soft">{getValue()}</span>,
-        }),
-        helper.accessor('trip_count', {
-          header: 'Số cuốc',
-          meta: { sortBy: 'trip_count', align: 'number' },
-          cell: ({ getValue }) => formatNumber(getValue()),
-        }),
-        helper.accessor('vehicle_total', {
-          header: 'Số xe',
-          meta: { align: 'number' },
-          cell: ({ getValue }) => formatNumber(getValue()),
-        }),
-        helper.accessor('ward_count', {
-          header: 'Vùng',
-          cell: ({ getValue }) => (
-            <span className="text-sm text-ink-soft">
-              {/* Không có phường nào nghĩa là kịch bản áp cho cả thành phố. */}
-              {getValue() > 0 ? `${formatNumber(getValue())} phường` : 'Cả Hà Nội'}
-            </span>
-          ),
-        }),
-        helper.accessor('event_count', {
-          header: 'Sự kiện',
-          meta: { align: 'number' },
-          cell: ({ getValue }) => formatNumber(getValue()),
-        }),
-        helper.accessor('is_active', {
-          header: 'Trạng thái',
-          cell: ({ getValue }) => (
-            <span
-              className={clsx(
-                'inline-block rounded-3xl px-2.5 py-0.5 text-sm font-semibold',
-                getValue() ? 'bg-tint text-action' : 'bg-hover text-muted',
-              )}
-            >
-              {getValue() ? 'Đang bật' : 'Đang tắt'}
-            </span>
-          ),
-        }),
-        helper.accessor('updated_at', {
-          header: 'Cập nhật',
-          meta: { sortBy: 'updated_at' },
-          cell: ({ getValue }) => <span className="text-sm text-ink-soft">{formatDate(getValue())}</span>,
-        }),
-        helper.display({
-          id: 'actions',
-          header: 'Thao tác',
-          meta: { align: 'right' },
-          cell: ({ row }) => {
-            const scenario = row.original
-            const busy = busyId === scenario.id
-            return (
-              <div className="flex justify-end gap-1">
-                <Button tone="ghost" disabled={busy} onClick={() => onEdit(scenario)}>
-                  Sửa
-                </Button>
-                <Button tone="ghost" disabled={busy} onClick={() => onToggleActive(scenario)}>
-                  {scenario.is_active ? 'Tắt' : 'Bật'}
-                </Button>
-                <Button
-                  tone="ghost"
-                  disabled={busy}
-                  onClick={() => onDelete(scenario)}
-                  className="text-danger"
-                >
-                  Xóa
-                </Button>
-              </div>
-            )
-          },
-        }),
-      ]),
+  const columns: TableColumn<Scenario>[] = useMemo(
+    () => [
+      {
+        key: 'name',
+        header: 'Tên kịch bản',
+        sortBy: 'name',
+        cell: (scenario) => (
+          <Link
+            to={scenarioLink(query, { scenario: scenario.id })}
+            className="font-semibold text-action underline-offset-2 hover:underline"
+          >
+            {scenario.name}
+          </Link>
+        ),
+      },
+      {
+        key: 'code',
+        header: 'Mã',
+        cell: (scenario) => <code className="text-sm text-ink-soft">{scenario.code}</code>,
+      },
+      {
+        key: 'context_name',
+        header: 'Bối cảnh',
+        cell: (scenario) => <span className="text-sm text-ink-soft">{scenario.context_name}</span>,
+      },
+      {
+        key: 'trip_count',
+        header: 'Số cuốc',
+        sortBy: 'trip_count',
+        align: 'number',
+        cell: (scenario) => formatNumber(scenario.trip_count),
+      },
+      {
+        key: 'vehicle_total',
+        header: 'Số xe',
+        align: 'number',
+        cell: (scenario) => formatNumber(scenario.vehicle_total),
+      },
+      {
+        key: 'ward_count',
+        header: 'Vùng',
+        cell: (scenario) => (
+          <span className="text-sm text-ink-soft">
+            {/* Không có phường nào nghĩa là kịch bản áp cho cả thành phố. */}
+            {scenario.ward_count > 0 ? `${formatNumber(scenario.ward_count)} phường` : 'Cả Hà Nội'}
+          </span>
+        ),
+      },
+      {
+        key: 'event_count',
+        header: 'Sự kiện',
+        align: 'number',
+        cell: (scenario) => formatNumber(scenario.event_count),
+      },
+      {
+        key: 'is_active',
+        header: 'Trạng thái',
+        cell: (scenario) => (
+          <span
+            className={clsx(
+              'inline-block rounded-3xl px-2.5 py-0.5 text-sm font-semibold',
+              scenario.is_active ? 'bg-tint text-action' : 'bg-hover text-muted',
+            )}
+          >
+            {scenario.is_active ? 'Đang bật' : 'Đang tắt'}
+          </span>
+        ),
+      },
+      {
+        key: 'updated_at',
+        header: 'Cập nhật',
+        sortBy: 'updated_at',
+        cell: (scenario) => (
+          <span className="text-sm text-ink-soft">{formatDate(scenario.updated_at)}</span>
+        ),
+      },
+      {
+        key: 'actions',
+        header: 'Thao tác',
+        align: 'right',
+        cell: (scenario) => {
+          const busy = busyId === scenario.id
+          return (
+            <div className="flex justify-end gap-1">
+              <Button tone="ghost" disabled={busy} onClick={() => onEdit(scenario)}>
+                Sửa
+              </Button>
+              <Button tone="ghost" disabled={busy} onClick={() => onToggleActive(scenario)}>
+                {scenario.is_active ? 'Tắt' : 'Bật'}
+              </Button>
+              <Button
+                tone="ghost"
+                disabled={busy}
+                onClick={() => onDelete(scenario)}
+                className="text-danger"
+              >
+                Xóa
+              </Button>
+            </div>
+          )
+        },
+      },
+    ],
     [query, busyId, onEdit, onToggleActive, onDelete],
   )
 

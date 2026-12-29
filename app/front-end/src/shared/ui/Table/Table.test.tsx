@@ -1,14 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { tableColumnHelper, type TableColumn } from './columns'
+import type { TableColumn } from './columns'
 import { Table } from './Table'
 
 type Row = { id: string; name: string }
 
-const helper = tableColumnHelper<Row>()
 const columns: TableColumn<Row>[] = [
-  helper.accessor('name', { header: 'Tên', meta: { sortBy: 'name' } }),
+  { key: 'name', header: 'Tên', sortBy: 'name', cell: (row) => row.name },
 ]
 
 const rowsOf = (count: number, from = 0) =>
@@ -31,10 +30,10 @@ const render = (props: Partial<Parameters<typeof Table<Row>>[0]> = {}) =>
   )
 
 describe('Table', () => {
-  // Ô STT là ô duy nhất mang class `w-12 text-muted`, nên bám vào đó cho khỏi
+  // Ô STT là ô duy nhất bọc trong span `tableIndex`, nên bám vào đó cho khỏi
   // khớp nhầm số trang trong thanh phân trang.
   const sttCells = (html: string) =>
-    [...html.matchAll(/w-12 text-muted">([^<]*)</g)].map((m) => m[1])
+    [...html.matchAll(/data-index-cell="true"[^>]*>([^<]*)</g)].map((m) => m[1])
 
   it('mặc định có cột STT, đánh số từ 1', () => {
     const html = render()
@@ -63,15 +62,16 @@ describe('Table', () => {
     expect(html).not.toContain('Trang sau')
   })
 
-  it('nhiều trang thì có nút chuyển trang và đánh dấu trang hiện tại', () => {
+  it('nhiều trang thì có link chuyển trang và đánh dấu trang hiện tại', () => {
     const html = render({ rows: rowsOf(20), total: 45, page: 2 })
     expect(html).toContain('aria-label="Trang trước"')
     expect(html).toContain('aria-label="Trang sau"')
+    expect(html).toContain('href="/?page=3"')
     expect(html).toContain('aria-current="page"')
     expect(html).toContain('21–40 trên 45')
   })
 
-  it('cột khai meta.sortBy thì tiêu đề thành link đổi chiều sắp xếp', () => {
+  it('cột khai sortBy thì tiêu đề thành link đổi chiều sắp xếp', () => {
     const html = render({
       sort: { by: 'name', dir: 'asc', link: (by, dir) => `?sort_by=${by}&sort_dir=${dir}` },
     })

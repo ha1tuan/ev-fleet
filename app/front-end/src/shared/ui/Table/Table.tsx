@@ -1,11 +1,11 @@
-import { FlexRender, useTable } from '@tanstack/react-table'
-import type { RowData } from '@tanstack/react-table'
+import type { ReactNode } from 'react'
+import { Pagination, Table as AntTable } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
 import clsx from 'clsx'
 import { Link } from 'react-router'
+import { formatNumber } from '@/shared/lib/format'
 import { Icon } from '@/shared/ui/Icon'
-import { tableCore, type ColumnMeta, type TableColumn } from './columns'
-import { Pagination } from './Pagination'
-import { rowOffsetOf } from './pageNumbers'
+import type { TableColumn } from './columns'
 
 type Sort = {
   by: string
@@ -14,7 +14,7 @@ type Sort = {
   link: (by: string, dir: 'asc' | 'desc') => string
 }
 
-type Props<T extends RowData> = {
+type Props<T> = {
   columns: TableColumn<T>[]
   rows: T[]
   rowKey: (row: T) => string
@@ -24,17 +24,14 @@ type Props<T extends RowData> = {
   pageLink: (page: number) => string
   /** Bỏ cột STT. Mặc định là có. */
   noIndex?: boolean
-  /** Sắp xếp phía máy chủ; cột nào sắp xếp được thì khai `meta.sortBy`. */
+  /** Sắp xếp phía máy chủ; cột nào sắp xếp được thì khai `sortBy`. */
   sort?: Sort
   /** Chữ hiện khi không có dòng nào. */
   empty?: string
   className?: string
 }
 
-const headerClass = 'px-3 py-2 font-semibold'
-const cellClass = 'px-3 py-2'
-
-function SortHeader({ sort, by, children }: { sort: Sort; by: string; children: React.ReactNode }) {
+function SortHeader({ sort, by, children }: { sort: Sort; by: string; children: ReactNode }) {
   const active = sort.by === by
   const next = active && sort.dir === 'asc' ? 'desc' : 'asc'
   return (
@@ -51,10 +48,10 @@ function SortHeader({ sort, by, children }: { sort: Sort; by: string; children: 
 }
 
 /**
- * Bảng dùng chung: cột STT, phân trang, sắp xếp theo cột. Dữ liệu và thứ tự do backend quyết,
- * component này chỉ vẽ. Trang và cột sắp xếp nằm trên URL nên mọi thao tác là một link.
+ * Bảng dùng chung của antd: cột STT, phân trang, sắp xếp theo cột. Dữ liệu và thứ tự do backend
+ * quyết, component này chỉ vẽ. Trang và cột sắp xếp nằm trên URL nên mọi thao tác là một link.
  */
-export function Table<T extends RowData>({
+export function Table<T>({
   columns,
   rows,
   rowKey,
@@ -67,91 +64,97 @@ export function Table<T extends RowData>({
   empty = 'Chưa có dữ liệu',
   className,
 }: Props<T>) {
-  const offset = rowOffsetOf(page, pageSize)
+  const lastPage = Math.max(1, Math.ceil(total / pageSize))
+  const current = Math.min(Math.max(page, 1), lastPage)
+  // Số thứ tự tính theo trang, không phải theo mảng `rows`, nên trang 2 bắt đầu từ 21.
+  const offset = (current - 1) * pageSize
+
   const indexColumn: TableColumn<T> = {
-    id: 'stt',
+    key: 'stt',
     header: 'STT',
-    // Số thứ tự tính theo trang, không phải theo mảng `rows`, nên trang 2 bắt đầu từ 21.
-    cell: ({ row }) => offset + row.index + 1,
-    meta: { align: 'number' },
+    align: 'number',
+    width: 64,
+    cell: () => null,
   }
-  const table = useTable({
-    features: tableCore,
-    columns: noIndex ? columns : [indexColumn, ...columns],
-    data: rows,
-  })
-  const columnCount = table.getAllLeafColumns().length
+  const all = noIndex ? columns : [indexColumn, ...columns]
+
+  const antColumns: ColumnsType<T> = all.map((column) => ({
+    key: column.key,
+    title:
+      sort && column.sortBy ? (
+        <SortHeader sort={sort} by={column.sortBy}>
+          {column.header}
+        </SortHeader>
+      ) : (
+        column.header
+      ),
+    align: column.align === undefined ? undefined : 'right',
+    className: column.align === 'number' ? 'tabular-nums' : undefined,
+    width: column.width,
+    onHeaderCell: () =>
+      sort && column.sortBy === sort.by
+        ? ({ 'aria-sort': sort.dir === 'asc' ? 'ascending' : 'descending' } as object)
+        : {},
+    render: (_: unknown, row: T, index: number) =>
+      column.key === 'stt' ? (
+        <span data-index-cell="true" className="text-muted">
+          {offset + index + 1}
+        </span>
+      ) : (
+        column.cell(row)
+      ),
+  }))
+
+  const first = total === 0 ? 0 : offset + 1
+  const last = Math.min(current * pageSize, total)
+  const countText =
+    total === 0
+      ? 'Không có dòng nào'
+      : `${formatNumber(first)}–${formatNumber(last)} trên ${formatNumber(total)}`
 
   return (
     <div className={clsx('flex flex-col gap-3', className)}>
-      <table className="w-full border-collapse text-left">
-        <thead className="border-b border-line text-sm text-muted">
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
-              {group.headers.map((header) => {
-                const meta = header.column.columnDef.meta as ColumnMeta | undefined
-                const sortBy = meta?.sortBy
-                const right = meta?.align !== undefined
-                const active = sort && sortBy === sort.by
-                return (
-                  <th
-                    key={header.id}
-                    scope="col"
-                    aria-sort={
-                      active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
-                    }
-                    className={clsx(headerClass, right && 'text-right')}
-                  >
-                    {sort && sortBy ? (
-                      <SortHeader sort={sort} by={sortBy}>
-                        <FlexRender header={header} />
-                      </SortHeader>
-                    ) : (
-                      <FlexRender header={header} />
-                    )}
-                  </th>
-                )
-              })}
-            </tr>
-          ))}
-        </thead>
-
-        <tbody>
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={columnCount} className="px-3 py-8 text-center text-muted">
-                {empty}
-              </td>
-            </tr>
-          ) : (
-            table.getRowModel().rows.map((row) => (
-              <tr
-                key={rowKey(row.original)}
-                className="border-b border-line last:border-0 hover:bg-hover"
-              >
-                {row.getAllCells().map((cell) => {
-                  const meta = cell.column.columnDef.meta as ColumnMeta | undefined
-                  return (
-                    <td
-                      key={cell.id}
-                      className={clsx(
-                        cellClass,
-                        meta?.align !== undefined && 'text-right',
-                        meta?.align === 'number' && 'tabular-nums',
-                        cell.column.id === 'stt' && 'w-12 text-muted',
-                      )}
-                    >
-                      <FlexRender cell={cell} />
-                    </td>
-                  )
-                })}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-
-      <Pagination page={page} pageSize={pageSize} total={total} pageLink={pageLink} />
+      <AntTable<T>
+        columns={antColumns}
+        dataSource={rows}
+        rowKey={rowKey}
+        size="middle"
+        locale={{ emptyText: empty }}
+        // Backend đã cắt sẵn một trang: để antd tự phân trang là nó cắt tiếp, mất dòng.
+        pagination={false}
+      />
+      {lastPage > 1 ? (
+        <Pagination
+          align="end"
+          current={current}
+          pageSize={pageSize}
+          total={total}
+          showSizeChanger={false}
+          showTotal={() => countText}
+          itemRender={(target, type, element) => {
+            if (type === 'page')
+              return (
+                <Link to={pageLink(target)} aria-label={`Trang ${target}`}>
+                  {target}
+                </Link>
+              )
+            if (type !== 'prev' && type !== 'next') return element
+            const label = type === 'prev' ? 'Trang trước' : 'Trang sau'
+            const off = type === 'prev' ? current <= 1 : current >= lastPage
+            if (off) return element
+            return (
+              <Link to={pageLink(target)} aria-label={label} className="ant-pagination-item-link">
+                <Icon
+                  name="arrowLeft"
+                  className={clsx('size-4', type === 'next' && 'rotate-180')}
+                />
+              </Link>
+            )
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted">{countText}</p>
+      )}
     </div>
   )
 }
