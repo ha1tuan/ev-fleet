@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { bodyOf, emptyForm, formOf, validateForm } from './scenarioForm'
+import { describe, expect, it } from 'vitest'
+import { bodyOf, codeOf, emptyForm, formOf, validateForm } from './scenarioForm'
 import type { ScenarioDetail } from './types'
 
 const detail: ScenarioDetail = {
@@ -79,4 +79,29 @@ it('thiếu tên hoặc thiếu bối cảnh bị chặn', () => {
 
 it('form hợp lệ trả null', () => {
   expect(validateForm(formOf(detail))).toBeNull()
+})
+
+describe('codeOf', () => {
+  it('bỏ dấu và đổi khoảng trắng thành gạch dưới', () => {
+    expect(codeOf('Ngày mưa cao điểm')).toBe('ngay_mua_cao_diem')
+  })
+
+  it('bỏ ký tự lạ, không để hai gạch dưới liền nhau', () => {
+    expect(codeOf('Lễ 2/9 — nội đô!')).toBe('le_2_9_noi_do')
+  })
+
+  it('tên bắt đầu bằng số thì thêm tiền tố chữ, vì backend bắt mã mở đầu bằng chữ cái', () => {
+    expect(codeOf('30 Tết')).toBe('kb_30_tet')
+  })
+
+  it('tên trống hoặc toàn ký tự lạ thì không đoán bừa', () => {
+    expect(codeOf('   ')).toBe('')
+    expect(codeOf('!!!')).toBe('')
+  })
+
+  it('cắt còn 50 ký tự và không để lại gạch dưới ở cuối', () => {
+    const code = codeOf('a'.repeat(48) + ' xyz')
+    expect(code).toHaveLength(48)
+    expect(code.endsWith('_')).toBe(false)
+  })
 })

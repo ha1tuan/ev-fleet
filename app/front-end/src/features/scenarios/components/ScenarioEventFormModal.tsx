@@ -11,6 +11,7 @@ import {
 } from '../model/eventForm'
 import type { Category } from '@/features/categories'
 import type { CreateScenarioEventBody, UpdateScenarioEventBody } from '../model/types'
+import { Field } from './Field'
 import { WardPicker } from './WardPicker'
 
 type Props = {
@@ -29,16 +30,6 @@ type Props = {
 
 const inputClass =
   'min-h-9 rounded-lg border border-line-strong px-3 py-1.5 text-ink focus-visible:border-action'
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="grid gap-1">
-      <span className="font-semibold text-ink-soft">{label}</span>
-      {children}
-      {hint && <span className="text-sm text-muted">{hint}</span>}
-    </label>
-  )
-}
 
 /** Trang gắn `key` mới mỗi lần mở, nên state bên trong luôn bắt đầu từ `initial`. */
 export function ScenarioEventFormModal({
@@ -91,7 +82,7 @@ export function ScenarioEventFormModal({
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
           <Field label="Loại sự kiện">
             <select
               value={current.event_type_code}

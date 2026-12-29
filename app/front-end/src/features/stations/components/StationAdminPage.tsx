@@ -15,7 +15,7 @@ import {
   setStationStatus,
   updateStation,
 } from '../api/stations'
-import { adminLink, adminListQuery, PAGE_SIZE } from '../model/adminQuery'
+import { adminLink, adminListQuery } from '../model/adminQuery'
 import type { LayoutData } from '@/app/layoutLoader'
 import type { AdminData } from '../model/loader'
 import { emptyForm, formOf, type StationForm } from '../model/stationForm'
@@ -103,8 +103,10 @@ export function StationAdminPage() {
   }
 
   const total = list.data?.total ?? 0
-  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const rows = list.data?.items ?? []
+  const empty = query.q
+    ? 'Không có trạm nào khớp với từ khóa.'
+    : 'Chưa có trạm nào trong nhóm này.'
 
   return (
     <section className="grid content-start gap-4 p-6">
@@ -166,39 +168,20 @@ export function StationAdminPage() {
       {list.error && <LoadError error={list.error} retry={list.retry} loading={list.loading} />}
       {!list.data ? (
         list.loading && <p className="text-muted">Đang tải danh sách…</p>
-      ) : rows.length === 0 ? (
-        <p className="rounded-lg border border-line p-6 text-center text-muted">
-          {query.q ? 'Không có trạm nào khớp với từ khóa.' : 'Chưa có trạm nào trong nhóm này.'}
-        </p>
       ) : (
-        <>
-          <div className="overflow-x-auto rounded-lg border border-line">
-            <StationTable
-              group={group}
-              query={query}
-              rows={rows}
-              busyId={busyId}
-              onEdit={(item) => void onEdit(item)}
-              onToggleStatus={onToggleStatus}
-              onDelete={onDelete}
-            />
-          </div>
-          <nav className="flex items-center justify-end gap-2" aria-label="Phân trang">
-            <span className="text-muted">
-              Trang {query.page} / {lastPage}
-            </span>
-            {query.page > 1 && (
-              <Link to={adminLink(group.key, query, { page: query.page - 1 })} className={buttonClass()}>
-                Trang trước
-              </Link>
-            )}
-            {query.page < lastPage && (
-              <Link to={adminLink(group.key, query, { page: query.page + 1 })} className={buttonClass()}>
-                Trang sau
-              </Link>
-            )}
-          </nav>
-        </>
+        <div className="overflow-x-auto rounded-lg border border-line p-1">
+          <StationTable
+            group={group}
+            query={query}
+            rows={rows}
+            total={total}
+            busyId={busyId}
+            empty={empty}
+            onEdit={(item) => void onEdit(item)}
+            onToggleStatus={onToggleStatus}
+            onDelete={onDelete}
+          />
+        </div>
       )}
 
       <StationDetailModal

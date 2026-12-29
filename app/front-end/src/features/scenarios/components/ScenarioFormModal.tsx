@@ -3,8 +3,9 @@ import type { Category } from '@/features/categories'
 import type { Ward } from '@/features/wards'
 import { Button } from '@/shared/ui/Button'
 import { Modal } from '@/shared/ui/Modal'
-import { bodyOf, validateForm, type ScenarioForm } from '../model/scenarioForm'
+import { bodyOf, codeOf, validateForm, type ScenarioForm } from '../model/scenarioForm'
 import type { CreateScenarioBody, UpdateScenarioBody } from '../model/types'
+import { Field } from './Field'
 import { WardPicker } from './WardPicker'
 
 type Props = {
@@ -23,16 +24,6 @@ type Props = {
 const inputClass =
   'min-h-9 rounded-lg border border-line-strong px-3 py-1.5 text-ink focus-visible:border-action'
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="grid gap-1">
-      <span className="font-semibold text-ink-soft">{label}</span>
-      {children}
-      {hint && <span className="text-sm text-muted">{hint}</span>}
-    </label>
-  )
-}
-
 /** Trang gắn `key` mới mỗi lần mở, nên state bên trong luôn bắt đầu từ `initial`. */
 export function ScenarioFormModal({
   id,
@@ -47,8 +38,14 @@ export function ScenarioFormModal({
 }: Props) {
   const [current, setForm] = useState(initial)
   const [error, setError] = useState<string | null>(null)
+  /** Người dùng đã tự gõ mã thì thôi tự sinh, không giật mã họ vừa sửa. */
+  const [codeTouched, setCodeTouched] = useState(false)
   const creating = id === undefined
   const set = (change: Partial<ScenarioForm>) => setForm({ ...current, ...change })
+
+  /** Mã tự sinh từ tên khi thêm mới. Sửa kịch bản thì giữ nguyên mã cũ. */
+  const setName = (name: string) =>
+    set(creating && !codeTouched ? { name, code: codeOf(name) } : { name })
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -83,18 +80,28 @@ export function ScenarioFormModal({
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Mã" hint="Chữ thường, số và gạch dưới. Không đổi khi sửa tên.">
-            <input
-              value={current.code}
-              onChange={(event) => set({ code: event.currentTarget.value })}
-              className={inputClass}
-            />
-          </Field>
+        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
           <Field label="Tên kịch bản">
             <input
               value={current.name}
-              onChange={(event) => set({ name: event.currentTarget.value })}
+              onChange={(event) => setName(event.currentTarget.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field
+            label="Mã"
+            hint={
+              creating
+                ? 'Tự sinh từ tên, sửa được. Chữ thường, số và gạch dưới.'
+                : 'Chữ thường, số và gạch dưới.'
+            }
+          >
+            <input
+              value={current.code}
+              onChange={(event) => {
+                setCodeTouched(true)
+                set({ code: event.currentTarget.value })
+              }}
               className={inputClass}
             />
           </Field>
@@ -138,15 +145,15 @@ export function ScenarioFormModal({
             onChange={(event) => set({ is_active: event.currentTarget.checked })}
             className="size-4"
           />
-          Bật kịch bản này
+          Sử dụng kịch bản này
         </label>
 
         <fieldset className="grid gap-2">
           <legend className="font-semibold text-ink-soft">Số xe mỗi loại</legend>
           <p className="text-sm text-muted">Để trống hoặc 0 là không có loại xe đó.</p>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-3 items-start gap-x-4 gap-y-3">
             {vehicleTypes.map((type) => (
-              <label key={type.code} className="flex items-center justify-between gap-3">
+              <label key={type.code} className="grid content-start gap-1">
                 <span className="text-body">{type.name}</span>
                 <input
                   inputMode="numeric"
@@ -154,7 +161,7 @@ export function ScenarioFormModal({
                   onChange={(event) =>
                     set({ counts: { ...current.counts, [type.code]: event.currentTarget.value } })
                   }
-                  className={`${inputClass} w-32 text-right tabular-nums`}
+                  className={`${inputClass} text-right tabular-nums`}
                 />
               </label>
             ))}

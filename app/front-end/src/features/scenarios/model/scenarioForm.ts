@@ -1,7 +1,34 @@
 import type { CreateScenarioBody, ScenarioDetail } from './types'
 
 const CODE_PATTERN = /^[a-z][a-z0-9_]*$/
+const MAX_CODE = 50
 const MAX_TRIP_COUNT = 10_000_000
+
+/** Bỏ dấu tiếng Việt, `đ` thành `d`. */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+
+/**
+ * Mã tự sinh từ tên kịch bản: người dùng không phải nghĩ mã, nhưng vẫn sửa được.
+ * Trả chuỗi rỗng khi tên chưa đủ để đoán, để form không điền bừa một mã vô nghĩa.
+ */
+export function codeOf(name: string): string {
+  const base = plain(name)
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  if (!base) return ''
+  // Backend bắt mã mở đầu bằng chữ cái, nên tên kiểu "30 Tết" cần tiền tố.
+  const code = /^[0-9]/.test(base) ? `kb_${base}` : base
+  if (code.length <= MAX_CODE) return code
+  const cut = code.slice(0, MAX_CODE)
+  // Cắt giữa một từ thì bỏ hẳn từ dở đó, mã cụt nửa chừng khó đọc hơn là ngắn.
+  const whole = code[MAX_CODE] === '_' ? cut : cut.slice(0, cut.lastIndexOf('_'))
+  return (whole || cut).replace(/_+$/, '')
+}
 
 /** Giá trị trên form. Số là chuỗi vì input trả chuỗi. */
 export type ScenarioForm = {
@@ -53,7 +80,7 @@ const wholeNumber = (value: string): number | null => {
 export function validateForm(form: ScenarioForm): string | null {
   if (!CODE_PATTERN.test(form.code.trim()))
     return 'Mã chỉ gồm chữ thường, số và gạch dưới, bắt đầu bằng chữ cái.'
-  if (form.code.trim().length > 50) return 'Mã dài quá 50 ký tự.'
+  if (form.code.trim().length > MAX_CODE) return `Mã dài quá ${MAX_CODE} ký tự.`
   if (!form.name.trim()) return 'Nhập tên kịch bản.'
   if (form.name.trim().length > 200) return 'Tên dài quá 200 ký tự.'
   if (!form.context_code) return 'Chọn bối cảnh của kịch bản.'

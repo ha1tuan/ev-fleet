@@ -270,6 +270,7 @@ export function ScenarioAdminPage() {
       {/* Xóa cứng, không khôi phục được, nên hỏi lại và nói rõ mất những gì. */}
       <Modal
         open={removing !== null}
+        size="sm"
         title="Xóa kịch bản"
         onClose={() => setRemoving(null)}
         footer={
