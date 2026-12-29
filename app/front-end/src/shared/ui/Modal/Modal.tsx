@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { Button } from '../Button'
 import { Icon } from '../Icon'
+import styles from './Modal.module.scss'
 
 /**
  * Bề ngang hộp thoại. Mặc định `xl` vì form trong hệ này đều hai cột; hẹp hơn thì nhãn
@@ -63,7 +64,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'xl' }: P
           <Icon name="close" />
         </Button>
       </div>
-      <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
+      <div className={clsx('max-h-[70vh] overflow-y-auto px-5 py-4', styles.body)}>{children}</div>
       {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
     </dialog>
   )

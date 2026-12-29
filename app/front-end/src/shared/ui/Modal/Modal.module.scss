@@ -1,0 +1,8 @@
+/* Ẩn thanh cuộn của thân hộp thoại: vẫn cuộn được bằng chuột, bàn phím và chạm. */
+.body {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

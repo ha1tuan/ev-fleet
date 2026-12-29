@@ -28,7 +28,8 @@ export function WardPicker({ wards, selected, onChange, emptyMeans }: Props) {
           </Button>
         )}
       </div>
-      <div className="grid max-h-56 grid-cols-3 gap-x-4 overflow-y-auto rounded-lg border border-line p-2 xl:grid-cols-4">
+      {/* Không cuộn riêng ở đây: một khung cuộn lồng trong hộp thoại đang cuộn là khó dùng. */}
+      <div className="grid grid-cols-3 gap-x-4 rounded-lg border border-line p-2 xl:grid-cols-4">
         {wards.map((ward) => (
           <label key={ward.id} className="flex items-center gap-2 py-0.5 text-sm text-body">
             <input
