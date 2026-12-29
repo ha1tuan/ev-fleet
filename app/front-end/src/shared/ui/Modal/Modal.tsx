@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Modal as AntModal } from 'antd'
-import styles from './Modal.module.scss'
 import { MODAL_WIDTH, type ModalSize } from './size'
 
 type Props = {
@@ -27,7 +26,6 @@ export function Modal({ open, title, onClose, children, footer, size = 'xl' }: P
       mask={{ closable: false }}
       destroyOnHidden
       footer={footer ?? null}
-      classNames={{ body: styles.body }}
     >
       {children}
     </AntModal>
