@@ -22,7 +22,7 @@ Dữ liệu đi qua **function và procedure của PostgreSQL**, không dùng OR
 
 **Đã chạy được:** 21 endpoint REST (`/stations` 6, `/scenarios` 6, `/scenario-events` 5, `/wards`, `/categories`, `/routes`, ô vector bản đồ), 262 hàm test. Web có trang Tổng quan, Bản đồ, ba trang quản lý trạm và trang Kịch bản.
 
-**Chưa có:** đăng nhập, giữ chỗ, cảnh báo và đề xuất (agent mới là khung thư mục), CI, Dockerfile cho backend và agent.
+**Chưa có:** đăng nhập, giữ chỗ, cảnh báo và đề xuất (agent mới là khung thư mục), Dockerfile cho backend Python và agent (API Java đã có).
 
 **Đang làm:** chuyển backend API từ Python (FastAPI) sang **Java 21 + Spring Boot**. Bản Java đã chuyển đủ 21/21 endpoint và đối chiếu trực tiếp với bản Python (264 request, 0 lệch thật); bản Python vẫn là bản phục vụ web cho tới khi được duyệt. Agent giữ nguyên Python. Tiến độ từng giai đoạn: [mục 8 của hld.md](docs/hld.md).
 
@@ -73,7 +73,26 @@ Máy có sẵn `redis-server` của hệ thống thì phải tắt, nếu không
 (cd app/backend && ruff check . && ruff format --check . && PYTHONPATH=src lint-imports && pytest)
 (cd app/agent && PYTHONPATH=src lint-imports)
 (cd app/front-end && npm run lint && npm run build && npx vitest run)
+(cd app/backend-java && ./mvnw -B test)
 ```
+
+Cùng bộ lệnh này chạy tự động trên GitHub Actions: [.github/workflows/ci.yml](.github/workflows/ci.yml),
+bốn job song song cho Java, ảnh Docker của API Java, Python + agent và web.
+
+## Chạy API Java trong Docker
+
+Không bắt buộc: lúc phát triển dùng `./mvnw spring-boot:run` cho nhanh. Chạy bằng Docker thì
+thêm `DATABASE_URL_DOCKER` vào `app/.env` (xem `.env.example`, chỉ khác `DATABASE_URL` ở chỗ
+trỏ `host.docker.internal` thay cho `127.0.0.1`) rồi:
+
+```bash
+(cd app && docker compose --profile api up -d --build)
+curl http://127.0.0.1:8080/actuator/health/readiness
+```
+
+PostgreSQL trên máy phải cho phép kết nối từ mạng Docker (`listen_addresses` trong
+`postgresql.conf` và một dòng cho dải `172.17.0.0/16` trong `pg_hba.conf`). Bản cài mặc định chỉ
+nghe `127.0.0.1`, khi đó container báo `Connection refused` còn `/actuator/health/readiness` đỏ.
 
 ## Cổng
 
@@ -84,5 +103,5 @@ Máy có sẵn `redis-server` của hệ thống thì phải tắt, nếu không
 | TileServer GL | 8081 | Docker `hanoi-tileserver` |
 | GraphHopper | 8989 | Docker `hanoi-graphhopper` |
 | API Python | 8000 | trên máy |
-| API Java | 8080 | trên máy |
+| API Java | 8080 | trên máy, hoặc Docker `evfleet-api-java` (`--profile api`) |
 | Web (Vite dev) | 5173 | trên máy |

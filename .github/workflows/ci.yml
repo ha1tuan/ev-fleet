@@ -1,0 +1,119 @@
+# Kiểm tra tự động cho cả bốn phần của repo. Đúng những lệnh ghi trong CLAUDE.md gốc,
+# mục "Kiểm tra trước khi hoàn thành task", chạy song song thành từng job.
+#
+# Không job nào đụng tới database thật: mỗi job tự dựng database rỗng của riêng nó.
+name: CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+# Đẩy thêm commit lên cùng một nhánh thì hủy lần chạy cũ.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-java:
+    name: Backend Java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # Máy ảo của GitHub có sẵn Docker nên test tích hợp bằng Testcontainers chạy thật,
+      # không bị bỏ qua.
+      - name: mvnw test
+        working-directory: app/backend-java
+        run: ./mvnw -B test
+
+  api-java-image:
+    name: Ảnh Docker của API Java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Chỉ dựng ảnh để biết Dockerfile còn build được, không đẩy lên registry nào.
+      - name: docker build
+        run: docker build -t evfleet/api-java:ci app/backend-java
+
+  backend-python:
+    name: Backend Python và agent
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          # Container tạm của CI, không mở ra ngoài máy ảo. Dùng trust để KHÔNG phải
+          # viết mật khẩu nào trong file này.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/ev-fleet-db-test
+      # Test trạm tự tạo database evfleet_tmp_<mã> rồi tự xóa, nên biến này trỏ vào
+      # database quản trị.
+      TEST_POSTGIS_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      # Locale tiếng Việt là bắt buộc: locale C làm ILIKE không khớp chữ hoa có dấu.
+      - name: tạo database cho test
+        run: |
+          psql "postgresql://postgres@127.0.0.1:5432/postgres" -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE \"ev-fleet-db-test\" TEMPLATE template0 ENCODING UTF8 LOCALE_PROVIDER icu ICU_LOCALE 'vi'"
+      - name: cài thư viện
+        run: |
+          python -m pip install -U pip
+          pip install -r app/requirements-dev.txt
+          pip install -e app/backend --group app/backend/pyproject.toml:dev
+      - name: ruff
+        working-directory: app/backend
+        run: ruff check . && ruff format --check .
+      - name: lint-imports backend
+        working-directory: app/backend
+        run: PYTHONPATH=src lint-imports
+      - name: pytest
+        working-directory: app/backend
+        run: pytest
+      - name: lint-imports agent
+        working-directory: app/agent
+        run: PYTHONPATH=src lint-imports
+
+  front-end:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/front-end/package-lock.json
+      - name: npm ci
+        working-directory: app/front-end
+        run: npm ci
+      - name: lint
+        working-directory: app/front-end
+        run: npm run lint
+      - name: build
+        working-directory: app/front-end
+        run: npm run build
+      - name: vitest
+        working-directory: app/front-end
+        run: npx vitest run

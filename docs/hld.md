@@ -301,7 +301,7 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 | 3. Khung Java (`app/backend-java/`, Maven Wrapper, 5 tầng, ArchUnit, Actuator, Testcontainers) | Xong |
 | 4. Chuyển 21 endpoint theo nhóm, đối chiếu từng nhóm với bản Python | Xong — đủ 21/21: `GET /wards`, `GET /categories`, cả bảy endpoint của `/stations`, 11 endpoint của `/scenarios` và `/scenario-events`, `GET /routes`. Đối chiếu trực tiếp 264 request: 0 lệch thật |
 | 5. Nối agent qua outbox và Redis Streams | Chưa làm, phải chốt contract message trước |
-| 6. Docker Compose và CI cho dịch vụ Java | Chưa làm |
+| 6. Docker Compose và CI cho dịch vụ Java | Xong — `app/backend-java/Dockerfile` hai tầng, service `api-java` nằm trong profile `api` của `app/docker-compose.yml`, CI bốn job ở `.github/workflows/ci.yml` |
 
 **Các phần khác.**
 
@@ -311,7 +311,9 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 | Web | Tổng quan, Bản đồ, ba trang quản lý trạm (`/stations/car`, `/stations/motorbike`, `/stations/swap`), trang Kịch bản lấy dữ liệu thật; xe, đề xuất, nhu cầu là dữ liệu mẫu trong `src/mocks/` |
 | Nối GraphHopper | Đã có `GET /routes` và bảng tìm đường trên trang Bản đồ; chưa dùng trong đề xuất, nên đường nối trong đề xuất vẫn là đường thẳng |
 | Mô phỏng GPS, DE, Kafka | Chưa có gì trong repo |
-| CI, Dockerfile, typecheck Python, test với Redis thật | Chưa có |
+| CI | Xong — `.github/workflows/ci.yml`: Java (`./mvnw -B test`), ảnh Docker của API Java, Python + agent (ruff, lint-imports, pytest trên PostGIS tạm), web (lint, build, vitest) |
+| Dockerfile | Đã có cho API Java; **chưa có** cho backend Python và agent |
+| Typecheck Python, test với Redis thật | Chưa có |
 
 ## 9. Rủi ro và nợ kỹ thuật
 
@@ -319,8 +321,8 @@ Hai file bản đồ nặng nên không nằm trong git. Dữ liệu OSM cắt b
 |---|---|---|
 | Chưa có xác thực | Không triển khai thật được | Chốt cách đăng nhập rồi làm trước mọi endpoint ghi; `deleted_by` hiện lấy từ thanh bên là tạm |
 | Số chỗ trống là số mô phỏng | Quyết định điều phối dựa trên số không thật | Thay `station_port_busy`, `station_counts` khi có telemetry; màn hình phải luôn ghi rõ |
-| Chưa có CI | Quy tắc kiến trúc và test chỉ được kiểm tra khi nhớ chạy tay | Dựng CI chạy đúng bộ lệnh ở CLAUDE.md |
-| Chưa có Dockerfile cho backend và agent | Mỗi máy dựng một kiểu | |
+| Chưa có Dockerfile cho backend Python và agent | Mỗi máy dựng một kiểu | API Java đã có `Dockerfile`; hai phần Python vẫn chạy thẳng trên máy |
+| CI chưa chạy lần nào trên GitHub | File workflow mới viết, chỉ mới kiểm được bằng cách chạy tay từng lệnh trên máy | Lần push đầu lên GitHub phải xem kỹ bốn job, nhất là job Python vì nó tự dựng PostGIS |
 | Hợp đồng đi trước phần lớn hiện thực | Kiểu dữ liệu trong `features/*/model/types.ts` là tạm, dễ lệch | Có endpoint thì sửa kiểu theo hợp đồng ngay |
 | Quyết định duyệt, từ chối chỉ lưu trong bộ nhớ web | Tải lại trang là mất | Làm module `hitl` và bảng quyết định |
 | Routine của module ghi nhầm bảng module khác | Vỡ ranh giới module | Chưa có công cụ kiểm tra, phải xem khi review |

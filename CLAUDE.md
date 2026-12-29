@@ -121,7 +121,16 @@ Database là PostgreSQL cài trên máy, không nằm trong Docker và không b�
 
 Redis chạy trong Docker (container `evfleet-redis`, volume `evfleet-redisdata`). Máy có sẵn `redis-server` của hệ thống thì phải tắt, nếu không cổng 6379 bị chiếm: `sudo systemctl disable --now redis-server`.
 
-Chưa có: CI, Dockerfile cho backend và agent.
+CI chạy trên GitHub Actions: [.github/workflows/ci.yml](.github/workflows/ci.yml), bốn job song song — Java (`./mvnw -B test`), dựng ảnh Docker của API Java, Python + agent (ruff, lint-imports, pytest trên PostgreSQL + PostGIS tạm do chính job dựng), web (lint, build, vitest). Không job nào chạm database trên máy.
+
+API bản Java có [Dockerfile](app/backend-java/Dockerfile) và service `api-java` trong `app/docker-compose.yml`, nằm trong **profile `api`** nên `docker compose up -d` không khởi động nó:
+
+```bash
+# cần DATABASE_URL_DOCKER trong app/.env: giống DATABASE_URL nhưng trỏ host.docker.internal
+(cd app && docker compose --profile api up -d --build)
+```
+
+Chưa có: Dockerfile cho backend Python và agent.
 
 ## 5. Ranh giới
 

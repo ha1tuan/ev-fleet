@@ -138,7 +138,45 @@ Chạy từ thư mục này. Trên Windows dùng Git Bash, `./mvnw` vẫn chạy
 
 # đối chiếu trực tiếp với bản Python: chạy cả hai bản trên cùng database rồi
 python3 tools/compare_with_python.py http://127.0.0.1:8000 http://127.0.0.1:8080
+
+# chạy trong Docker (không bắt buộc; cần DATABASE_URL_DOCKER trong app/.env)
+(cd .. && docker compose --profile api up -d --build)
+docker logs -f evfleet-api-java
 ```
+
+## 7. Docker và CI
+
+[Dockerfile](Dockerfile) hai tầng: tầng build có JDK 21 + Maven Wrapper, tầng chạy chỉ có JRE
+(ảnh 529 MB). Jar tách bằng `-Djarmode=tools ... extract --layers` nên sửa `src/` thì chỉ lớp
+`application` dựng lại. Chạy bằng user `evfleet`, không phải root.
+
+- **`SERVER_ADDRESS=0.0.0.0` là bắt buộc trong container** (đặt sẵn trong Dockerfile).
+  `application.yaml` để `server.address: 127.0.0.1` vì trên máy chưa có đăng nhập; trong container
+  thì 127.0.0.1 là chính container nên không ai gọi vào được. Cổng vẫn chỉ mở ra `127.0.0.1` của
+  máy, khai ở `ports` trong `docker-compose.yml`.
+- **Tên lớp sau khi extract không có tiền tố tên jar**: `/layers/application`, `/layers/dependencies`,
+  **không phải** `/layers/backend/application`. Lớp `spring-boot-loader` rỗng vì Spring Boot 4 dùng
+  jarmode tools. Jar trong `application/` tham chiếu `lib/` của `dependencies/` nên phải chép cả
+  hai vào **cùng một thư mục**.
+- **`DATABASE_URL` trong container phải khác.** PostgreSQL nằm trên máy, không trong Docker, nên
+  compose đọc biến riêng `DATABASE_URL_DOCKER` (`host.docker.internal` thay cho `127.0.0.1`, kèm
+  `extra_hosts: host-gateway`). Redis và GraphHopper thì gọi theo tên service.
+  **PostgreSQL trên máy phải cho phép kết nối từ mạng Docker** (`listen_addresses` và `pg_hba.conf`);
+  bản mặc định chỉ nghe `127.0.0.1` nên container báo "Connection refused".
+- **Không viết `${BIEN:?...}` trong compose.** Compose đọc cả file kể cả khi không bật profile, nên
+  biến thiếu sẽ chặn luôn `docker compose up -d` của người chỉ cần Redis và bản đồ.
+- **Test không chạy lúc build ảnh**: test tích hợp cần Docker, mà trong lúc build ảnh thì không có
+  Docker. CI chạy test ở job riêng.
+- `HEALTHCHECK` gọi `/actuator/health/readiness` (gồm cả kết nối database) nên chỉ xanh khi API
+  thật sự dùng được; nó đọc `SERVER_PORT` để còn đúng khi chạy ảnh ở cổng khác. Ảnh JRE không có
+  sẵn `curl`, phải cài thêm.
+- **Đường dẫn có tiền tố `/api/v1`** (`ApiPaths.V1`). Thử ảnh bằng `/wards` sẽ ra 404 đúng luật.
+
+CI: [.github/workflows/ci.yml](../../.github/workflows/ci.yml). Job `backend-java` chạy
+`./mvnw -B test` (máy ảo GitHub có Docker nên test Testcontainers chạy thật, không bị bỏ qua);
+job `api-java-image` chỉ dựng ảnh để biết Dockerfile còn build được, không đẩy lên registry nào.
+
+## 8. Đối chiếu với bản Python
 
 `tools/compare_with_python.py` gọi cùng một request tới hai bản và so từng ký tự (bỏ `request_id`).
 Nó chỉ chấp nhận đúng một khác biệt: request sai định dạng thì Python trả 400 còn Java trả 422.
