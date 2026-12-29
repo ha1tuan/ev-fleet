@@ -1,5 +1,7 @@
-/* Ẩn thanh cuộn của thân hộp thoại: vẫn cuộn được bằng chuột, bàn phím và chạm. */
+/* Thân hộp thoại tự cuộn nhưng giấu thanh cuộn: vẫn cuộn được bằng chuột, bàn phím và chạm. */
 .body {
+  max-height: 70vh;
+  overflow-y: auto;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {

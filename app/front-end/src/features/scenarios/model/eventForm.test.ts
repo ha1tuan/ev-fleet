@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { emptyEventForm, eventBodyOf, eventFormOf, fieldsFor, validateEventForm } from './eventForm'
+import { describe, expect, it } from 'vitest'
+import { emptyEventForm, eventBodyOf, eventFormOf, eventValuesOf, fieldsFor, validateEventForm } from './eventForm'
 import type { ScenarioEventDetail } from './types'
 
 const detail: ScenarioEventDetail = {
@@ -94,4 +94,27 @@ it('eventBodyOf xóa trường không thuộc loại', () => {
 
 it('tên để trống thì gửi null', () => {
   expect(eventBodyOf({ ...eventFormOf(detail), name: '  ' }).name).toBeNull()
+})
+
+describe('eventValuesOf', () => {
+  const base = emptyEventForm('s1')
+
+  it('ô hệ số để trống của antd trả null, phải thành chuỗi rỗng', () => {
+    const form = eventValuesOf(base, { magnitude: null, name: undefined, ward_ids: undefined })
+    expect(form.magnitude).toBe('')
+    expect(form.name).toBe('')
+    expect(form.ward_ids).toEqual([])
+  })
+
+  it('giữ nguyên giờ và loại người dùng vừa chọn', () => {
+    const form = eventValuesOf(base, {
+      event_type_code: 'station_down',
+      starts_at: '17:00',
+      ends_at: '19:00',
+      station_id: 'st-1',
+    })
+    expect(form.event_type_code).toBe('station_down')
+    expect(form.starts_at).toBe('17:00')
+    expect(eventBodyOf(form).station_id).toBe('st-1')
+  })
 })

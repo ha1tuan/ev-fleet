@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodyOf, codeOf, emptyForm, formOf, validateForm } from './scenarioForm'
+import { bodyOf, codeOf, emptyForm, formOf, formValuesOf, validateForm } from './scenarioForm'
 import type { ScenarioDetail } from './types'
 
 const detail: ScenarioDetail = {
@@ -103,5 +103,35 @@ describe('codeOf', () => {
     const code = codeOf('a'.repeat(48) + ' xyz')
     expect(code).toHaveLength(48)
     expect(code.endsWith('_')).toBe(false)
+  })
+})
+
+describe('formValuesOf', () => {
+  const base = emptyForm()
+
+  it('ô số để trống của antd trả null, phải thành chuỗi rỗng chứ không làm vỡ bodyOf', () => {
+    const form = formValuesOf(base, {
+      name: 'Ngày mưa',
+      code: 'ngay_mua',
+      context_code: 'rain',
+      trip_count: null,
+      description: undefined,
+      counts: { car: null, motorbike: '120' },
+      ward_ids: undefined,
+    })
+    expect(form.trip_count).toBe('')
+    expect(form.description).toBe('')
+    expect(form.counts).toEqual({ car: '', motorbike: '120' })
+    expect(form.ward_ids).toEqual([])
+    expect(bodyOf(form).vehicle_counts).toEqual([
+      { vehicle_type_code: 'motorbike', vehicle_count: 120 },
+    ])
+  })
+
+  it('giữ nguyên giá trị người dùng đã nhập', () => {
+    const form = formValuesOf(base, { name: ' Ngày mưa ', trip_count: '8000', is_active: true })
+    expect(form.name).toBe(' Ngày mưa ')
+    expect(form.trip_count).toBe('8000')
+    expect(form.is_active).toBe(true)
   })
 })

@@ -99,3 +99,32 @@ export function eventBodyOf(form: ScenarioEventForm): CreateScenarioEventBody {
     is_active: form.is_active,
   }
 }
+
+/** Giá trị thô của `Form` antd: ô số để trống trả `null`, ô chưa dựng trả `undefined`. */
+export type ScenarioEventFormValues = Partial<{
+  [K in keyof ScenarioEventForm]: ScenarioEventForm[K] | null
+}>
+
+/**
+ * Gộp giá trị antd trả về với giá trị ban đầu rồi dọn `null`. `undefined` là trường không có
+ * trên form (loại sự kiện này không cần), còn `null` là người dùng đã xóa trắng ô đó.
+ */
+export function eventValuesOf(
+  initial: ScenarioEventForm,
+  values: ScenarioEventFormValues,
+): ScenarioEventForm {
+  const text = (key: keyof ScenarioEventForm, fallback: string) =>
+    values[key] === undefined ? fallback : ((values[key] as string | null) ?? '')
+
+  return {
+    scenario_id: initial.scenario_id,
+    event_type_code: text('event_type_code', initial.event_type_code),
+    name: text('name', initial.name),
+    starts_at: text('starts_at', initial.starts_at),
+    ends_at: text('ends_at', initial.ends_at),
+    station_id: text('station_id', initial.station_id),
+    magnitude: text('magnitude', initial.magnitude),
+    ward_ids: values.ward_ids ?? initial.ward_ids,
+    is_active: values.is_active ?? initial.is_active,
+  }
+}

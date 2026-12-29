@@ -1,17 +1,19 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Checkbox, Col, Form, Input, InputNumber, Row, Select, TimePicker } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
+import type { Category } from '@/features/categories'
 import { listStations, stationName as nameOf } from '@/features/stations'
 import type { Ward } from '@/features/wards'
 import { Button } from '@/shared/ui/Button'
 import { Modal } from '@/shared/ui/Modal'
 import {
   eventBodyOf,
+  eventValuesOf,
   fieldsFor,
-  validateEventForm,
   type ScenarioEventForm,
+  type ScenarioEventFormValues,
 } from '../model/eventForm'
-import type { Category } from '@/features/categories'
 import type { CreateScenarioEventBody, UpdateScenarioEventBody } from '../model/types'
-import { Field } from './Field'
 import { WardPicker } from './WardPicker'
 
 type Props = {
@@ -28,10 +30,15 @@ type Props = {
   onUpdate: (id: string, body: UpdateScenarioEventBody) => void
 }
 
-const inputClass =
-  'min-h-9 rounded-lg border border-line-strong px-3 py-1.5 text-ink focus-visible:border-action'
+const CLOCK = 'HH:mm'
 
-/** Trang gắn `key` mới mỗi lần mở, nên state bên trong luôn bắt đầu từ `initial`. */
+/** `TimePicker` làm việc với dayjs, còn form và API dùng chuỗi `HH:mm`. */
+const timeProps = {
+  getValueProps: (value: string) => ({ value: value ? dayjs(value, CLOCK) : null }),
+  normalize: (value: Dayjs | null) => (value ? value.format(CLOCK) : ''),
+}
+
+/** Trang gắn `key` mới mỗi lần mở, nên form luôn bắt đầu từ `initial`. */
 export function ScenarioEventFormModal({
   id,
   initial,
@@ -43,18 +50,13 @@ export function ScenarioEventFormModal({
   onCreate,
   onUpdate,
 }: Props) {
-  const [current, setForm] = useState(initial)
-  const [error, setError] = useState<string | null>(null)
+  const [form] = Form.useForm<ScenarioEventForm>()
+  const [eventType, setEventType] = useState(initial.event_type_code)
   const creating = id === undefined
-  const set = (change: Partial<ScenarioEventForm>) => setForm({ ...current, ...change })
-  const fields = fieldsFor(current.event_type_code)
+  const fields = fieldsFor(eventType)
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const found = validateEventForm(current)
-    setError(found)
-    if (found) return
-    const body = eventBodyOf(current)
+  const onFinish = (values: ScenarioEventFormValues) => {
+    const body = eventBodyOf(eventValuesOf(initial, values))
     if (creating) onCreate(body)
     else onUpdate(id, body)
   }
@@ -62,6 +64,7 @@ export function ScenarioEventFormModal({
   return (
     <Modal
       open
+      size="lg"
       title={creating ? 'Thêm sự kiện' : 'Sửa sự kiện'}
       onClose={onClose}
       footer={
@@ -69,175 +72,159 @@ export function ScenarioEventFormModal({
           <Button tone="ghost" onClick={onClose} disabled={busy}>
             Hủy
           </Button>
-          <Button tone="primary" type="submit" form="scenario-event-form" disabled={busy}>
-            {busy ? 'Đang lưu…' : 'Lưu'}
+          <Button tone="primary" type="submit" form="scenario-event-form" loading={busy}>
+            Lưu
           </Button>
         </>
       }
     >
-      <form id="scenario-event-form" className="grid gap-4" onSubmit={submit} noValidate>
-        {error && (
-          <p role="alert" className="rounded-lg bg-hover px-3 py-2 font-medium text-danger">
-            {error}
-          </p>
-        )}
-
-        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
-          <Field label="Loại sự kiện">
-            <select
-              value={current.event_type_code}
-              onChange={(event) => set({ event_type_code: event.currentTarget.value })}
-              className={inputClass}
+      <Form
+        id="scenario-event-form"
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        initialValues={initial}
+        onFinish={onFinish}
+        onValuesChange={(changed: Partial<ScenarioEventForm>) => {
+          if (changed.event_type_code !== undefined) setEventType(changed.event_type_code)
+        }}
+      >
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item
+              name="event_type_code"
+              label="Loại sự kiện"
+              rules={[{ required: true, message: 'Chọn loại sự kiện.' }]}
             >
-              <option value="">— Chọn loại —</option>
-              {eventTypes.map((type) => (
-                <option key={type.code} value={type.code}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Tên sự kiện" hint="Để trống cũng được.">
-            <input
-              value={current.name}
-              onChange={(event) => set({ name: event.currentTarget.value })}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Bắt đầu" hint="Giờ Hà Nội trong ngày mô phỏng.">
-            <input
-              type="time"
-              value={current.starts_at}
-              onChange={(event) => set({ starts_at: event.currentTarget.value })}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Kết thúc" hint="Qua nửa đêm thì tách thành hai sự kiện.">
-            <input
-              type="time"
-              value={current.ends_at}
-              onChange={(event) => set({ ends_at: event.currentTarget.value })}
-              className={inputClass}
-            />
-          </Field>
-        </div>
+              <Select
+                placeholder="Chọn loại"
+                options={eventTypes.map((type) => ({ value: type.code, label: type.name }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="name"
+              label="Tên sự kiện"
+              extra="Để trống cũng được."
+              rules={[{ max: 200, message: 'Tên dài quá 200 ký tự.' }]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="starts_at"
+              label="Bắt đầu"
+              extra="Giờ Hà Nội trong ngày mô phỏng."
+              rules={[{ required: true, message: 'Chọn giờ bắt đầu.' }]}
+              {...timeProps}
+            >
+              <TimePicker format={CLOCK} minuteStep={5} needConfirm={false} className="w-full!" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="ends_at"
+              label="Kết thúc"
+              extra="Qua nửa đêm thì tách thành hai sự kiện."
+              dependencies={['starts_at']}
+              rules={[
+                { required: true, message: 'Chọn giờ kết thúc.' },
+                ({ getFieldValue }) => ({
+                  validator: (_rule, value: string) =>
+                    !value || value > getFieldValue('starts_at')
+                      ? Promise.resolve()
+                      : Promise.reject(
+                          new Error('Giờ kết thúc phải sau giờ bắt đầu. Qua nửa đêm thì tách làm hai.'),
+                        ),
+                }),
+              ]}
+              {...timeProps}
+            >
+              <TimePicker format={CLOCK} minuteStep={5} needConfirm={false} className="w-full!" />
+            </Form.Item>
+          </Col>
+        </Row>
 
         {fields.station && (
-          <StationPicker
-            stationId={current.station_id}
-            stationName={stationName}
-            onPick={(station_id) => set({ station_id })}
-          />
+          <Form.Item
+            name="station_id"
+            label="Trạm bị ảnh hưởng"
+            rules={[{ required: true, message: 'Chọn trạm bị ảnh hưởng.' }]}
+          >
+            <StationSelect stationName={stationName} />
+          </Form.Item>
         )}
 
         {fields.magnitude && (
-          <Field label="Hệ số nhân" hint="Ví dụ 2 là nhu cầu gấp đôi bình thường.">
-            <input
-              inputMode="decimal"
-              value={current.magnitude}
-              onChange={(event) => set({ magnitude: event.currentTarget.value })}
-              className={`${inputClass} w-32 text-right tabular-nums`}
-            />
-          </Field>
+          <Form.Item
+            name="magnitude"
+            label="Hệ số nhân"
+            extra="Ví dụ 2 là nhu cầu gấp đôi bình thường."
+            rules={[{ required: true, message: 'Nhập hệ số nhân lớn hơn 0.' }]}
+          >
+            <InputNumber<string> stringMode min="0.01" max="1000" step="0.5" className="w-full!" />
+          </Form.Item>
         )}
 
         {fields.wards && (
-          <fieldset className="grid gap-2">
-            <legend className="font-semibold text-ink-soft">Phường bị ảnh hưởng</legend>
+          <Form.Item name="ward_ids" label="Phường bị ảnh hưởng">
             <WardPicker
               wards={wards}
-              selected={current.ward_ids}
-              onChange={(ward_ids) => set({ ward_ids })}
               emptyMeans="Chưa chọn phường nào: sự kiện áp cho cả vùng của kịch bản."
             />
-          </fieldset>
+          </Form.Item>
         )}
 
-        <label className="flex items-center gap-2 font-semibold text-ink-soft">
-          <input
-            type="checkbox"
-            checked={current.is_active}
-            onChange={(event) => set({ is_active: event.currentTarget.checked })}
-            className="size-4"
-          />
-          Bật sự kiện này
-        </label>
-      </form>
+        <Form.Item name="is_active" valuePropName="checked">
+          <Checkbox>Bật sự kiện này</Checkbox>
+        </Form.Item>
+      </Form>
     </Modal>
   )
 }
 
-/** Trạm nhiều nên không tải hết: gõ chữ rồi bấm tìm, backend trả về tối đa 20 trạm. */
-function StationPicker({
-  stationId,
-  stationName,
-  onPick,
-}: {
-  stationId: string
-  stationName?: string
-  onPick: (id: string) => void
-}) {
-  const [search, setSearch] = useState('')
-  const [found, setFound] = useState<{ id: string; name: string }[]>([])
-  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
+type Option = { value: string; label: string }
 
-  async function run() {
-    setState('loading')
+/** Trạm nhiều nên không tải hết: gõ chữ, antd gọi API tìm, chọn xong trả về id. */
+function StationSelect({
+  stationName,
+  value,
+  onChange,
+}: {
+  stationName?: string
+  value?: string
+  onChange?: (id: string) => void
+}) {
+  const [options, setOptions] = useState<Option[]>(
+    value ? [{ value, label: stationName ?? 'Trạm đang chọn' }] : [],
+  )
+  const [loading, setLoading] = useState(false)
+
+  async function search(text: string) {
+    setLoading(true)
     try {
-      const page = await listStations({ search: search.trim() || undefined, page_size: 20 })
-      setFound(page.items.map((station) => ({ id: station.id, name: nameOf(station) })))
-      setState('idle')
+      const page = await listStations({ search: text.trim() || undefined, page_size: 20 })
+      setOptions(page.items.map((station) => ({ value: station.id, label: nameOf(station) })))
     } catch {
-      setState('error')
+      setOptions([])
+    } finally {
+      setLoading(false)
     }
   }
 
-  // Trạm đang chọn có thể không nằm trong kết quả tìm, nên phải thêm vào danh sách chọn.
-  const options = found.some((station) => station.id === stationId)
-    ? found
-    : stationId
-      ? [{ id: stationId, name: stationName ?? 'Trạm đang chọn' }, ...found]
-      : found
-
   return (
-    <fieldset className="grid gap-2">
-      <legend className="font-semibold text-ink-soft">Trạm bị ảnh hưởng</legend>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="event-station-search">
-          Tìm trạm theo tên
-        </label>
-        <input
-          id="event-station-search"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-          placeholder="Tìm trạm theo tên"
-          className={`${inputClass} w-56`}
-        />
-        <Button onClick={() => void run()} disabled={state === 'loading'}>
-          {state === 'loading' ? 'Đang tìm…' : 'Tìm trạm'}
-        </Button>
-      </div>
-      {state === 'error' && (
-        <p role="alert" className="text-sm text-danger">
-          Không tìm được trạm, thử lại sau.
-        </p>
-      )}
-      <select
-        aria-label="Trạm bị ảnh hưởng"
-        value={stationId}
-        onChange={(event) => onPick(event.currentTarget.value)}
-        className={inputClass}
-      >
-        <option value="">— Chọn trạm —</option>
-        {options.map((station) => (
-          <option key={station.id} value={station.id}>
-            {station.name}
-          </option>
-        ))}
-      </select>
-      {options.length === 0 && state === 'idle' && (
-        <p className="text-sm text-muted">Gõ tên trạm rồi bấm Tìm trạm.</p>
-      )}
-    </fieldset>
+    <Select
+      showSearch
+      filterOption={false}
+      placeholder="Gõ tên trạm để tìm"
+      value={value}
+      loading={loading}
+      options={options}
+      onSearch={(text) => void search(text)}
+      onChange={(id: string) => onChange?.(id)}
+      notFoundContent={loading ? 'Đang tìm…' : 'Không có trạm nào khớp'}
+    />
   )
 }

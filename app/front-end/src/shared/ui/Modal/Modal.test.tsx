@@ -1,26 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Modal } from './Modal'
-
-const render = (props: Partial<Parameters<typeof Modal>[0]> = {}) =>
-  renderToStaticMarkup(
-    <Modal open title="Thêm kịch bản" onClose={() => {}} {...props}>
-      <p>Nội dung</p>
-    </Modal>,
-  )
+import { MODAL_WIDTH } from './size'
 
 describe('Modal', () => {
   it('mặc định rộng cỡ xl, vì form hai cột cần chỗ', () => {
-    expect(render()).toContain('w-[min(64rem,calc(100vw-2rem))]')
+    expect(MODAL_WIDTH.xl).toBe(1024)
+    expect(MODAL_WIDTH.sm).toBeLessThan(MODAL_WIDTH.xl)
   })
 
-  it('hộp thoại hỏi lại một câu thì đặt cỡ nhỏ hơn', () => {
-    const html = render({ size: 'sm' })
-    expect(html).toContain('w-[min(28rem,calc(100vw-2rem))]')
-    expect(html).not.toContain('w-[min(64rem,calc(100vw-2rem))]')
-  })
-
+  // Hộp thoại của antd vẽ qua portal nên không có gì trên chuỗi HTML của máy chủ;
+  // phần kiểm được ở đây là: đóng thì không dựng cây con, để form bên trong bắt đầu sạch.
   it('đóng thì không vẽ gì', () => {
-    expect(render({ open: false })).toBe('')
+    const html = renderToStaticMarkup(
+      <Modal open={false} title="Thêm kịch bản" onClose={() => {}}>
+        <p>Nội dung</p>
+      </Modal>,
+    )
+    expect(html).toBe('')
   })
 })

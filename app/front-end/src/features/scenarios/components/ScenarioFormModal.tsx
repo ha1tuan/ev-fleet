@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Checkbox, Col, Form, Input, InputNumber, Row, Select } from 'antd'
 import type { Category } from '@/features/categories'
 import type { Ward } from '@/features/wards'
 import { Button } from '@/shared/ui/Button'
 import { Modal } from '@/shared/ui/Modal'
-import { bodyOf, codeOf, validateForm, type ScenarioForm } from '../model/scenarioForm'
+import { bodyOf, codeOf, formValuesOf, type ScenarioForm, type ScenarioFormValues } from '../model/scenarioForm'
 import type { CreateScenarioBody, UpdateScenarioBody } from '../model/types'
-import { Field } from './Field'
 import { WardPicker } from './WardPicker'
 
 type Props = {
@@ -21,10 +21,9 @@ type Props = {
   onUpdate: (id: string, body: UpdateScenarioBody) => void
 }
 
-const inputClass =
-  'min-h-9 rounded-lg border border-line-strong px-3 py-1.5 text-ink focus-visible:border-action'
+const CODE_PATTERN = /^[a-z][a-z0-9_]*$/
 
-/** Trang gắn `key` mới mỗi lần mở, nên state bên trong luôn bắt đầu từ `initial`. */
+/** Trang gắn `key` mới mỗi lần mở, nên form luôn bắt đầu từ `initial`. */
 export function ScenarioFormModal({
   id,
   initial,
@@ -36,25 +35,22 @@ export function ScenarioFormModal({
   onCreate,
   onUpdate,
 }: Props) {
-  const [current, setForm] = useState(initial)
-  const [error, setError] = useState<string | null>(null)
+  const [form] = Form.useForm<ScenarioForm>()
   /** Người dùng đã tự gõ mã thì thôi tự sinh, không giật mã họ vừa sửa. */
   const [codeTouched, setCodeTouched] = useState(false)
   const creating = id === undefined
-  const set = (change: Partial<ScenarioForm>) => setForm({ ...current, ...change })
 
-  /** Mã tự sinh từ tên khi thêm mới. Sửa kịch bản thì giữ nguyên mã cũ. */
-  const setName = (name: string) =>
-    set(creating && !codeTouched ? { name, code: codeOf(name) } : { name })
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const found = validateForm(current)
-    setError(found)
-    if (found) return
-    const body = bodyOf(current)
+  const onFinish = (values: ScenarioFormValues) => {
+    const body = bodyOf(formValuesOf(initial, values))
     if (creating) onCreate(body)
     else onUpdate(id, body)
+  }
+
+  /** Mã tự sinh từ tên khi thêm mới. Sửa kịch bản thì giữ nguyên mã cũ. */
+  const onValuesChange = (changed: Partial<ScenarioForm>) => {
+    if (changed.code !== undefined) setCodeTouched(true)
+    if (changed.name !== undefined && creating && !codeTouched)
+      form.setFieldValue('code', codeOf(changed.name))
   }
 
   return (
@@ -67,117 +63,105 @@ export function ScenarioFormModal({
           <Button tone="ghost" onClick={onClose} disabled={busy}>
             Hủy
           </Button>
-          <Button tone="primary" type="submit" form="scenario-form" disabled={busy}>
-            {busy ? 'Đang lưu…' : 'Lưu'}
+          <Button tone="primary" type="submit" form="scenario-form" loading={busy}>
+            Lưu
           </Button>
         </>
       }
     >
-      <form id="scenario-form" className="grid gap-4" onSubmit={submit} noValidate>
-        {error && (
-          <p role="alert" className="rounded-lg bg-hover px-3 py-2 font-medium text-danger">
-            {error}
-          </p>
-        )}
-
-        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
-          <Field label="Tên kịch bản">
-            <input
-              value={current.name}
-              onChange={(event) => setName(event.currentTarget.value)}
-              className={inputClass}
-            />
-          </Field>
-          <Field
-            label="Mã"
-            hint={
-              creating
-                ? 'Tự sinh từ tên, sửa được. Chữ thường, số và gạch dưới.'
-                : 'Chữ thường, số và gạch dưới.'
-            }
-          >
-            <input
-              value={current.code}
-              onChange={(event) => {
-                setCodeTouched(true)
-                set({ code: event.currentTarget.value })
-              }}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Bối cảnh">
-            <select
-              value={current.context_code}
-              onChange={(event) => set({ context_code: event.currentTarget.value })}
-              className={inputClass}
+      <Form
+        id="scenario-form"
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        initialValues={initial}
+        onFinish={onFinish}
+        onValuesChange={onValuesChange}
+      >
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item
+              name="name"
+              label="Tên kịch bản"
+              rules={[
+                { required: true, message: 'Nhập tên kịch bản.' },
+                { max: 200, message: 'Tên dài quá 200 ký tự.' },
+              ]}
             >
-              <option value="">— Chọn bối cảnh —</option>
-              {contexts.map((context) => (
-                <option key={context.code} value={context.code}>
-                  {context.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Số cuốc cả ngày">
-            <input
-              inputMode="numeric"
-              value={current.trip_count}
-              onChange={(event) => set({ trip_count: event.currentTarget.value })}
-              className={inputClass}
-            />
-          </Field>
-        </div>
+              <Input placeholder="Ví dụ: Ngày mưa cao điểm" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="code"
+              label="Mã"
+              extra={creating ? 'Tự sinh từ tên, sửa được.' : undefined}
+              rules={[
+                { required: true, message: 'Nhập mã kịch bản.' },
+                {
+                  pattern: CODE_PATTERN,
+                  message: 'Mã chỉ gồm chữ thường, số và gạch dưới, bắt đầu bằng chữ cái.',
+                },
+                { max: 50, message: 'Mã dài quá 50 ký tự.' },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="context_code"
+              label="Bối cảnh"
+              rules={[{ required: true, message: 'Chọn bối cảnh của kịch bản.' }]}
+            >
+              <Select
+                placeholder="Chọn bối cảnh"
+                options={contexts.map((context) => ({ value: context.code, label: context.name }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="trip_count"
+              label="Số cuốc cả ngày"
+              rules={[{ required: true, message: 'Nhập số cuốc cả ngày.' }]}
+            >
+              {/* Giá trị vẫn là chuỗi để dùng chung `bodyOf` với phần còn lại của form. */}
+              <InputNumber<string>
+                stringMode
+                min="0"
+                max="10000000"
+                step="100"
+                className="w-full!"
+              />
+            </Form.Item>
+          </Col>
+        </Row>
 
-        <Field label="Mô tả">
-          <textarea
-            rows={2}
-            value={current.description}
-            onChange={(event) => set({ description: event.currentTarget.value })}
-            className={inputClass}
-          />
-        </Field>
+        <Form.Item name="description" label="Mô tả" rules={[{ max: 1000, message: 'Mô tả dài quá 1000 ký tự.' }]}>
+          <Input.TextArea rows={2} />
+        </Form.Item>
 
-        <label className="flex items-center gap-2 font-semibold text-ink-soft">
-          <input
-            type="checkbox"
-            checked={current.is_active}
-            onChange={(event) => set({ is_active: event.currentTarget.checked })}
-            className="size-4"
-          />
-          Sử dụng kịch bản này
-        </label>
+        <Form.Item name="is_active" valuePropName="checked">
+          <Checkbox>Sử dụng kịch bản này</Checkbox>
+        </Form.Item>
 
-        <fieldset className="grid gap-2">
-          <legend className="font-semibold text-ink-soft">Số xe mỗi loại</legend>
-          <p className="text-sm text-muted">Để trống hoặc 0 là không có loại xe đó.</p>
-          <div className="grid grid-cols-3 items-start gap-x-4 gap-y-3">
+        <Form.Item label="Số xe mỗi loại" extra="Để trống hoặc 0 là không có loại xe đó.">
+          <Row gutter={16}>
             {vehicleTypes.map((type) => (
-              <label key={type.code} className="grid content-start gap-1">
-                <span className="text-body">{type.name}</span>
-                <input
-                  inputMode="numeric"
-                  value={current.counts[type.code] ?? ''}
-                  onChange={(event) =>
-                    set({ counts: { ...current.counts, [type.code]: event.currentTarget.value } })
-                  }
-                  className={`${inputClass} text-right tabular-nums`}
-                />
-              </label>
+              <Col span={8} key={type.code}>
+                <Form.Item name={['counts', type.code]} label={type.name} noStyle={false}>
+                  <InputNumber<string> stringMode min="0" className="w-full!" />
+                </Form.Item>
+              </Col>
             ))}
-          </div>
-        </fieldset>
+          </Row>
+        </Form.Item>
 
-        <fieldset className="grid gap-2">
-          <legend className="font-semibold text-ink-soft">Vùng áp dụng</legend>
-          <WardPicker
-            wards={wards}
-            selected={current.ward_ids}
-            onChange={(ward_ids) => set({ ward_ids })}
-            emptyMeans="Chưa chọn phường nào: kịch bản áp cho cả Hà Nội."
-          />
-        </fieldset>
-      </form>
+        <Form.Item name="ward_ids" label="Vùng áp dụng">
+          <WardPicker wards={wards} emptyMeans="Chưa chọn phường nào: kịch bản áp cho cả Hà Nội." />
+        </Form.Item>
+      </Form>
     </Modal>
   )
 }

@@ -1,2 +1,3 @@
 export { Modal } from './Modal'
-export type { ModalSize } from './Modal'
+export { MODAL_WIDTH } from './size'
+export type { ModalSize } from './size'

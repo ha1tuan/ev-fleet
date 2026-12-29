@@ -114,3 +114,34 @@ export function bodyOf(form: ScenarioForm): CreateScenarioBody {
     ward_ids: [...form.ward_ids],
   }
 }
+
+/** Giá trị thô của `Form` antd: ô số để trống trả `null`, ô chưa dựng trả `undefined`. */
+export type ScenarioFormValues = Partial<{
+  [K in Exclude<keyof ScenarioForm, 'counts'>]: ScenarioForm[K] | null
+}> & { counts?: Record<string, string | null | undefined> | null }
+
+/**
+ * Gộp giá trị antd trả về với giá trị ban đầu, rồi dọn `null` để `bodyOf` dùng được.
+ * `undefined` là trường không có trên form (giữ giá trị cũ), còn `null` là người dùng đã xóa
+ * trắng ô đó — hai cái khác nhau, nhập nhèm là tự điền lại số cũ sau lưng người dùng.
+ */
+export function formValuesOf(initial: ScenarioForm, values: ScenarioFormValues): ScenarioForm {
+  const text = <K extends keyof ScenarioForm>(key: K, fallback: string) =>
+    values[key as keyof ScenarioFormValues] === undefined
+      ? fallback
+      : ((values[key as keyof ScenarioFormValues] as string | null) ?? '')
+  const counts = { ...initial.counts, ...(values.counts ?? {}) }
+
+  return {
+    code: text('code', initial.code),
+    name: text('name', initial.name),
+    description: text('description', initial.description),
+    context_code: text('context_code', initial.context_code),
+    trip_count: text('trip_count', initial.trip_count),
+    is_active: values.is_active ?? initial.is_active,
+    counts: Object.fromEntries(
+      Object.entries(counts).map(([code, value]) => [code, value ?? '']),
+    ),
+    ward_ids: values.ward_ids ?? initial.ward_ids,
+  }
+}
