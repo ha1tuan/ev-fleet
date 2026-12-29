@@ -23,8 +23,11 @@ class SettingsError(Exception):
 
 
 def _starts_with(*schemes: str) -> AfterValidator:
-    def check(value: SecretStr) -> SecretStr:
-        if not value.get_secret_value().startswith(schemes):
+    """Dùng cho cả `SecretStr` (chuỗi kết nối) và `str` (địa chỉ không phải bí mật)."""
+
+    def check[T: (SecretStr, str)](value: T) -> T:
+        text = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if not text.startswith(schemes):
             raise ValueError("sai dạng")
         return value
 
@@ -40,6 +43,9 @@ class Settings(BaseModel):
     redis_url: Annotated[SecretStr, _starts_with("redis://", "rediss://")] | None = Field(
         default=None, validate_default=True
     )
+
+    # Địa chỉ GraphHopper không phải bí mật, nên là `str`: nó cần hiện trong log khi dịch vụ chết.
+    graphhopper_url: Annotated[str, _starts_with("http://", "https://")] = "http://127.0.0.1:8989"
 
     @field_validator("redis_url")
     @classmethod

@@ -8,6 +8,7 @@ import asyncio
 import logging
 import sys
 
+import httpx
 import psycopg
 import uvicorn
 from redis.exceptions import RedisError
@@ -22,8 +23,15 @@ HOST = "127.0.0.1"
 PORT = 8000
 
 
-async def check_connections(settings: Settings) -> dict[str, str | None]:
-    """Tên dịch vụ -> lỗi, `None` là kết nối được."""
+async def check_connections(
+    settings: Settings, *, include_graphhopper: bool = False
+) -> dict[str, str | None]:
+    """Tên dịch vụ -> lỗi, `None` là kết nối được.
+
+    `include_graphhopper` chỉ bật cho `--check`. Đường khởi động không kiểm GraphHopper:
+    `main` thoát khi có bất kỳ lỗi nào, nên kiểm ở đó sẽ làm API chết theo dịch vụ bản đồ,
+    trong khi phần còn lại vẫn phải chạy được và tìm đường chỉ trả 503.
+    """
     results: dict[str, str | None] = {"PostgreSQL": None}
     try:
         dsn = settings.database_url.get_secret_value()
@@ -31,6 +39,15 @@ async def check_connections(settings: Settings) -> dict[str, str | None]:
             await conn.execute("SELECT 1")
     except psycopg.Error as exc:
         results["PostgreSQL"] = str(exc).strip()
+
+    if include_graphhopper:
+        results["GraphHopper"] = None
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                response = await client.get(f"{settings.graphhopper_url}/health")
+                response.raise_for_status()
+        except httpx.HTTPError as exc:
+            results["GraphHopper"] = str(exc).strip() or type(exc).__name__
 
     if settings.cache_backend == "memory":
         return results
@@ -72,7 +89,7 @@ def main() -> None:
         raise SystemExit(str(exc)) from None
     # psycopg async không chạy với ProactorEventLoop, loop mặc định trên Windows.
     with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
-        results = runner.run(check_connections(settings))
+        results = runner.run(check_connections(settings, include_graphhopper=args.check))
         print(f"Cache: {settings.cache_backend}")
         for service, error in results.items():
             print(f"{service}: {'kết nối được' if error is None else f'LỖI - {error}'}", flush=True)
