@@ -33,8 +33,10 @@ public record ListWardsRequest(int page, int pageSize, String search, String sor
         int checkedPage = PageLimits.page(page, wrong);
         int checkedPageSize = PageLimits.pageSize(pageSize, wrong);
         String checkedSearch = PageLimits.search(search, wrong);
-        String checkedSortBy = PageLimits.sortBy(sortBy, SORT_BY_VALUES, wrong);
+        // sort_dir truoc sort_by: PageRequest cua ban Python khai bao sort_dir, con sort_by la
+        // truong moi cua lop con, nen Pydantic xep sort_dir len truoc.
         String checkedSortDir = PageLimits.sortDir(sortDir, wrong);
+        String checkedSortBy = PageLimits.sortBy(sortBy, SORT_BY_VALUES, wrong);
         // Pydantic xep loi "truong thua" sau loi cua cac truong da khai bao.
         wrong.addAll(unknownParams);
         if (!wrong.isEmpty()) {

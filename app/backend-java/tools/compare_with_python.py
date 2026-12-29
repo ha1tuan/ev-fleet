@@ -35,6 +35,27 @@ CASES = [
     "/api/v1/wards?page=0&page_size=0&sort_dir=up",  # sai ba cho
     "/api/v1/wards/",                                # dau gach cuoi
     "/api/v1/wards?search=" + "a" * 101,             # sai
+    "/api/v1/wards?sort_by=zzz&sort_dir=zzz",        # sai ca hai, kiem thu tu sort_dir truoc
+    "/api/v1/categories",
+    "/api/v1/categories?page=2&page_size=3",
+    "/api/v1/categories?sort_by=name&sort_dir=desc",
+    "/api/v1/categories?sort_by=code",
+    "/api/v1/categories?group=vehicle_type",
+    "/api/v1/categories?group=station_status&sort_by=sort_order",
+    "/api/v1/categories?group=khong_co_nhom_nay",
+    "/api/v1/categories?group=",                     # chuoi rong, khong phai bo loc
+    "/api/v1/categories?search=xe",
+    "/api/v1/categories?search=%C3%B4%20t%C3%B4",    # search=ô tô
+    "/api/v1/categories?search=%25",                 # search=%
+    "/api/v1/categories?group=vehicle_type&search=xe&sort_by=code&sort_dir=desc&page_size=2",
+    "/api/v1/categories?page_size=101",              # sai
+    "/api/v1/categories?page=0",                     # sai
+    "/api/v1/categories?sort_by=group_code",         # sai
+    "/api/v1/categories?sort_dir=up",                # sai
+    "/api/v1/categories?group=" + "a" * 51,          # sai
+    "/api/v1/categories?sort_by=zzz&sort_dir=zzz",   # sai ca hai, kiem thu tu
+    "/api/v1/categories?unknown=1&page=0",           # sai hai cho
+    "/api/v1/categories/",                           # dau gach cuoi
     "/khong-co-duong-nay",                           # 404
 ]
 

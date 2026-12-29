@@ -94,7 +94,7 @@ for f in app/db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; 
 (cd app/agent && PYTHONPATH=src python src/main.py)
 ```
 
-Backend bản Java (mới có khung, chưa có endpoint nghiệp vụ):
+Backend bản Java (khung xong, đã chuyển `GET /wards` và `GET /categories`):
 
 ```bash
 # API Java ở http://127.0.0.1:8080. Cần JDK 21; Maven tải sẵn bằng ./mvnw

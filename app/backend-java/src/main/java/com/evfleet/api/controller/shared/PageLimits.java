@@ -54,6 +54,21 @@ public final class PageLimits {
         return raw;
     }
 
+    /**
+     * Bo loc dang chuoi, chi do do dai.
+     *
+     * <p>Khac {@link #search(String, List)}: ban Python khong cat khoang trang va khong doi chuoi
+     * rong thanh {@code null} cho cac bo loc nay, nen {@code ?group=} la loc theo chuoi rong chu
+     * khong phai bo loc.
+     */
+    public static String text(String raw, int maxLength, String field, List<String> wrong) {
+        if (raw != null && raw.length() > maxLength) {
+            wrong.add(field);
+            return null;
+        }
+        return raw;
+    }
+
     /** Cot sap xep: moi module cho phep mot tap rieng. */
     public static String sortBy(String raw, List<String> allowed, List<String> wrong) {
         if (!allowed.contains(raw)) {

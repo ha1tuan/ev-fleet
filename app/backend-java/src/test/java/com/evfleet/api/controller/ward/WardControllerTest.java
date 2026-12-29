@@ -48,6 +48,7 @@ class WardControllerTest {
         useCase = new SpyUseCase();
         mvc =
                 MockMvcBuilders.standaloneSetup(new WardController(useCase))
+                        .setMessageConverters(com.evfleet.testsupport.JsonConverters.snakeCase())
                         .setControllerAdvice(new ApiExceptionHandler())
                         .addInterceptors(new StrictQueryInterceptor())
                         .build();

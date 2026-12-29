@@ -2,7 +2,7 @@
 
 > Mức cao hơn (phạm vi, các khối, công nghệ, hiện trạng): [hld.md](hld.md).
 
-Backend điều phối sạc và đổi pin cho đội xe điện. API **đang chạy** bằng Python (FastAPI) theo Clean Architecture, **đang chuyển sang Java 21 + Spring Boot** ở `app/backend-java/` (chưa có code, xem mục 8 của [hld.md](hld.md)). Agent viết bằng Python (LangGraph), chọn trạm và viết lý do cho đề xuất; agent **giữ nguyên Python**. Backend và agent là hai tiến trình riêng, chỉ trao đổi qua Redis Streams, không gọi HTTP và không import code của nhau.
+Backend điều phối sạc và đổi pin cho đội xe điện. API **đang chạy** bằng Python (FastAPI) theo Clean Architecture, **đang chuyển sang Java 21 + Spring Boot** ở `app/backend-java/` (khung xong, 2/21 endpoint, xem mục 8 của [hld.md](hld.md)). Agent viết bằng Python (LangGraph), chọn trạm và viết lý do cho đề xuất; agent **giữ nguyên Python**. Backend và agent là hai tiến trình riêng, chỉ trao đổi qua Redis Streams, không gọi HTTP và không import code của nhau.
 
 ## Cây thư mục
 
@@ -10,7 +10,7 @@ Backend điều phối sạc và đổi pin cho đội xe điện. API **đang c
 app/contracts/openapi.yaml       hợp đồng API, nguồn để sinh model Pydantic
 app/db/                          schema.sql và sql/, nguồn duy nhất của cấu trúc database (DB first)
 app/backend/                     API và nghiệp vụ bản Python, cây thư mục nằm trong app/backend/CLAUDE.md
-app/backend-java/                API và nghiệp vụ bản Java (CHƯA TẠO)
+app/backend-java/                API và nghiệp vụ bản Java (khung + GET /wards, GET /categories)
 app/agent/src/                   consumer, infrastructure, orchestration/{graphs,nodes,session,state}
 app/agent/tests/e2e_worker.py    worker cho test luồng sự kiện, không phải test pytest
 ```

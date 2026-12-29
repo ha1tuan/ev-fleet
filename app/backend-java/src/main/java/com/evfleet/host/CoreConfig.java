@@ -1,5 +1,8 @@
 package com.evfleet.host;
 
+import com.evfleet.core.application.category.CategoryRepository;
+import com.evfleet.core.application.category.CategoryService;
+import com.evfleet.core.application.category.CategoryUseCase;
 import com.evfleet.core.application.shared.ports.Cache;
 import com.evfleet.core.application.shared.ports.Transactor;
 import com.evfleet.core.application.ward.WardRepository;
@@ -10,6 +13,7 @@ import com.evfleet.core.infrastructure.cache.MemoryCache;
 import com.evfleet.core.infrastructure.cache.RedisCache;
 import com.evfleet.core.infrastructure.persistence.Routines;
 import com.evfleet.core.infrastructure.persistence.SpringTransactor;
+import com.evfleet.core.infrastructure.repositories.category.CategoryRepositoryImpl;
 import com.evfleet.core.infrastructure.repositories.ward.WardRepositoryImpl;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
@@ -66,6 +70,17 @@ public class CoreConfig {
         uri.setTimeout(REDIS_TIMEOUT);
         log.info("cache tren Redis, dung chung khoa voi ban Python");
         return new RedisCache(RedisClient.create(uri), codec);
+    }
+
+    @Bean
+    public CategoryRepository categoryRepository(Routines routines, JsonCodec codec) {
+        return new CategoryRepositoryImpl(routines, codec);
+    }
+
+    @Bean
+    public CategoryUseCase categoryUseCase(
+            CategoryRepository repository, Transactor transactor, Cache cache) {
+        return new CategoryService(repository, transactor, cache);
     }
 
     @Bean
