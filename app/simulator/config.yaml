@@ -1,0 +1,33 @@
+# Cấu hình simulator. Biến môi trường đè lên mọi giá trị ở đây, xem src/config/settings.py.
+
+# Địa chỉ DE nhận dữ liệu. Đổi sang DE thật chỉ cần sửa dòng này.
+de_grpc_addr: 127.0.0.1:50051
+# Backend, dùng để chụp danh sách trạm sạc và tủ đổi pin.
+be_base_url: http://127.0.0.1:8080
+
+# Nhịp phát: một gói cho cả đội mỗi chừng này giây.
+tick_seconds: 1.0
+
+# Vùng bản đồ cắt ra để chạy SUMO: west, south, east, north. Mặc định quanh Hồ Hoàn Kiếm.
+bbox: [105.8300, 21.0100, 105.8700, 21.0450]
+
+# Dưới ngưỡng này coi là yếu pin; sạc tới ngưỡng kia thì đi tiếp.
+soc_low_pct: 20
+soc_target_pct: 80
+
+# Xe tự tìm trạm khi yếu pin. Tắt khi backend biết điều phối.
+self_dispatch: true
+
+# Thời gian một chiếc xe đứng ở tủ để đổi pin, tính bằng giây.
+swap_seconds: 180
+
+# Mở cửa sổ sumo-gui thay vì chạy ngầm.
+use_gui: false
+
+# Trần hàng đợi gửi đi; đầy thì bỏ bản tin cũ nhất.
+queue_max: 10000
+
+# Số xe mỗi loại, mã loại khớp danh mục vehicle_type của backend.
+fleet:
+  car: 20
+  motorbike: 20
