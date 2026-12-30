@@ -45,14 +45,13 @@ services:
     command: ["-c", "/data/config.yml", "-i", "/data/hanoi.osm.pbf", "-o", "/data/graph-cache"]
     restart: unless-stopped
 
-  # API bản Java. Chỉ chạy khi gọi kèm --profile api.
-  # Bản Python vẫn chạy ngoài Docker ở cổng 8000, hai bản dùng chung database và cache.
-  api-java:
+  # API. Chỉ chạy khi gọi kèm --profile api; lúc phát triển thì dùng ./mvnw spring-boot:run.
+  api:
     profiles: ["api"]
     build:
-      context: ./backend-java
-    image: evfleet/api-java:dev
-    container_name: evfleet-api-java
+      context: ./back-end
+    image: evfleet/api:dev
+    container_name: evfleet-api
     ports:
       # Chưa có đăng nhập nên chỉ mở ra máy nội bộ, giống khi chạy bằng ./mvnw.
       - "127.0.0.1:8080:8080"
