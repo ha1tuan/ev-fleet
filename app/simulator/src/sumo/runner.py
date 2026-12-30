@@ -5,6 +5,7 @@ Chỗ duy nhất trong simulator biết tới SUMO. Tầng `domain` không nhìn
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import random
@@ -22,6 +23,8 @@ SUMO_TOOLS_CANDIDATES = ("/usr/share/sumo/tools", "/usr/local/share/sumo/tools")
 BATTERY_PARAM = "device.battery.actualBatteryCapacity"
 MAX_BATTERY_PARAM = "device.battery.maximumBatteryCapacity"
 IDLE_SPEED_MPS = 0.05
+# Số lần bốc lại đích khi đích vừa bốc không tới được từ chỗ xe đang đứng.
+TARGET_TRIES = 12
 
 
 def _import_traci():
@@ -77,6 +80,15 @@ class SumoRunner:
         if self._started:
             return
         binary = "sumo-gui" if self._settings.use_gui else "sumo"
+        # traci.start in "Retrying in 1 seconds" thẳng ra stdout, mà stdout là chỗ NDJSON đi ra.
+        with contextlib.redirect_stdout(sys.stderr):
+            self._start_traci(binary)
+        self._started = True
+        self._require_geo_projection()
+        self._declare_types()
+        self._spawn_fleet()
+
+    def _start_traci(self, binary: str) -> None:
         self._traci.start(
             [
                 binary,
@@ -89,10 +101,6 @@ class SumoRunner:
                 "--device.battery.probability", "1",
             ]
         )
-        self._started = True
-        self._require_geo_projection()
-        self._declare_types()
-        self._spawn_fleet()
 
     def _require_geo_projection(self) -> None:
         """Mạng đường không có phép chiếu thì toạ độ đổi ra là số mét thô, không phải lat/lng.
@@ -154,18 +162,40 @@ class SumoRunner:
             for _ in range(count):
                 number += 1
                 self._add_vehicle(f"EV-{number:04d}", code, edges)
+        if not self._type_of:
+            raise RuntimeError("Không thả được xe nào: mạng đường quá rời rạc hoặc fleet rỗng")
 
-    def _add_vehicle(self, vehicle_id: str, code: str, edges: list[str]) -> None:
+    def _pick_trip(self, edges: list[str]) -> tuple[str, str] | None:
+        """Cặp cạnh đi được từ đầu này tới đầu kia. Mạng đường OSM có nhiều mảnh rời nhau."""
+        for _ in range(TARGET_TRIES):
+            start, target = self._rng.choice(edges), self._rng.choice(edges)
+            if start == target:
+                continue
+            try:
+                route = self._traci.simulation.findRoute(start, target)
+            except self._traci.TraCIException:
+                continue
+            if route.edges:
+                return start, target
+        return None
+
+    def _add_vehicle(self, vehicle_id: str, code: str, edges: list[str], soc_pct_before: float | None = None) -> bool:
+        """Thả một xe. Không tìm được chuyến đi được thì bỏ xe đó, không làm vỡ cả đội."""
+        trip = self._pick_trip(edges)
+        if trip is None:
+            log.warning("Bỏ %s: không bốc được cặp cạnh nối nhau sau %d lần", vehicle_id, TARGET_TRIES)
+            return False
+        start, target = trip
         vtype = self._types[code]
-        route_id = f"route_{vehicle_id}"
-        self._traci.route.add(route_id, [self._rng.choice(edges)])
+        route_id = f"r_{vehicle_id}_{int(self._traci.simulation.getTime())}"
+        self._traci.route.add(route_id, [start])
         self._traci.vehicle.add(vehicle_id, route_id, typeID=f"evfleet_{code}", departLane="best")
-        self._traci.vehicle.setParameter(
-            vehicle_id, BATTERY_PARAM, str(vtype.capacity_wh * vtype.random_initial_soc(self._rng) / 100.0)
-        )
-        self._traci.vehicle.changeTarget(vehicle_id, self._rng.choice(edges))
+        percent = soc_pct_before if soc_pct_before is not None else vtype.random_initial_soc(self._rng)
+        self._traci.vehicle.setParameter(vehicle_id, BATTERY_PARAM, str(vtype.capacity_wh * percent / 100.0))
+        self._traci.vehicle.changeTarget(vehicle_id, target)
         self._type_of[vehicle_id] = code
         self._activity[vehicle_id] = Activity.DRIVING
+        return True
 
     def _respawn_arrived(self) -> None:
         """Xe tới đích thì cho nó một đích mới, để đội xe không cạn dần."""
@@ -177,19 +207,7 @@ class SumoRunner:
             code = self._type_of.get(vehicle_id)
             if code is None:
                 continue
-            soc_before = self._soc_of.pop(vehicle_id, None)
-            self._traci.route.add(f"route_{vehicle_id}_{self._traci.simulation.getTime():.0f}", [self._rng.choice(edges)])
-            self._add_vehicle_again(vehicle_id, code, edges, soc_before)
-
-    def _add_vehicle_again(self, vehicle_id: str, code: str, edges: list[str], soc_before: float | None) -> None:
-        vtype = self._types[code]
-        route_id = f"r_{vehicle_id}_{int(self._traci.simulation.getTime())}"
-        self._traci.route.add(route_id, [self._rng.choice(edges)])
-        self._traci.vehicle.add(vehicle_id, route_id, typeID=f"evfleet_{code}", departLane="best")
-        remaining = vtype.capacity_wh * (soc_before if soc_before is not None else vtype.random_initial_soc(self._rng)) / 100.0
-        self._traci.vehicle.setParameter(vehicle_id, BATTERY_PARAM, str(remaining))
-        self._traci.vehicle.changeTarget(vehicle_id, self._rng.choice(edges))
-        self._activity[vehicle_id] = Activity.DRIVING
+            self._add_vehicle(vehicle_id, code, edges, self._soc_of.pop(vehicle_id, None))
 
     # ---- đọc trạng thái ----
 

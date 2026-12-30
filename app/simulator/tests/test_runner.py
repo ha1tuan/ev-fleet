@@ -145,3 +145,38 @@ def test_reroute_of_unknown_vehicle_returns_false(runner):
     runner.start()
     runner.step()
     assert runner.reroute_to("EV-9999", 21.0, 105.0) is False
+
+
+def test_a_whole_fleet_starts_without_unreachable_routes():
+    """40 xe thả ngẫu nhiên: mọi đích phải tới được, nếu không SUMO ném 'has no valid route'."""
+    if not HANOI_NET.exists():
+        pytest.skip("chua dung build/hanoi.net.xml")
+    from sumo.runner import SumoRunner
+
+    runner = SumoRunner(
+        settings=Settings(fleet={"car": 40}), vehicle_types={"car": CAR}, net_file=HANOI_NET, seed=3
+    )
+    try:
+        runner.start()
+        for _ in range(30):
+            runner.step()
+        assert len(runner.sample_vehicles()) > 30
+    finally:
+        runner.close()
+
+
+def test_start_keeps_stdout_clean(capsys):
+    """NDJSON đi ra stdout, nên traci không được in gì vào đó."""
+    if not HANOI_NET.exists():
+        pytest.skip("chua dung build/hanoi.net.xml")
+    from sumo.runner import SumoRunner
+
+    runner = SumoRunner(
+        settings=Settings(fleet={"car": 2}), vehicle_types={"car": CAR}, net_file=HANOI_NET, seed=11
+    )
+    try:
+        runner.start()
+        runner.step()
+    finally:
+        runner.close()
+    assert capsys.readouterr().out == ""
