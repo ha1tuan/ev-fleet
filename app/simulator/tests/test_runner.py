@@ -180,3 +180,45 @@ def test_start_keeps_stdout_clean(capsys):
     finally:
         runner.close()
     assert capsys.readouterr().out == ""
+
+
+def test_respawned_vehicle_forgets_its_old_station(runner):
+    """Xe bị SUMO xoá rồi thả lại phải quên trạm cũ: bản tin không được mang station_id lạc."""
+    runner.start()
+    runner.step()
+    vehicle_id = runner.sample_vehicles()[0].vehicle_id
+    runner.set_activity(vehicle_id, Activity.CHARGING, "st-cu")
+    assert next(s for s in runner.sample_vehicles() if s.vehicle_id == vehicle_id).station_id == "st-cu"
+    runner.respawn(vehicle_id)
+    runner.step()
+    sample = next((s for s in runner.sample_vehicles() if s.vehicle_id == vehicle_id), None)
+    if sample is not None:
+        assert sample.station_id == ""
+        assert sample.activity is not Activity.CHARGING
+
+
+def test_removed_vehicle_leaves_nothing_behind(runner):
+    runner.start()
+    runner.step()
+    vehicle_id = runner.sample_vehicles()[0].vehicle_id
+    runner.set_activity(vehicle_id, Activity.CHARGING, "st-cu")
+    runner.remove(vehicle_id)
+    assert runner.remembered(vehicle_id) == {}
+
+
+def test_simulation_clock_advances_with_each_step(runner):
+    runner.start()
+    before = runner.sim_time_seconds()
+    for _ in range(10):
+        runner.step()
+    assert runner.sim_time_seconds() == pytest.approx(before + 10.0, abs=0.001)
+
+
+def test_route_ids_do_not_collide_within_one_second(runner):
+    """tick_seconds < 1: hai lần thả lại trong cùng một giây mô phỏng không được trùng route_id."""
+    runner.start()
+    runner.step()
+    vehicle_id = runner.sample_vehicles()[0].vehicle_id
+    runner.respawn(vehicle_id)
+    runner.respawn(vehicle_id)
+    runner.step()

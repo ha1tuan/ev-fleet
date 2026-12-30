@@ -38,6 +38,8 @@ def rules_from(settings: Settings) -> SimulationRules:
         soc_target_pct=settings.soc_target_pct,
         self_dispatch=settings.self_dispatch,
         swap_seconds=settings.swap_seconds,
+        charge_speedup=settings.charge_speedup,
+        to_station_timeout_seconds=settings.to_station_timeout_seconds,
         schema_version=settings.schema_version,
     )
 

@@ -15,11 +15,20 @@ bbox: [105.8300, 21.0100, 105.8700, 21.0450]
 soc_low_pct: 20
 soc_target_pct: 80
 
-# Xe tự tìm trạm khi yếu pin. Tắt khi backend biết điều phối.
+# Xe trong SUMO tự tìm trạm khi yếu pin, nhờ vậy trạm và tủ pin mới đầy vơi thật. Đây là hành vi
+# của xe mô phỏng, không phải lệnh điều phối: bản tin gửi đi vẫn chỉ là trạng thái. Đặt false khi
+# hệ thống của bạn tự điều xe.
 self_dispatch: true
 
 # Thời gian một chiếc xe đứng ở tủ để đổi pin, tính bằng giây.
 swap_seconds: 180
+
+# Nhân thời gian sạc lên bấy nhiêu lần. Sạc thật 50 kWh ở trụ 11 kW mất gần ba giờ mô phỏng,
+# tức hàng nghìn nhịp xe đứng chặn làn. Đặt 1.0 nếu muốn đúng thời gian thật.
+charge_speedup: 60
+
+# Quá chừng này giây mô phỏng mà chưa tới trạm thì bỏ trạm đó, đi tiếp.
+to_station_timeout_seconds: 600
 
 # Mở cửa sổ sumo-gui thay vì chạy ngầm.
 use_gui: false

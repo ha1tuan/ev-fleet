@@ -111,8 +111,8 @@ def test_null_port_counts_are_treated_as_zero(tmp_path):
     assert stations[0].power_kw_per_port > 0
 
 
-def test_cabinet_with_more_full_batteries_than_slots_is_dropped(tmp_path):
-    """Dữ liệu backend lệch không được làm vỡ cả lần nạp."""
+def test_cabinet_with_more_full_batteries_than_slots_is_clamped(tmp_path):
+    """Dữ liệu backend lệch thì kẹp số ngăn, vẫn phát bản tin; bỏ hẳn tủ là mất dữ liệu thật."""
     path = tmp_path / "stations.json"
     path.write_text(
         json.dumps([{
@@ -121,9 +121,27 @@ def test_cabinet_with_more_full_batteries_than_slots_is_dropped(tmp_path):
         }]),
         encoding="utf-8",
     )
-    stations, cabinets = load_snapshot(path)
-    assert (stations, cabinets) == ([], [])
+    _stations, cabinets = load_snapshot(path)
+    assert (cabinets[0].slots_total, cabinets[0].batteries_full) == (9, 9)
 
 
 def test_missing_snapshot_file_gives_empty_lists(tmp_path):
     assert load_snapshot(tmp_path / "khong-co.json") == ([], [])
+
+
+def test_cabinet_with_missing_slot_count_is_kept_not_dropped(tmp_path):
+    """`batteries_total` null mà `free` có số: giữ tủ, kẹp số ngăn lên cho vừa.
+
+    Bỏ hẳn tủ nghĩa là một tủ đổi pin có thật biến mất khỏi telemetry mà không ai biết.
+    """
+    path = tmp_path / "stations.json"
+    path.write_text(
+        json.dumps([{
+            "id": CABINET_ID, "kind": "swap", "status": "operational", "lat": 21.05, "lng": 105.87,
+            "batteries_total": None, "free": 5,
+        }]),
+        encoding="utf-8",
+    )
+    _stations, cabinets = load_snapshot(path)
+    assert len(cabinets) == 1
+    assert cabinets[0].slots_total >= cabinets[0].batteries_full == 5

@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from config.settings import Settings
-from domain.battery import soc_pct
+from domain.battery import drain_wh, soc_pct
 from domain.events import Activity, VehicleSample
 from domain.vehicle_types import VehicleType
 
@@ -76,6 +76,8 @@ class SumoRunner:
         # Phần trăm pin lần đọc gần nhất, theo từng xe. Phải nằm trong instance:
         # để ở mức lớp thì hai phiên SUMO dùng chung một bảng.
         self._soc_of: dict[str, float] = {}
+        self._distance_of: dict[str, float] = {}
+        self._route_counter = 0
 
     # ---- vòng đời ----
 
@@ -191,7 +193,8 @@ class SumoRunner:
             return False
         start, target = trip
         vtype = self._types[code]
-        route_id = f"r_{vehicle_id}_{int(self._traci.simulation.getTime())}"
+        self._route_counter += 1
+        route_id = f"r_{vehicle_id}_{self._route_counter}"
         self._traci.route.add(route_id, [start])
         self._traci.vehicle.add(vehicle_id, route_id, typeID=f"evfleet_{code}", departLane="best")
         percent = soc_pct_before if soc_pct_before is not None else vtype.random_initial_soc(self._rng)
@@ -199,6 +202,8 @@ class SumoRunner:
         self._traci.vehicle.changeTarget(vehicle_id, target)
         self._type_of[vehicle_id] = code
         self._activity[vehicle_id] = Activity.DRIVING
+        self._station_of.pop(vehicle_id, None)
+        self._distance_of.pop(vehicle_id, None)
         return True
 
     def _respawn_arrived(self) -> None:
@@ -255,7 +260,7 @@ class SumoRunner:
         return Activity.IDLE if speed <= IDLE_SPEED_MPS else Activity.DRIVING
 
     def _read_battery(self, vehicle_id: str) -> float:
-        """Đọc pin từ device.battery. Không ra số thì báo một lần rồi suy từ loại xe."""
+        """Đọc pin từ device.battery; không ra số thì tính theo quãng đường đã đi."""
         raw = self._traci.vehicle.getParameter(vehicle_id, BATTERY_PARAM)
         try:
             return float(raw)
@@ -263,8 +268,19 @@ class SumoRunner:
             if not self._fallback_warned:
                 log.warning("device.battery không cho số dùng được (%r), chạy bản rút lui", raw)
                 self._fallback_warned = True
-            code = self._type_of[vehicle_id]
-            return self._types[code].capacity_wh * self._soc_of.get(vehicle_id, 100.0) / 100.0
+            return self._battery_from_distance(vehicle_id)
+
+    def _battery_from_distance(self, vehicle_id: str) -> float:
+        """Bản rút lui của mục 7.4: tụt tuyến tính theo mét đã chạy kể từ lần đọc trước."""
+        vtype = self._types[self._type_of[vehicle_id]]
+        remaining = vtype.capacity_wh * self._soc_of.get(vehicle_id, 100.0) / 100.0
+        try:
+            travelled = float(self._traci.vehicle.getDistance(vehicle_id))
+        except self._traci.TraCIException:
+            return remaining
+        step = max(0.0, travelled - self._distance_of.get(vehicle_id, travelled))
+        self._distance_of[vehicle_id] = travelled
+        return max(0.0, remaining - drain_wh(step, vtype))
 
     # ---- điều khiển ----
 
@@ -317,5 +333,32 @@ class SumoRunner:
             self._traci.vehicle.remove(vehicle_id)
         except self._traci.TraCIException:
             return
-        self._type_of.pop(vehicle_id, None)
-        self._activity.pop(vehicle_id, None)
+        self._forget(vehicle_id)
+
+    def respawn(self, vehicle_id: str) -> None:
+        """Xoá rồi thả lại ngay, giữ nguyên mã xe. Dùng trong test."""
+        code = self._type_of.get(vehicle_id)
+        if code is None:
+            return
+        with contextlib.suppress(self._traci.TraCIException):
+            self._traci.vehicle.remove(vehicle_id)
+        self._add_vehicle(vehicle_id, code, self._drivable_edges())
+
+    def _forget(self, vehicle_id: str) -> None:
+        for bookkeeping in (self._type_of, self._activity, self._station_of, self._soc_of, self._distance_of):
+            bookkeeping.pop(vehicle_id, None)
+
+    def remembered(self, vehicle_id: str) -> dict[str, object]:
+        """Những gì runner còn nhớ về một xe. Rỗng nghĩa là đã dọn sạch."""
+        found: dict[str, object] = {}
+        for name, bookkeeping in (
+            ("type", self._type_of), ("activity", self._activity),
+            ("station", self._station_of), ("soc", self._soc_of), ("distance", self._distance_of),
+        ):
+            if vehicle_id in bookkeeping:
+                found[name] = bookkeeping[vehicle_id]
+        return found
+
+    def sim_time_seconds(self) -> float:
+        """Giờ trong mô phỏng, tính bằng giây. Khác hẳn đồng hồ máy khi chạy nhanh hoặc chậm."""
+        return float(self._traci.simulation.getTime())

@@ -17,6 +17,7 @@ def to_dict(sample: Sample, batch: Batch) -> dict[str, Any]:
         "schema_version": batch.schema_version,
         "batch_id": batch.batch_id,
         "sent_at": batch.sent_at,
+        "event_time": batch.event_time or batch.sent_at,
         "kind": KINDS[type(sample)],
     }
     for key, value in asdict(sample).items():

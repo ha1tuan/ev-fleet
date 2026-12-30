@@ -30,10 +30,14 @@ class Settings:
     bbox: tuple[float, float, float, float] = DEFAULT_BBOX
     soc_low_pct: float = 20.0
     soc_target_pct: float = 80.0
+    # Simulator là bên điều khiển xe chạy trong SUMO, nên mặc định BẬT: xe yếu pin tự tìm trạm
+    # để trạm và tủ pin đầy vơi thật. Tắt khi hệ thống ngoài tự điều xe.
     self_dispatch: bool = True
     use_gui: bool = False
     queue_max: int = 10_000
     swap_seconds: float = 180.0
+    charge_speedup: float = 60.0
+    to_station_timeout_seconds: float = 600.0
     schema_version: int = 1
     fleet: dict[str, int] = field(default_factory=lambda: {"car": 20, "motorbike": 20})
 
@@ -49,6 +53,8 @@ ENV_NAMES = {
     "use_gui": "SIM_USE_GUI",
     "queue_max": "SIM_QUEUE_MAX",
     "swap_seconds": "SIM_SWAP_SECONDS",
+    "charge_speedup": "SIM_CHARGE_SPEEDUP",
+    "to_station_timeout_seconds": "SIM_TO_STATION_TIMEOUT_SECONDS",
 }
 
 
@@ -125,6 +131,8 @@ def _kind_of(name: str) -> Any:
         "soc_low_pct": float,
         "soc_target_pct": float,
         "swap_seconds": float,
+        "charge_speedup": float,
+        "to_station_timeout_seconds": float,
         "queue_max": int,
         "schema_version": int,
         "self_dispatch": bool,

@@ -62,10 +62,15 @@ Sample = VehicleSample | ChargingSample | SwapSample
 
 @dataclass(frozen=True)
 class Batch:
-    """Một nhịp: mọi bản tin sinh ra trong bước này."""
+    """Một nhịp: mọi bản tin sinh ra trong bước này.
+
+    `event_time` là giờ TRONG mô phỏng, `sent_at` là giờ máy lúc gói rời simulator. Hai cái tách
+    nhau vì mô phỏng có thể chạy nhanh hơn hoặc chậm hơn thời gian thật.
+    """
 
     batch_id: str
     sent_at: str
+    event_time: str = ""
     samples: list[Sample] = field(default_factory=list)
     schema_version: int = 1
 
@@ -80,3 +85,9 @@ class SimulationRules:
     self_dispatch: bool = True
     swap_seconds: float = 180.0
     schema_version: int = 1
+    # Quá chừng này giây mô phỏng mà chưa tới trạm thì thôi, đi tiếp. Không có hạn này thì xe
+    # được gửi tới một trạm không tới được sẽ kẹt ở TO_STATION vĩnh viễn.
+    to_station_timeout_seconds: float = 600.0
+    # Sạc 50 kWh ở trụ 11 kW mất gần ba giờ mô phỏng, tức hàng nghìn nhịp xe đứng chặn làn.
+    # Nhân thời gian sạc lên cho demo xem được. 1.0 là đúng thời gian thật.
+    charge_speedup: float = 60.0

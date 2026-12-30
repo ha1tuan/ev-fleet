@@ -101,8 +101,9 @@ class GrpcSink:
     def send(self, batch: Batch) -> None:
         """Bỏ vào hàng đợi rồi về ngay. Không chạm tới mạng ở đây."""
         self._schema_version = batch.schema_version
+        event_time = batch.event_time or batch.sent_at
         for index, sample in enumerate(batch.samples):
-            self._queue.put(to_event(sample, f"{batch.batch_id}-{index}", batch.sent_at))
+            self._queue.put(to_event(sample, f"{batch.batch_id}-{index}", event_time))
 
     def close(self) -> None:
         self._stop.set()

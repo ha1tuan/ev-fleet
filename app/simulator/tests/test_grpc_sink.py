@@ -202,3 +202,23 @@ def test_unresolvable_host_does_not_kill_the_worker():
         assert sink.is_running() is True
     finally:
         sink.close()
+
+
+def test_event_time_is_the_simulation_clock_not_the_send_time():
+    """Hợp đồng: `event_time` là giờ trong mô phỏng, `sent_at` là giờ gói rời simulator."""
+    server = Server()
+    sink = GrpcSink(server.addr, queue_max=100)
+    try:
+        sink.send(
+            Batch(
+                batch_id="b1",
+                sent_at="2026-12-30T04:12:33.480Z",
+                event_time="2026-12-30T02:00:00.000Z",
+                samples=batch().samples,
+            )
+        )
+        assert wait_until(lambda: len(server.service.received) == 3)
+        assert {event.event_time for event in server.service.received} == {"2026-12-30T02:00:00.000Z"}
+    finally:
+        sink.close()
+        server.stop()

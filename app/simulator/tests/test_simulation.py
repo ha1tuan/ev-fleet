@@ -28,9 +28,14 @@ class FakeRunner:
         self.energy = []
         self.activities = []
         self.steps = 0
+        self.sim_seconds = 0.0
 
     def step(self):
         self.steps += 1
+        self.sim_seconds += 1.0
+
+    def sim_time_seconds(self):
+        return self.sim_seconds
 
     def sample_vehicles(self):
         return list(self._samples)
@@ -164,7 +169,8 @@ def test_full_vehicle_leaves_the_port_and_drives_on():
 def test_vehicle_waits_in_line_when_every_port_is_taken():
     station = charging(lat=21.0285, lng=105.8542, ports_total=1)
     station.claim_port("EV-9999")
-    runner = FakeRunner([vehicle(soc_pct=15.0, activity=Activity.TO_STATION, station_id="st-1")])
+    occupying = vehicle("EV-9999", soc_pct=40.0, activity=Activity.CHARGING, station_id="st-1")
+    runner = FakeRunner([occupying, vehicle(soc_pct=15.0, activity=Activity.TO_STATION, station_id="st-1")])
     Simulation(runner, [station], [], RULES).tick()
     assert station.queue_len() == 1
     assert runner.activities[-1][1] is Activity.QUEUEING
@@ -173,7 +179,8 @@ def test_vehicle_waits_in_line_when_every_port_is_taken():
 def test_station_sample_mirrors_the_station_state():
     station = charging(ports_total=4)
     station.claim_port("EV-0009")
-    batch = Simulation(FakeRunner([]), [station], [], RULES).tick()
+    plugged_in = vehicle("EV-0009", soc_pct=40.0, activity=Activity.CHARGING, station_id="st-1")
+    batch = Simulation(FakeRunner([plugged_in]), [station], [], RULES).tick()
     sample = next(s for s in batch.samples if isinstance(s, ChargingSample))
     assert (sample.ports_total, sample.ports_free, sample.ports_charging) == (4, 3, 1)
     assert sample.power_kw == pytest.approx(11.0)
@@ -213,3 +220,84 @@ def test_ndjson_line_uses_snake_case_and_batch_fields():
     assert line["source"] == "simulator"
     assert line["schema_version"] == 1
     assert line["sent_at"].endswith("Z")
+
+
+# ---- những lỗi người soát tìm ra ----
+
+
+def test_energy_is_not_multiplied_by_the_number_of_vehicles():
+    """Trạm phải nhích thời gian ĐÚNG MỘT LẦN mỗi nhịp, dù có bao nhiêu xe đang cắm.
+
+    Trước đây `_keep_charging` gọi `station.tick()` một lần cho mỗi xe, mà `tick()` lại phát
+    năng lượng cho mọi xe, nên N xe thì mỗi xe nhận N phần.
+    """
+    station = charging(lat=21.0285, lng=105.8542, ports_total=3)
+    samples = [vehicle(f"EV-000{n}", soc_pct=15.0, activity=Activity.CHARGING, station_id="st-1") for n in (1, 2, 3)]
+    for sample in samples:
+        station.claim_port(sample.vehicle_id)
+    runner = FakeRunner(samples)
+    # charge_speedup = 1.0 để con số so sánh là năng lượng thật của một giây ở trụ 11 kW.
+    Simulation(runner, [station], [], replace(RULES, charge_speedup=1.0)).tick()
+    assert len(runner.energy) == 3
+    per_vehicle = dict(runner.energy)
+    assert per_vehicle["EV-0001"] == pytest.approx(11_000.0 / 3_600.0)
+
+
+def test_station_releases_the_port_of_a_vehicle_that_vanished():
+    """Xe biến mất lúc đang sạc thì trụ phải được nhả, nếu không trạm hết trụ vĩnh viễn."""
+    station = charging(lat=21.0285, lng=105.8542, ports_total=2)
+    station.claim_port("EV-0001")
+    sim = Simulation(FakeRunner([]), [station], [], RULES)
+    sim.tick()
+    assert station.ports_charging() == 0
+    assert station.free_ports() == 2
+
+
+def test_queue_drops_a_vehicle_that_left_the_simulation():
+    station = charging(lat=21.0285, lng=105.8542, ports_total=1)
+    station.claim_port("EV-0009")
+    station.enqueue("EV-0001")
+    Simulation(FakeRunner([]), [station], [], RULES).tick()
+    assert station.queue_len() == 0
+
+
+def test_cabinet_queue_drops_a_vehicle_that_left():
+    cab = cabinet(batteries_full=0)
+    cab.enqueue("EV-0001")
+    Simulation(FakeRunner([]), [], [cab], RULES).tick()
+    assert cab.queue_len() == 0
+
+
+def test_vehicle_that_never_reaches_the_station_gives_up():
+    """Trạm nằm xa tuyến xe chạy được: quá hạn thì về DRIVING, không kẹt TO_STATION mãi mãi."""
+    far_station = charging(lat=21.20, lng=106.00)
+    runner = FakeRunner([vehicle(soc_pct=15.0, activity=Activity.TO_STATION, station_id="st-1")])
+    sim = Simulation(runner, [far_station], [], replace(RULES, to_station_timeout_seconds=3.0))
+    for _ in range(4):
+        sim.tick()
+    assert (runner.activities[-1][0], runner.activities[-1][1]) == ("EV-0001", Activity.DRIVING)
+
+
+def test_a_vehicle_called_in_from_the_queue_is_routed_and_resumed():
+    """Gọi xe đầu hàng vào mà không đổi tuyến thì nó đứng yên mãi ở chỗ cũ."""
+    station = charging(lat=21.0285, lng=105.8542, ports_total=1)
+    station.claim_port("EV-0001")
+    station.enqueue("EV-0002")
+    waiting = vehicle("EV-0002", soc_pct=15.0, activity=Activity.QUEUEING, station_id="st-1")
+    full = vehicle("EV-0001", soc_pct=85.0, activity=Activity.CHARGING, station_id="st-1")
+    runner = FakeRunner([full, waiting])
+    Simulation(runner, [station], [], RULES).tick()
+    assert ("EV-0002", station.lat, station.lng) in runner.rerouted
+    assert "EV-0002" in runner.resumed
+
+
+def test_event_time_comes_from_simulation_clock_not_the_wall_clock():
+    """Hợp đồng ghi `event_time` là giờ trong mô phỏng; đồng hồ máy lệch tuỳ ý với nó."""
+    from datetime import datetime
+
+    runner = FakeRunner([vehicle()])
+    runner.sim_seconds = 7_200.0
+    batch = Simulation(runner, [], [], RULES).tick()
+    assert batch.event_time.endswith("Z")
+    ahead = datetime.fromisoformat(batch.event_time) - datetime.fromisoformat(batch.sent_at)
+    assert ahead.total_seconds() == pytest.approx(7_201.0, abs=1.0)

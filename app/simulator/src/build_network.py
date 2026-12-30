@@ -83,11 +83,16 @@ def plan_build(source_pbf: Path | None = None, build_dir: Path | None = None) ->
 
 
 def cut_area(plan: BuildPlan, bbox: tuple[float, float, float, float]) -> None:
-    """Cắt những con đường nằm trong hộp ra một file XML cho netconvert đọc.
+    """Cắt những con đường nằm trọn trong hộp ra một file XML cho netconvert đọc.
 
     Chỉ giữ way có thẻ `highway`: sông ngòi và ranh giới hành chính không phải đường cho xe chạy.
-    `ForwardReferenceWriter` tự kéo theo mọi nút mà way nhắc tới, kể cả nút nằm hơi ngoài hộp,
-    nếu không thì con đường bị cụt và netconvert bỏ luôn.
+
+    Giữ way khi **mọi** nút của nó nằm trong hộp, không phải khi có một nút nào đó nằm trong.
+    Cách lỏng kia kéo theo cả quốc lộ chỉ chạm hộp rồi chạy tiếp hàng chục cây số.
+
+    Hai lượt, viết bằng `SimpleWriter` chứ không dùng `ForwardReferenceWriter`: writer đó kéo
+    theo cả những way khác dùng chung nút với way mình giữ, và cứ thế lan ra — đo được là mạng
+    đường phình từ hộp 4x4 km lên 54x37 km, tức cả tỉnh.
     """
     import osmium  # noqa: PLC0415 — thư viện nặng, chỉ cần khi thật sự cắt bản đồ
 
@@ -97,16 +102,24 @@ def cut_area(plan: BuildPlan, bbox: tuple[float, float, float, float]) -> None:
     def inside(location) -> bool:
         return west <= location.lon <= east and south <= location.lat <= north
 
-    writer = osmium.ForwardReferenceWriter(str(plan.area_xml), str(plan.source_pbf), back_references=True)
-    try:
-        processor = osmium.FileProcessor(str(plan.source_pbf)).with_locations("flex_mem")
-        for obj in processor:
-            if not isinstance(obj, osmium.osm.Way) or "highway" not in obj.tags:
-                continue
-            if any(node.location.valid() and inside(node.location) for node in obj.nodes):
+    # Lượt 1: chọn way, nhớ luôn những nút chúng nhắc tới.
+    keep_ways: set[int] = set()
+    keep_nodes: set[int] = set()
+    for obj in osmium.FileProcessor(str(plan.source_pbf)).with_locations("flex_mem"):
+        if not isinstance(obj, osmium.osm.Way) or "highway" not in obj.tags:
+            continue
+        locations = [node.location for node in obj.nodes if node.location.valid()]
+        if locations and all(inside(location) for location in locations):
+            keep_ways.add(obj.id)
+            keep_nodes.update(node.ref for node in obj.nodes)
+
+    # Lượt 2: ghi đúng những gì đã chọn, không hơn.
+    with osmium.SimpleWriter(str(plan.area_xml)) as writer:
+        for obj in osmium.FileProcessor(str(plan.source_pbf)):
+            if isinstance(obj, osmium.osm.Node) and obj.id in keep_nodes:
+                writer.add_node(obj)
+            elif isinstance(obj, osmium.osm.Way) and obj.id in keep_ways:
                 writer.add_way(obj)
-    finally:
-        writer.close()
 
 
 def run_netconvert(plan: BuildPlan) -> None:

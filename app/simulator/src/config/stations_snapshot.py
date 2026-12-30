@@ -112,11 +112,21 @@ def _station(row: dict[str, Any]) -> ChargingStation:
 
 
 def _cabinet(row: dict[str, Any]) -> SwapCabinet:
+    """Dữ liệu BE lệch thì kẹp, không bỏ tủ.
+
+    `batteries_total` của backend là `nullable`; để nó về 0 trong khi `free` có số thì
+    `SwapCabinet` ném lỗi và cả cái tủ biến mất khỏi telemetry. Thà báo số đã kẹp còn hơn im.
+    """
+    full = int(_number(row.get("free")))
+    slots = int(_number(row.get("batteries_total")))
+    if slots < full:
+        log.warning("Tủ %s: batteries_total=%s nhỏ hơn free=%s, kẹp lên %s", row.get("id"), slots, full, full)
+        slots = full
     return SwapCabinet(
         station_id=row["id"],
         lat=_number(row["lat"]),
         lng=_number(row["lng"]),
-        slots_total=int(_number(row.get("batteries_total"))),
-        batteries_full=int(_number(row.get("free"))),
+        slots_total=slots,
+        batteries_full=full,
         charge_seconds=_number(row.get("charge_seconds"), DEFAULT_CHARGE_SECONDS) or DEFAULT_CHARGE_SECONDS,
     )

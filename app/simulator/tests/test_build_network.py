@@ -77,9 +77,50 @@ def test_cut_area_keeps_only_roads_inside_the_box(tmp_path):
     assert len(kept["nodes"]) == 2
 
 
+def test_cut_area_drops_a_road_with_one_end_far_outside(tmp_path):
+    """Con đường vắt qua biên kéo theo cả đầu kia, có khi cách hộp hàng chục cây số.
+
+    Giữ nó thì mạng đường phình ra khỏi hộp và xe rải quá mỏng, không còn giao thông để mô phỏng.
+    """
+    path = tmp_path / "hanoi.osm.pbf"
+    with osmium.SimpleWriter(str(path)) as writer:
+        writer.add_node(osmium.osm.mutable.Node(id=1, location=(105.845, 21.025)))
+        writer.add_node(osmium.osm.mutable.Node(id=2, location=(106.500, 21.500)))
+        writer.add_way(
+            osmium.osm.mutable.Way(id=10, nodes=[1, 2], tags={"highway": "trunk", "name": "vat-qua-bien"})
+        )
+    plan = plan_build(source_pbf=path, build_dir=tmp_path / "build")
+    cut_area(plan, bbox=(105.84, 21.02, 105.86, 21.04))
+    assert read_osm(plan.area_xml)["ways"] == []
+
+
 def test_cut_area_skips_ways_without_highway_tag(tmp_path):
     """Ranh giới hành chính, sông ngòi nằm trong hộp cũng không phải đường cho xe chạy."""
     source = write_two_roads(tmp_path, tag_inside=("waterway", "river"))
     plan = plan_build(source_pbf=source, build_dir=tmp_path / "build")
     cut_area(plan, bbox=(105.84, 21.02, 105.86, 21.04))
     assert read_osm(plan.area_xml)["ways"] == []
+
+
+def test_cut_area_does_not_follow_a_shared_node_out_of_the_box(tmp_path):
+    """Con đường ngoài hộp dùng chung một nút với con đường trong hộp không được kéo theo.
+
+    Đây là cách mạng đường phình từ 4x4 km lên cả tỉnh: đi theo nút dùng chung thì lan mãi.
+    """
+    path = tmp_path / "hanoi.osm.pbf"
+    with osmium.SimpleWriter(str(path)) as writer:
+        writer.add_node(osmium.osm.mutable.Node(id=1, location=(105.845, 21.025)))
+        writer.add_node(osmium.osm.mutable.Node(id=2, location=(105.850, 21.030)))
+        writer.add_node(osmium.osm.mutable.Node(id=3, location=(106.500, 21.500)))
+        writer.add_way(
+            osmium.osm.mutable.Way(id=10, nodes=[1, 2], tags={"highway": "residential", "name": "trong-hop"})
+        )
+        # Dùng chung nút 2, nhưng đầu kia ở tận đâu.
+        writer.add_way(
+            osmium.osm.mutable.Way(id=11, nodes=[2, 3], tags={"highway": "trunk", "name": "lan-ra-xa"})
+        )
+    plan = plan_build(source_pbf=path, build_dir=tmp_path / "build")
+    cut_area(plan, bbox=(105.84, 21.02, 105.86, 21.04))
+    kept = read_osm(plan.area_xml)
+    assert kept["ways"] == ["trong-hop"]
+    assert 3 not in kept["nodes"]

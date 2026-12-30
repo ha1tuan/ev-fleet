@@ -65,6 +65,15 @@ class ChargingStation:
     def queue_len(self) -> int:
         return len(self._queue)
 
+    def vehicles_here(self) -> list[str]:
+        """Mọi xe trạm đang nhớ: đang cắm hoặc đang xếp hàng."""
+        return [*self._charging, *self._queue]
+
+    def forget(self, vehicle_id: str) -> None:
+        """Quên hẳn một xe: nhả trụ và rút khỏi hàng. Dùng khi xe rời mô phỏng."""
+        self.release(vehicle_id)
+        self._queue = [waiting for waiting in self._queue if waiting != vehicle_id]
+
     def power_kw(self) -> float:
         """Tổng công suất đang rút, chỉ tính trụ có xe."""
         return self.ports_charging() * self.power_kw_per_port
@@ -124,6 +133,12 @@ class SwapCabinet:
 
     def queue_len(self) -> int:
         return len(self._queue)
+
+    def vehicles_here(self) -> list[str]:
+        return list(self._queue)
+
+    def forget(self, vehicle_id: str) -> None:
+        self._queue = [waiting for waiting in self._queue if waiting != vehicle_id]
 
     def tick(self, seconds: float) -> None:
         """Viên pin nào sạc đủ `charge_seconds` thì thành pin đầy."""

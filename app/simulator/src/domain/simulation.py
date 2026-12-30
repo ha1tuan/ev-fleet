@@ -9,9 +9,10 @@ Tắt bằng `SimulationRules.self_dispatch = False`.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from domain.dispatch import choose_station, distance_m
@@ -26,6 +27,8 @@ from domain.events import (
 )
 from domain.stations import ChargingStation, SwapCabinet
 
+log = logging.getLogger(__name__)
+
 # Coi là "đã tới trạm" khi còn cách chừng này mét.
 ARRIVED_WITHIN_M = 120.0
 
@@ -34,6 +37,7 @@ class Runner(Protocol):
     """Những gì `Simulation` cần ở bộ chạy mô phỏng. `SumoRunner` hiện thực đúng bộ này."""
 
     def step(self) -> None: ...
+    def sim_time_seconds(self) -> float: ...
     def sample_vehicles(self) -> list[VehicleSample]: ...
     def reroute_to(self, vehicle_id: str, lat: float, lng: float) -> bool: ...
     def park(self, vehicle_id: str) -> None: ...
@@ -44,6 +48,12 @@ class Runner(Protocol):
 
 def _now_rfc3339() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _sim_rfc3339(started_at: datetime, sim_seconds: float) -> str:
+    """Giờ trong mô phỏng: mốc lúc khởi động cộng số giây mô phỏng đã trôi."""
+    moment = started_at + timedelta(seconds=sim_seconds)
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 class Simulation:
@@ -59,7 +69,9 @@ class Simulation:
         self._cabinets = {cabinet.station_id: cabinet for cabinet in cabinets}
         self._rules = rules
         self._swap_started_at: dict[str, float] = {}
+        self._to_station_since: dict[str, float] = {}
         self._elapsed = 0.0
+        self._started_at = datetime.now(UTC)
 
     # ---- một nhịp ----
 
@@ -68,9 +80,10 @@ class Simulation:
         self._elapsed += self._rules.tick_seconds
 
         vehicles = self._runner.sample_vehicles()
+        self._forget_vehicles_that_left({sample.vehicle_id for sample in vehicles})
         for vehicle in vehicles:
             self._handle(vehicle)
-        self._charge_cabinets()
+        self._advance_stations()
 
         samples: list[Sample] = list(self._runner.sample_vehicles())
         samples += [self._station_sample(station) for station in self._stations.values()]
@@ -78,9 +91,25 @@ class Simulation:
         return Batch(
             batch_id=str(uuid.uuid4()),
             sent_at=_now_rfc3339(),
+            event_time=_sim_rfc3339(self._started_at, self._runner.sim_time_seconds()),
             samples=samples,
             schema_version=self._rules.schema_version,
         )
+
+    def _forget_vehicles_that_left(self, alive: set[str]) -> None:
+        """Xe không còn trong mô phỏng thì nhả trụ và rời hàng đợi.
+
+        Không có bước này, một chiếc xe biến mất lúc đang sạc sẽ giữ trụ vĩnh viễn, và hàng đợi
+        phình dần bằng những chiếc xe đã đi nơi khác.
+        """
+        targets: list[ChargingStation | SwapCabinet] = [*self._stations.values(), *self._cabinets.values()]
+        for target in targets:
+            for vehicle_id in target.vehicles_here():
+                if vehicle_id not in alive:
+                    target.forget(vehicle_id)
+        for bookkeeping in (self._swap_started_at, self._to_station_since):
+            for vehicle_id in [key for key in bookkeeping if key not in alive]:
+                bookkeeping.pop(vehicle_id, None)
 
     # ---- xử lý từng xe ----
 
@@ -101,6 +130,7 @@ class Simulation:
         if not self._runner.reroute_to(vehicle.vehicle_id, target.lat, target.lng):
             return
         self._runner.set_activity(vehicle.vehicle_id, Activity.TO_STATION, target.station_id)
+        self._to_station_since[vehicle.vehicle_id] = self._elapsed
 
     def _arrive_if_close(self, vehicle: VehicleSample) -> None:
         target = self._stations.get(vehicle.station_id) or self._cabinets.get(vehicle.station_id)
@@ -108,11 +138,36 @@ class Simulation:
             self._runner.set_activity(vehicle.vehicle_id, Activity.DRIVING)
             return
         if distance_m(vehicle.lat, vehicle.lng, target.lat, target.lng) > ARRIVED_WITHIN_M:
+            self._give_up_if_too_slow(vehicle, target)
             return
+        self._to_station_since.pop(vehicle.vehicle_id, None)
         if isinstance(target, ChargingStation):
             self._start_charging(vehicle, target)
         else:
             self._start_swapping(vehicle, target)
+
+    def _give_up_if_too_slow(self, vehicle: VehicleSample, target: ChargingStation | SwapCabinet) -> None:
+        """Trạm nào không tới được thì bỏ, kẻo xe kẹt mãi trên đường tới nó.
+
+        Hay gặp: `reroute_to` ánh xạ toạ độ trạm sang cạnh gần nhất, mà cạnh đó có khi cách trạm
+        cả cây số — trạm nằm trong lòng ô phố, hoặc trên con đường đã bị netconvert bỏ.
+        """
+        since = self._to_station_since.get(vehicle.vehicle_id)
+        if since is None:
+            self._to_station_since[vehicle.vehicle_id] = self._elapsed
+            return
+        if self._elapsed - since < self._rules.to_station_timeout_seconds:
+            return
+        log.info(
+            "%s bỏ trạm %s: %.0f giây mà vẫn còn cách %.0f m",
+            vehicle.vehicle_id,
+            target.station_id,
+            self._elapsed - since,
+            distance_m(vehicle.lat, vehicle.lng, target.lat, target.lng),
+        )
+        target.forget(vehicle.vehicle_id)
+        self._to_station_since.pop(vehicle.vehicle_id, None)
+        self._leave(vehicle.vehicle_id)
 
     def _start_charging(self, vehicle: VehicleSample, station: ChargingStation) -> None:
         if station.claim_port(vehicle.vehicle_id):
@@ -142,9 +197,6 @@ class Simulation:
             station.release(vehicle.vehicle_id)
             self._let_the_queue_move(station)
             self._leave(vehicle.vehicle_id)
-            return
-        for vehicle_id, wh in station.tick(self._rules.tick_seconds).items():
-            self._runner.add_energy(vehicle_id, wh)
 
     def _keep_swapping(self, vehicle: VehicleSample) -> None:
         cabinet = self._cabinets.get(vehicle.station_id)
@@ -152,7 +204,7 @@ class Simulation:
         if cabinet is None or started is None:
             self._leave(vehicle.vehicle_id)
             return
-        if self._elapsed - started < self._rules.swap_seconds:
+        if self._elapsed - started < self._rules.swap_seconds / self._rules.charge_speedup:
             return
         self._runner.add_energy(vehicle.vehicle_id, 1_000_000.0)  # pin mới, nạp tràn rồi bị kẹp ở đầy
         self._swap_started_at.pop(vehicle.vehicle_id, None)
@@ -162,8 +214,12 @@ class Simulation:
     def _let_the_queue_move(self, target: ChargingStation | SwapCabinet) -> None:
         """Xe đầu hàng được gọi vào, lần `tick` sau nó tự chiếm chỗ."""
         next_vehicle = target.pop_from_queue()
-        if next_vehicle is not None:
-            self._runner.set_activity(next_vehicle, Activity.TO_STATION, target.station_id)
+        if next_vehicle is None:
+            return
+        self._runner.resume(next_vehicle)
+        self._runner.reroute_to(next_vehicle, target.lat, target.lng)
+        self._runner.set_activity(next_vehicle, Activity.TO_STATION, target.station_id)
+        self._to_station_since[next_vehicle] = self._elapsed
 
     def _leave(self, vehicle_id: str) -> None:
         self._runner.resume(vehicle_id)
@@ -171,9 +227,18 @@ class Simulation:
 
     # ---- dựng bản tin trạm ----
 
-    def _charge_cabinets(self) -> None:
+    def _advance_stations(self) -> None:
+        """Nhích thời gian cho trạm và tủ pin ĐÚNG MỘT LẦN mỗi nhịp.
+
+        Gọi trong vòng lặp từng xe là sai: `ChargingStation.tick` phát năng lượng cho mọi xe
+        đang cắm, nên N xe thì mỗi xe nhận N phần.
+        """
+        seconds = self._rules.tick_seconds * self._rules.charge_speedup
+        for station in self._stations.values():
+            for vehicle_id, wh in station.tick(seconds).items():
+                self._runner.add_energy(vehicle_id, wh)
         for cabinet in self._cabinets.values():
-            cabinet.tick(self._rules.tick_seconds)
+            cabinet.tick(seconds)
 
     def _station_sample(self, station: ChargingStation) -> ChargingSample:
         return ChargingSample(

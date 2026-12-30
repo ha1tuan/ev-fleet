@@ -57,7 +57,7 @@ Sửa `config.yaml`, hoặc đè bằng biến môi trường:
 | `SIM_TICK_SECONDS` | `1.0` | Nhịp phát, một gói cho cả đội |
 | `SIM_SOC_LOW_PCT` | `20` | Dưới ngưỡng này coi là yếu pin |
 | `SIM_SOC_TARGET_PCT` | `80` | Sạc tới ngưỡng này thì đi tiếp |
-| `SIM_SELF_DISPATCH` | `true` | Xe tự tìm trạm khi yếu pin |
+| `SIM_SELF_DISPATCH` | `true` | Xe tự tìm trạm khi yếu pin. Xem mục dưới. |
 | `SIM_SWAP_SECONDS` | `180` | Thời gian xe đứng ở tủ để đổi pin |
 | `SIM_QUEUE_MAX` | `10000` | Trần hàng đợi gửi; đầy thì bỏ bản tin cũ nhất |
 | `SIM_USE_GUI` | `false` | Mở `sumo-gui` thay vì chạy ngầm |
@@ -70,11 +70,17 @@ Số xe mỗi loại nằm ở khóa `fleet` trong `config.yaml`; thông số t�
 `TelemetryBatch`: `VehicleState`, `ChargingStationState`, `SwapCabinetState`. Sửa file đó thì
 chạy lại `generate_proto.sh`.
 
-## Luật tự đi sạc
+## Ranh giới: xe chạy ở đây, quyết định điều phối ở ngoài
 
-Backend chưa biết điều phối, nên simulator tự cho xe yếu pin đi tìm trạm gần nhất còn chỗ, xếp
-hàng, sạc hoặc đổi pin rồi chạy tiếp. Nhờ vậy trạm và tủ pin mới đầy vơi thật. Khi backend điều
-phối được thì tắt bằng `self_dispatch: false`.
+Simulator **điều khiển xe di chuyển**: SUMO lo đường đi, tốc độ, đèn, tắc; simulator lo pin, trạm,
+tủ và việc xe ghé trạm. Nhưng thứ nó **phát đi** chỉ là trạng thái quan sát được — xe ở đâu, chạy
+nhanh bao nhiêu, còn bao nhiêu pin, trạm còn mấy trụ trống, tủ còn mấy viên pin đầy. Nó không gửi
+cảnh báo "xe này yếu pin", không gửi lệnh "đi trạm kia". Việc soi dữ liệu rồi điều phối là của bạn.
+
+`self_dispatch` mặc định **bật**: xe yếu pin tự tìm trạm gần nhất còn chỗ, xếp hàng, sạc tới
+`soc_target_pct` rồi chạy tiếp. Đó là hành vi của tài xế mô phỏng, nhờ nó mà số trụ trống và số
+pin đầy mới nhúc nhích thật. Khi hệ thống của bạn tự điều xe thì đặt `self_dispatch: false`; lúc
+đó xe cứ chạy tới cạn pin, trạm đứng yên, trừ khi bạn điều.
 
 ## Kiểm tra
 
