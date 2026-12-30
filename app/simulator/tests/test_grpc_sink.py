@@ -143,6 +143,11 @@ def test_queue_keeps_draining_while_nobody_listens():
 
 
 def test_reconnects_after_server_restart():
+    """DE tắt rồi bật lại: client tự nối lại và dữ liệu MỚI chạy tiếp.
+
+    Bản tin sinh ra trong lúc đứt coi như mất — spec nói rõ không dồn toa phát bù — nên test
+    phải tiếp tục bơm dữ liệu như simulator thật, thay vì chờ một gói cũ nào đó tới nơi.
+    """
     first = Server()
     addr = first.addr
     sink = GrpcSink(addr, queue_max=1_000, retry_max_seconds=1.0)
@@ -150,13 +155,15 @@ def test_reconnects_after_server_restart():
         sink.send(batch())
         assert wait_until(lambda: len(first.service.received) == 3)
         first.stop()
+        assert wait_until(lambda: sink.stats()["connected"] is False, timeout=15)
 
-        for _ in range(3):
-            sink.send(batch())
         again = Server(port=int(addr.rsplit(":", 1)[1]))
         try:
-            sink.send(batch())
-            assert wait_until(lambda: len(again.service.received) > 0, timeout=15)
+            def keep_sending_until_received() -> bool:
+                sink.send(batch())
+                return len(again.service.received) > 0
+
+            assert wait_until(keep_sending_until_received, timeout=20, step=0.2)
         finally:
             again.stop()
     finally:
