@@ -11,6 +11,7 @@ EV Fleet điều phối sạc và đổi pin cho đội xe điện: backend theo
 | `app/back-end/` | API và nghiệp vụ | Java 21, Spring Boot, PostgreSQL, Redis | [app/back-end/CLAUDE.md](app/back-end/CLAUDE.md) |
 | `app/front-end/` | Web điều hành | React, TypeScript, Vite, MapLibre | [app/front-end/CLAUDE.md](app/front-end/CLAUDE.md) |
 | `app/agent/` | Chọn trạm, viết lý do cho đề xuất | Python, LangGraph | mục 3 |
+| `app/simulator/` | Mô phỏng xe, trạm sạc, tủ đổi pin; phát sang DE | Python, SUMO, TraCI, gRPC | [app/simulator/README.md](app/simulator/README.md) |
 | `app/hanoi-map/` | Nền bản đồ và tìm đường Hà Nội | TileServer GL, GraphHopper (Docker) | mục 4 |
 | `app/db/` | Bảng, function, procedure | PostgreSQL | [app/db/CLAUDE.md](app/db/CLAUDE.md) |
 | `app/contracts/` | `openapi.yaml`, hợp đồng API | OpenAPI 3.0 | |
@@ -18,9 +19,9 @@ EV Fleet điều phối sạc và đổi pin cho đội xe điện: backend theo
 
 Các đường dẫn `back-end/`, `db/`, `contracts/`... viết trong tài liệu và comment đều tính từ `app/`. Riêng lệnh thì chạy từ thư mục gốc của repo.
 
-**Hiện trạng:** backend có phần dùng chung, module trạm đọc và ghi, module kịch bản đọc và ghi (11 endpoint của `/scenarios` và `/scenario-events`), endpoint đọc danh mục và đọc xã, phường (`GET /wards`), tìm đường (`GET /routes`) — tổng 21 endpoint, chưa có đăng nhập. Agent là khung thư mục. Web có trang Tổng quan, Bản đồ, ba trang quản lý trạm và trang Kịch bản: trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là dữ liệu mẫu. Số chỗ trống và đang sạc của trạm là **số mô phỏng**, luôn phải ghi rõ trên màn hình.
+**Hiện trạng:** backend có phần dùng chung, module trạm đọc và ghi, module kịch bản đọc và ghi (11 endpoint của `/scenarios` và `/scenario-events`), endpoint đọc danh mục và đọc xã, phường (`GET /wards`), tìm đường (`GET /routes`) — tổng 21 endpoint, chưa có đăng nhập. Agent là khung thư mục. Simulator chạy được: SUMO mô phỏng đội xe ở một vùng lõi Hà Nội, phát trạng thái xe, trạm sạc và tủ đổi pin qua gRPC, **một chiều**, chưa ai nhận ở đầu kia. Web có trang Tổng quan, Bản đồ, ba trang quản lý trạm và trang Kịch bản: trạm, kịch bản, phường và danh mục lấy từ API, còn xe, đề xuất và nhu cầu là dữ liệu mẫu. Số chỗ trống và đang sạc của trạm là **số mô phỏng**, luôn phải ghi rõ trên màn hình.
 
-**Backend đã chuyển xong sang Java 21 + Spring Boot.** Bản Python cũ (`app/backend/`) đã bị xóa sau khi đối chiếu 264 request không còn lệch thật nào; muốn xem lại thì lấy từ lịch sử git, commit cuối còn nó là `c0568bc`. Chi tiết từng giai đoạn: mục 8 của [hld.md](docs/hld.md). Agent giữ nguyên Python + LangGraph. Web, database, Redis, GraphHopper, TileServer GL không đổi. Bộ mô phỏng GPS (Java + Eclipse SUMO, gửi GPS qua gRPC stream) do nhóm khác làm riêng, không nằm trong đợt này.
+**Backend đã chuyển xong sang Java 21 + Spring Boot.** Bản Python cũ (`app/backend/`) đã bị xóa sau khi đối chiếu 264 request không còn lệch thật nào; muốn xem lại thì lấy từ lịch sử git, commit cuối còn nó là `c0568bc`. Chi tiết từng giai đoạn: mục 8 của [hld.md](docs/hld.md). Agent giữ nguyên Python + LangGraph. Web, database, Redis, GraphHopper, TileServer GL không đổi. Bộ mô phỏng nằm trong repo tại `app/simulator/` (Python + Eclipse SUMO, gửi qua gRPC stream).
 
 ## 2. Quy ước chung
 
@@ -47,7 +48,7 @@ Luồng: backend ghi `alert.raised.v1` vào outbox **trong cùng transaction v�
 
 ### Backend ↔ trạng thái xe
 
-Backend **chỉ đọc** trạng thái xe và trạm từ Redis. Backend không mở cổng gRPC, không nhận và không lưu GPS thô. GPS đi: bộ mô phỏng → gRPC → DE → Kafka → Redis. Ba khối đó chưa có trong repo, tên key Redis chưa chốt.
+Backend **chỉ đọc** trạng thái xe và trạm từ Redis. Backend không mở cổng gRPC, không nhận và không lưu GPS thô. Dữ liệu đi: `app/simulator/` → gRPC → DE → Kafka → Redis. Simulator **đã có** trong repo; DE và Kafka thì chưa, và tên key Redis chưa chốt. Backend hiện chưa đọc gì từ chuỗi này.
 
 ### Backend
 
@@ -87,6 +88,12 @@ for f in app/db/seed/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; 
 
 # agent (hiện chỉ in thông báo rồi thoát)
 (cd app/agent && PYTHONPATH=src python src/main.py)
+
+# simulator: cần SUMO (sudo apt install -y sumo sumo-tools). Chi tiết: app/simulator/README.md
+(cd app/simulator && bash generate_proto.sh)                                  # một lần
+(cd app/simulator && PYTHONPATH=src python src/build_network.py)              # một lần, ~15 giây
+(cd app/simulator && PYTHONPATH=src python src/main.py --sink=stdout)         # xem dữ liệu
+(cd app/simulator && PYTHONPATH=src python src/main.py --sink=grpc)           # gửi sang DE
 ```
 
 Backend (**21 endpoint**: `/wards`, `/categories`, cả bảy endpoint của `/stations`, 11 endpoint của `/scenarios` và `/scenario-events`, `GET /routes`):
@@ -104,6 +111,7 @@ Backend (**21 endpoint**: `/wards`, `/categories`, cả bảy endpoint của `/s
 ```bash
 (cd app/back-end && ./mvnw -B test)
 (cd app/agent && PYTHONPATH=src lint-imports)
+(cd app/simulator && python -m pytest -q && ruff check . && PYTHONPATH=src lint-imports)
 (cd app/front-end && npm run lint && npm run build && npx vitest run)
 ```
 

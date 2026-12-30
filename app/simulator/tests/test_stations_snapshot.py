@@ -3,7 +3,6 @@
 import json
 
 import httpx
-import pytest
 
 from config.stations_snapshot import fetch_stations, load_snapshot, save_snapshot
 from domain.dispatch import choose_station

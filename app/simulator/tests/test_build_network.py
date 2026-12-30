@@ -1,8 +1,9 @@
 """Dựng mạng đường: báo lỗi rõ ràng khi thiếu công cụ hoặc thiếu dữ liệu, thay vì vỡ giữa chừng."""
 
-import pytest
+import re
 
 import osmium
+import pytest
 
 from build_network import BuildError, cut_area, find_netconvert, plan_build
 
@@ -53,7 +54,7 @@ def test_netconvert_found_in_sumo_home(tmp_path, monkeypatch):
 
 
 def test_missing_pbf_names_the_file(tmp_path):
-    with pytest.raises(BuildError, match="hanoi.osm.pbf"):
+    with pytest.raises(BuildError, match=re.escape("hanoi.osm.pbf")):
         plan_build(source_pbf=tmp_path / "hanoi.osm.pbf", build_dir=tmp_path / "build")
 
 

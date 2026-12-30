@@ -84,7 +84,7 @@ class GrpcSink:
         queue_max: int = 10_000,
         retry_max_seconds: float = RETRY_MAX_SECONDS,
     ) -> None:
-        from transport.bounded_queue import BoundedQueue
+        from transport.bounded_queue import BoundedQueue  # noqa: PLC0415 — tránh vòng import
 
         self._addr = addr
         self._queue = BoundedQueue(queue_max)

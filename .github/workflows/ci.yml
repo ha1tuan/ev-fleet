@@ -63,6 +63,37 @@ jobs:
         working-directory: app/agent
         run: PYTHONPATH=src lint-imports
 
+  simulator:
+    name: Simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: cài thư viện
+        run: |
+          python -m pip install -U pip
+          pip install -r app/requirements-dev.txt
+      - name: sinh mã từ telemetry.proto
+        working-directory: app/simulator
+        run: PYTHON=python bash generate_proto.sh
+      # Test cần SUMO và cần build/hanoi.net.xml tự bỏ qua: CI không cài SUMO,
+      # và file mạng đường nặng nên không nằm trong git.
+      - name: pytest
+        working-directory: app/simulator
+        run: python -m pytest -q
+      - name: ruff
+        working-directory: app/simulator
+        run: ruff check .
+      - name: mypy
+        working-directory: app/simulator
+        run: mypy src --ignore-missing-imports --exclude 'src/proto'
+      - name: lint-imports
+        working-directory: app/simulator
+        run: PYTHONPATH=src lint-imports
+
   front-end:
     name: Web
     runs-on: ubuntu-latest

@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 # Đường dẫn tuyệt đối: đường dẫn tương đối làm Python kêu sys.prefix không khớp.
 PYTHON="${PYTHON:-$(cd .. && pwd)/.venv-linux/bin/python}"
-[ -x "$PYTHON" ] || PYTHON=python3
+command -v "$PYTHON" >/dev/null 2>&1 || PYTHON=python3
 
 mkdir -p src/proto
 touch src/proto/__init__.py

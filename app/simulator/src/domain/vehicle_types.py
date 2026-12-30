@@ -12,6 +12,7 @@ from typing import Any
 
 import yaml
 
+MAX_SOC_PCT = 100
 FIELDS = {"name", "capacity_kwh", "mass_kg", "consumption_wh_per_m", "initial_soc_range"}
 
 
@@ -44,7 +45,7 @@ def _one(code: str, raw: Any) -> VehicleType:
     if missing:
         raise ValueError(f"loại xe {code}: thiếu trường {sorted(missing)}")
     low, high = raw["initial_soc_range"]
-    if not 0 <= float(low) <= float(high) <= 100:
+    if not 0 <= float(low) <= float(high) <= MAX_SOC_PCT:
         raise ValueError(f"loại xe {code}: initial_soc_range phải nằm trong 0–100 và tăng dần")
     return VehicleType(
         code=code,

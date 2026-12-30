@@ -23,6 +23,7 @@ SUMO_TOOLS_CANDIDATES = ("/usr/share/sumo/tools", "/usr/local/share/sumo/tools")
 BATTERY_PARAM = "device.battery.actualBatteryCapacity"
 MAX_BATTERY_PARAM = "device.battery.maximumBatteryCapacity"
 IDLE_SPEED_MPS = 0.05
+MAX_LAT, MAX_LNG = 90.0, 180.0
 # Số lần bốc lại đích khi đích vừa bốc không tới được từ chỗ xe đang đứng.
 TARGET_TRIES = 12
 
@@ -30,7 +31,7 @@ TARGET_TRIES = 12
 def _import_traci():
     """Nạp traci từ $SUMO_HOME/tools, hoặc chỗ gói apt đặt nó."""
     try:
-        import traci  # noqa: PLC0415
+        import traci  # noqa: PLC0415 — chỉ nạp được sau khi thêm $SUMO_HOME/tools vào sys.path
 
         return traci
     except ImportError:
@@ -72,6 +73,9 @@ class SumoRunner:
         self._activity: dict[str, Activity] = {}
         self._station_of: dict[str, str] = {}
         self._fallback_warned = False
+        # Phần trăm pin lần đọc gần nhất, theo từng xe. Phải nằm trong instance:
+        # để ở mức lớp thì hai phiên SUMO dùng chung một bảng.
+        self._soc_of: dict[str, float] = {}
 
     # ---- vòng đời ----
 
@@ -109,7 +113,7 @@ class SumoRunner:
         """
         (west, south), (east, north) = self._traci.simulation.getNetBoundary()
         lng, lat = self._traci.simulation.convertGeo((west + east) / 2, (south + north) / 2)
-        if not (-180.0 <= lng <= 180.0 and -90.0 <= lat <= 90.0):
+        if not (-MAX_LNG <= lng <= MAX_LNG and -MAX_LAT <= lat <= MAX_LAT):
             self.close()
             raise RuntimeError(
                 f"{self._net_file.name}: mạng đường không có phép chiếu địa lý — giữa mạng đổi ra "
@@ -210,8 +214,6 @@ class SumoRunner:
             self._add_vehicle(vehicle_id, code, edges, self._soc_of.pop(vehicle_id, None))
 
     # ---- đọc trạng thái ----
-
-    _soc_of: dict[str, float] = {}
 
     def sample_vehicles(self) -> list[VehicleSample]:
         """Trạng thái mọi xe đang sống. Xe vừa biến mất thì bỏ, không ném lỗi."""

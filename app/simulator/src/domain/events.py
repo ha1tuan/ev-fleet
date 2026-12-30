@@ -7,10 +7,10 @@ Thuần Python: không biết SUMO, không biết gRPC, không biết proto. Tê
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 
-class Activity(str, Enum):
+class Activity(StrEnum):
     """Xe đang làm gì. `UNSPECIFIED` dành cho thiết bị GPS thật, chỉ biết vị trí."""
 
     UNSPECIFIED = "unspecified"

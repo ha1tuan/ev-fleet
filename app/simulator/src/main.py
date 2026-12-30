@@ -45,7 +45,8 @@ def rules_from(settings: Settings) -> SimulationRules:
 def make_sink(kind: str, settings: Settings) -> Sink:
     if kind == "stdout":
         return NdjsonSink(sys.stdout)
-    from transport.grpc_sink import GrpcSink
+
+    from transport.grpc_sink import GrpcSink  # noqa: PLC0415
 
     return GrpcSink(settings.de_grpc_addr, queue_max=settings.queue_max)
 
@@ -65,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings(args.config)
 
     if args.refresh_stations:
-        from config.stations_snapshot import fetch_stations, save_snapshot
+        from config.stations_snapshot import fetch_stations, save_snapshot  # noqa: PLC0415
 
         rows = fetch_stations(settings.be_base_url)
         save_snapshot(SNAPSHOT_FILE, rows)

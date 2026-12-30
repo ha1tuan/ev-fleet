@@ -26,7 +26,8 @@ def test_picks_nearest_with_free_capacity():
 
 
 def test_picks_the_nearer_of_two_free_stations():
-    assert choose_station(21.0, 105.0, [charging("far", 21.05, 105.05), charging("near", 21.001, 105.001)]).station_id == "near"
+    stations = [charging("far", 21.05, 105.05), charging("near", 21.001, 105.001)]
+    assert choose_station(21.0, 105.0, stations).station_id == "near"
 
 
 def test_skips_station_with_zero_ports():
@@ -42,7 +43,8 @@ def test_empty_cabinet_is_not_a_destination():
 
 
 def test_charging_station_and_cabinet_compete_on_distance():
-    assert choose_station(21.0, 105.0, [charging("far", 21.05, 105.05), cabinet("near", 21.001, 105.001)]).station_id == "near"
+    mixed = [charging("far", 21.05, 105.05), cabinet("near", 21.001, 105.001)]
+    assert choose_station(21.0, 105.0, mixed).station_id == "near"
 
 
 def test_distance_between_two_known_points():

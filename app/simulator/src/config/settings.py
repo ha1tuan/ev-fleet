@@ -15,6 +15,7 @@ import yaml
 # Hộp mặc định quanh Hồ Hoàn Kiếm: west, south, east, north.
 DEFAULT_BBOX = (105.8300, 21.0100, 105.8700, 21.0450)
 
+BBOX_PARTS = 4
 TRUE_WORDS = {"1", "true", "yes", "y", "on", "co", "có"}
 FALSE_WORDS = {"0", "false", "no", "n", "off", "khong", "không"}
 
@@ -68,7 +69,7 @@ def _as_number(raw: Any, kind: type, where: str) -> Any:
 
 
 def _as_bbox(raw: Any, where: str) -> tuple[float, float, float, float]:
-    if not isinstance(raw, (list, tuple)) or len(raw) != 4:
+    if not isinstance(raw, (list, tuple)) or len(raw) != BBOX_PARTS:
         raise ValueError(f"{where}: bbox cần đúng bốn số west, south, east, north")
     west, south, east, north = (_as_number(value, float, where) for value in raw)
     if west >= east or south >= north:

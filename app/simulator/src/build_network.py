@@ -89,7 +89,7 @@ def cut_area(plan: BuildPlan, bbox: tuple[float, float, float, float]) -> None:
     `ForwardReferenceWriter` tự kéo theo mọi nút mà way nhắc tới, kể cả nút nằm hơi ngoài hộp,
     nếu không thì con đường bị cụt và netconvert bỏ luôn.
     """
-    import osmium
+    import osmium  # noqa: PLC0415 — thư viện nặng, chỉ cần khi thật sự cắt bản đồ
 
     west, south, east, north = bbox
     plan.area_xml.unlink(missing_ok=True)
@@ -101,7 +101,7 @@ def cut_area(plan: BuildPlan, bbox: tuple[float, float, float, float]) -> None:
     try:
         processor = osmium.FileProcessor(str(plan.source_pbf)).with_locations("flex_mem")
         for obj in processor:
-            if not obj.is_way() or "highway" not in obj.tags:
+            if not isinstance(obj, osmium.osm.Way) or "highway" not in obj.tags:
                 continue
             if any(node.location.valid() and inside(node.location) for node in obj.nodes):
                 writer.add_way(obj)
@@ -119,7 +119,7 @@ def run_netconvert(plan: BuildPlan) -> None:
 
 def count_net(net_xml: Path) -> tuple[int, int]:
     """Đếm nút và cạnh trong mạng đường vừa dựng."""
-    import xml.etree.ElementTree as ET
+    import xml.etree.ElementTree as ET  # noqa: PLC0415 — chỉ dùng để đếm sau khi dựng xong
 
     root = ET.parse(net_xml).getroot()
     junctions = sum(1 for _ in root.iter("junction"))
