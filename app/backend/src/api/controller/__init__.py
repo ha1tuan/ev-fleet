@@ -1,1 +1,0 @@
-"""Controller HTTP theo module."""

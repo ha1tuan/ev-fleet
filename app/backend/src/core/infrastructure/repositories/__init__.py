@@ -1,1 +1,0 @@
-"""Câu SQL theo module."""

@@ -1,5 +1,9 @@
 # Các dịch vụ nền của EV Fleet. Chạy trong thư mục app: docker compose up -d
 # PostgreSQL không nằm ở đây: dùng bản cài trên máy, xem db/init-local.sh.
+#
+# API bản Java nằm trong profile "api" nên lệnh trên KHÔNG khởi động nó. Muốn chạy cả API
+# trong Docker: docker compose --profile api up -d --build
+# Lúc phát triển vẫn nên chạy ./mvnw spring-boot:run cho nhanh.
 name: ev-fleet
 
 services:
@@ -39,6 +43,35 @@ services:
       - ./hanoi-map/graphhopper:/data
       - ./hanoi-map/raw/hanoi.osm.pbf:/data/hanoi.osm.pbf:ro
     command: ["-c", "/data/config.yml", "-i", "/data/hanoi.osm.pbf", "-o", "/data/graph-cache"]
+    restart: unless-stopped
+
+  # API. Chỉ chạy khi gọi kèm --profile api; lúc phát triển thì dùng ./mvnw spring-boot:run.
+  api:
+    profiles: ["api"]
+    build:
+      context: ./back-end
+    image: evfleet/api:dev
+    container_name: evfleet-api
+    ports:
+      # Chưa có đăng nhập nên chỉ mở ra máy nội bộ, giống khi chạy bằng ./mvnw.
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Trong container, 127.0.0.1 là chính container nên không dùng lại được giá trị
+      # trong .env: database nằm trên máy, Redis và GraphHopper nằm ở container khác.
+      # DATABASE_URL_DOCKER khai riêng trong app/.env, xem .env.example.
+      # Không viết ${...:?...}: compose đọc cả file kể cả khi không bật profile, nên biến
+      # thiếu sẽ chặn luôn `docker compose up -d`. Để trống thì API báo
+      # "Thiếu hoặc sai dạng: DATABASE_URL" lúc khởi động.
+      DATABASE_URL: ${DATABASE_URL_DOCKER:-}
+      CACHE_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      GRAPHHOPPER_URL: http://graphhopper:8989
+    extra_hosts:
+      # host.docker.internal: PostgreSQL cài trên máy, không chạy trong Docker.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

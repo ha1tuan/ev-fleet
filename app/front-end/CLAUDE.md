@@ -61,11 +61,11 @@ Cần Node từ 22.22 trở lên. Lần đầu chép `.env.example` thành `.env
 
 | Biến (`.env.local`) | Ý nghĩa |
 |---|---|
-| `DEV_API_TARGET` | địa chỉ BE khi dev, `http://127.0.0.1:8000`. Thiếu biến này thì phần trạm báo lỗi, phần còn lại vẫn chạy. Đổi xong phải chạy lại `npm run dev` |
+| `DEV_API_TARGET` | địa chỉ BE khi dev, `http://127.0.0.1:8080`. Thiếu biến này thì phần trạm báo lỗi, phần còn lại vẫn chạy. Đổi xong phải chạy lại `npm run dev` |
 | `DEV_API_TOKEN` | một token có trong `API_TOKENS` của BE. Không đặt tiền tố `VITE_`, vì biến `VITE_` bị đóng gói vào mã gửi cho trình duyệt |
 | `VITE_MAP_STYLE` | URL `style.json` của TileServer GL |
 
-BE chạy ở cổng 8000, TileServer GL ở cổng 8081.
+BE chạy ở cổng 8080, TileServer GL ở cổng 8081.
 
 ## 4. Quy ước
 

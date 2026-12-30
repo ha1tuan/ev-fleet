@@ -1,0 +1,87 @@
+# Kiểm tra tự động cho cả bốn phần của repo. Đúng những lệnh ghi trong CLAUDE.md gốc,
+# mục "Kiểm tra trước khi hoàn thành task", chạy song song thành từng job.
+#
+# Không job nào đụng tới database thật: test của backend tự dựng PostgreSQL + PostGIS
+# bằng Testcontainers, máy ảo của GitHub có sẵn Docker.
+name: CI
+
+on:
+  push:
+    branches: ["main", "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+# Đẩy thêm commit lên cùng một nhánh thì hủy lần chạy cũ.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # Máy ảo của GitHub có sẵn Docker nên test tích hợp bằng Testcontainers chạy thật,
+      # không bị bỏ qua.
+      - name: mvnw test
+        working-directory: app/back-end
+        run: ./mvnw -B test
+
+  api-image:
+    name: Ảnh Docker của API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Chỉ dựng ảnh để biết Dockerfile còn build được, không đẩy lên registry nào.
+      - name: docker build
+        run: docker build -t evfleet/api:ci app/back-end
+
+  agent:
+    name: Agent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: cài thư viện
+        run: |
+          python -m pip install -U pip
+          pip install -r app/requirements-dev.txt
+      # Agent mới là khung thư mục, chưa có test. Kiểm chiều phụ thuộc của nó.
+      - name: lint-imports
+        working-directory: app/agent
+        run: PYTHONPATH=src lint-imports
+
+  front-end:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/front-end/package-lock.json
+      - name: npm ci
+        working-directory: app/front-end
+        run: npm ci
+      - name: lint
+        working-directory: app/front-end
+        run: npm run lint
+      - name: build
+        working-directory: app/front-end
+        run: npm run build
+      - name: vitest
+        working-directory: app/front-end
+        run: npx vitest run
