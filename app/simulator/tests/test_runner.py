@@ -317,3 +317,21 @@ def test_reroute_to_a_point_inside_a_junction_still_works(runner):
 
     vehicle = runner.sample_vehicles()[0].vehicle_id
     assert runner.reroute_to(vehicle, lat, lng) is True
+
+
+def test_closing_the_gui_window_is_a_clean_stop_not_a_crash(runner, monkeypatch):
+    """Đóng cửa sổ sumo-gui là cách dừng bình thường, không phải sự cố.
+
+    TraCI ném FatalTraCIError khi SUMO tắt. Để nguyên thì người dùng nhận một traceback dài
+    và tưởng simulator hỏng.
+    """
+    from sumo.runner import SumoClosed
+
+    runner.start()
+
+    def sumo_is_gone(*_args, **_kwargs):
+        raise runner._traci.exceptions.FatalTraCIError("Connection closed by SUMO.")
+
+    monkeypatch.setattr(runner._traci, "simulationStep", sumo_is_gone)
+    with pytest.raises(SumoClosed):
+        runner.step()

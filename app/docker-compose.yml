@@ -74,6 +74,36 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Simulator SUMO. Chỉ chạy khi gọi kèm --profile simulator.
+  #   docker compose --profile simulator up -d --build
+  # Lần chạy đầu container tự dựng mạng đường vào volume: vùng mặc định mất vài phút và
+  # cần chừng 5 GB RAM. Những lần sau khởi động lại dùng luôn mạng đã dựng.
+  simulator:
+    profiles: ["simulator"]
+    build:
+      # Context là app/ chứ không phải app/simulator/, vì ảnh cần cả contracts/telemetry.proto.
+      context: .
+      dockerfile: simulator/Dockerfile
+    image: evfleet/simulator:dev
+    container_name: evfleet-simulator
+    environment:
+      # DE chưa có thật. Trỏ sang máy chủ gRPC của bạn khi có; chưa có thì simulator vẫn chạy,
+      # bản tin xếp trong hàng đợi có trần và dòng tóm tắt báo connected: False.
+      DE_GRPC_ADDR: ${DE_GRPC_ADDR:-host.docker.internal:50051}
+      # In một dòng tóm tắt sau mỗi bấy nhiêu nhịp; đây là cách nhìn simulator có chạy đúng không.
+      SIM_STATUS_EVERY: "10"
+    volumes:
+      # Bản đồ gốc, chỉ-đọc. Giống cách GraphHopper dùng đúng file này.
+      - ./hanoi-map/raw/hanoi.osm.pbf:/app/hanoi-map/raw/hanoi.osm.pbf:ro
+      # Mạng đường đã dựng và ảnh chụp trạm. Giữ lại giữa các lần khởi động.
+      - simulatorbuild:/app/simulator/build
+    extra_hosts:
+      # Để DE_GRPC_ADDR trỏ về máy chủ gRPC chạy ngoài Docker được.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
 volumes:
   redisdata:
     name: evfleet-redisdata
+  simulatorbuild:
+    name: evfleet-simulatorbuild

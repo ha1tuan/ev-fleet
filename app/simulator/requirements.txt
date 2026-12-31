@@ -1,0 +1,7 @@
+# Thư viện simulator cần lúc CHẠY, dùng cho ảnh Docker.
+# Phiên bản phải khớp app/requirements.txt; đổi ở đây thì đổi cả bên đó.
+# grpcio-tools không nằm đây: nó chỉ cần lúc sinh code từ .proto, làm ở tầng build của ảnh.
+httpx==0.29.0
+osmium==4.4.0
+grpcio==1.86.1
+pyyaml==6.0.5

@@ -102,6 +102,13 @@ def marker_label(sample: Sample) -> tuple[str, bool] | None:
     return None
 
 
+class SumoClosed(RuntimeError):
+    """SUMO đã tắt: người dùng đóng cửa sổ GUI, hoặc tiến trình sumo chết.
+
+    Không phải lỗi của simulator, nên vòng lặp chính bắt cái này rồi dừng êm.
+    """
+
+
 class SumoRunner:
     """Một phiên SUMO: mở, bước, đọc trạng thái, đóng."""
 
@@ -195,9 +202,13 @@ class SumoRunner:
 
     def step(self) -> None:
         # Nối tuyến TRƯỚC khi bước: nối sau thì xe đã tới đích và bị gỡ khỏi mô phỏng rồi.
-        self._keep_them_moving()
-        self._traci.simulationStep()
-        self._respawn_arrived()
+        try:
+            self._keep_them_moving()
+            self._traci.simulationStep()
+            self._respawn_arrived()
+        except self._traci.exceptions.FatalTraCIError as err:
+            self._started = False
+            raise SumoClosed(str(err)) from err
 
     # Xe đã có đích của riêng nó: đang cắm sạc, đang đổi pin, đang xếp hàng, hay đang trên
     # đường tới trạm. Giao đích mới cho những xe này là cướp mất chuyến đi của chúng — xe đi
