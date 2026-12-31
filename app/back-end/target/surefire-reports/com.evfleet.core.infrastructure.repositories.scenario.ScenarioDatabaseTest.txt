@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest
+-------------------------------------------------------------------------------
+Tests run: 37, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.458 s -- in com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest

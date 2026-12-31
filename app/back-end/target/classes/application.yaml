@@ -1,0 +1,45 @@
+# Cau hinh ha tang. Chuoi ket noi va mat khau KHONG nam o day: doc tu bien moi truong
+# va app/.env trong host/Settings.java.
+server:
+  port: 8080
+  # Chua co dang nhap nen chi nghe o may noi bo, giong ban Python.
+  address: 127.0.0.1
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+
+spring:
+  application:
+    name: evfleet-api
+  main:
+    banner-mode: off
+  jackson:
+    # JSON cua du an la snake_case.
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+  mvc:
+    # Duong dan la phai thanh 404 NOT_FOUND cua minh, khong phai trang loi mac dinh.
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+
+logging:
+  pattern:
+    # Moi dong log deu co ma request, giong ban Python.
+    level: "%5p [%X{request_id:--}]"

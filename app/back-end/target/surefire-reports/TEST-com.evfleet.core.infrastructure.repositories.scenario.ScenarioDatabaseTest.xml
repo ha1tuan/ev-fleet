@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="1.458" tests="37" errors="0" skipped="0" failures="0" flakes="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.jnu.encoding" value="UTF-8"/>
+    <property name="java.class.path" value="/home/tuanjunior/Project/ev-fleet/app/back-end/target/test-classes:/home/tuanjunior/Project/ev-fleet/app/back-end/target/classes:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-web/4.2.1/spring-boot-starter-web-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-jackson/4.2.1/spring-boot-starter-jackson-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-jackson/4.2.1/spring-boot-jackson-4.2.1.jar:/home/tuanjunior/.m2/repository/tools/jackson/core/jackson-databind/3.1.9/jackson-databind-3.1.9.jar:/home/tuanjunior/.m2/repository/tools/jackson/core/jackson-core/3.1.9/jackson-core-3.1.9.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-tomcat/4.2.1/spring-boot-starter-tomcat-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-tomcat-runtime/4.2.1/spring-boot-starter-tomcat-runtime-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-web-server/4.2.1/spring-boot-web-server-4.2.1.jar:/home/tuanjunior/.m2/repository/org/apache/tomcat/embed/tomcat-embed-core/11.0.30/tomcat-embed-core-11.0.30.jar:/home/tuanjunior/.m2/repository/org/apache/tomcat/embed/tomcat-embed-websocket/11.0.30/tomcat-embed-websocket-11.0.30.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-tomcat/4.2.1/spring-boot-tomcat-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-http-converter/4.2.1/spring-boot-http-converter-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot/4.2.1/spring-boot-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-context/7.1.1/spring-context-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-web/7.1.1/spring-web-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-beans/7.1.1/spring-beans-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-webmvc/4.2.1/spring-boot-webmvc-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-servlet/4.2.1/spring-boot-servlet-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-webmvc/7.1.1/spring-webmvc-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-aop/7.1.1/spring-aop-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-expression/7.1.1/spring-expression-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-validation/4.2.1/spring-boot-starter-validation-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter/4.2.1/spring-boot-starter-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-logging/4.2.1/spring-boot-starter-logging-4.2.1.jar:/home/tuanjunior/.m2/repository/ch/qos/logback/logback-classic/1.6.8/logback-classic-1.6.8.jar:/home/tuanjunior/.m2/repository/ch/qos/logback/logback-core/1.6.8/logback-core-1.6.8.jar:/home/tuanjunior/.m2/repository/org/apache/logging/log4j/log4j-to-slf4j/2.26.1/log4j-to-slf4j-2.26.1.jar:/home/tuanjunior/.m2/repository/org/apache/logging/log4j/log4j-api/2.26.1/log4j-api-2.26.1.jar:/home/tuanjunior/.m2/repository/org/slf4j/jul-to-slf4j/2.0.20/jul-to-slf4j-2.0.20.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-autoconfigure/4.2.1/spring-boot-autoconfigure-4.2.1.jar:/home/tuanjunior/.m2/repository/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0.jar:/home/tuanjunior/.m2/repository/org/yaml/snakeyaml/2.7/snakeyaml-2.7.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-validation/4.2.1/spring-boot-validation-4.2.1.jar:/home/tuanjunior/.m2/repository/org/apache/tomcat/embed/tomcat-embed-el/11.0.30/tomcat-embed-el-11.0.30.jar:/home/tuanjunior/.m2/repository/org/hibernate/validator/hibernate-validator/9.1.6.Final/hibernate-validator-9.1.6.Final.jar:/home/tuanjunior/.m2/repository/jakarta/validation/jakarta.validation-api/3.1.1/jakarta.validation-api-3.1.1.jar:/home/tuanjunior/.m2/repository/org/jboss/logging/jboss-logging/3.6.3.Final/jboss-logging-3.6.3.Final.jar:/home/tuanjunior/.m2/repository/com/fasterxml/classmate/1.8.0/classmate-1.8.0.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-actuator/4.2.1/spring-boot-starter-actuator-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-micrometer-metrics/4.2.1/spring-boot-starter-micrometer-metrics-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-micrometer-metrics/4.2.1/spring-boot-micrometer-metrics-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-micrometer-observation/4.2.1/spring-boot-micrometer-observation-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-actuator-autoconfigure/4.2.1/spring-boot-actuator-autoconfigure-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-actuator/4.2.1/spring-boot-actuator-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-health/4.2.1/spring-boot-health-4.2.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-observation/1.18.1/micrometer-observation-1.18.1.jar:/home/tuanjunior/.m2/repository/org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-commons/1.18.1/micrometer-commons-1.18.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-jakarta9/1.18.1/micrometer-jakarta9-1.18.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-core/1.18.1/micrometer-core-1.18.1.jar:/home/tuanjunior/.m2/repository/org/hdrhistogram/HdrHistogram/2.2.2/HdrHistogram-2.2.2.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-jdbc/4.2.1/spring-boot-starter-jdbc-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-jdbc/4.2.1/spring-boot-jdbc-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-sql/4.2.1/spring-boot-sql-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-transaction/4.2.1/spring-boot-transaction-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-persistence/4.2.1/spring-boot-persistence-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-tx/7.1.1/spring-tx-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-jdbc/7.1.1/spring-jdbc-7.1.1.jar:/home/tuanjunior/.m2/repository/com/zaxxer/HikariCP/7.1.0/HikariCP-7.1.0.jar:/home/tuanjunior/.m2/repository/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar:/home/tuanjunior/.m2/repository/org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar:/home/tuanjunior/.m2/repository/org/checkerframework/checker-qual/3.55.1/checker-qual-3.55.1.jar:/home/tuanjunior/.m2/repository/com/uber/h3/4.6.0/h3-4.6.0.jar:/home/tuanjunior/.m2/repository/io/lettuce/lettuce-core/7.8.0.RELEASE/lettuce-core-7.8.0.RELEASE.jar:/home/tuanjunior/.m2/repository/redis/clients/authentication/redis-authx-core/0.1.1-beta2/redis-authx-core-0.1.1-beta2.jar:/home/tuanjunior/.m2/repository/io/netty/netty-common/4.2.22.Final/netty-common-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-handler/4.2.22.Final/netty-handler-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-resolver/4.2.22.Final/netty-resolver-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-buffer/4.2.22.Final/netty-buffer-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-transport-native-unix-common/4.2.22.Final/netty-transport-native-unix-common-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-codec-base/4.2.22.Final/netty-codec-base-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-transport/4.2.22.Final/netty-transport-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/projectreactor/reactor-core/3.9.1/reactor-core-3.9.1.jar:/home/tuanjunior/.m2/repository/org/reactivestreams/reactive-streams/1.0.4/reactive-streams-1.0.4.jar:/home/tuanjunior/.m2/repository/io/netty/netty-resolver-dns/4.2.22.Final/netty-resolver-dns-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-codec-dns/4.2.22.Final/netty-codec-dns-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-test/4.2.1/spring-boot-starter-test-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-test/4.2.1/spring-boot-test-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-test-autoconfigure/4.2.1/spring-boot-test-autoconfigure-4.2.1.jar:/home/tuanjunior/.m2/repository/com/jayway/jsonpath/json-path/3.0.0/json-path-3.0.0.jar:/home/tuanjunior/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.5/jakarta.xml.bind-api-4.0.5.jar:/home/tuanjunior/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.4/jakarta.activation-api-2.1.4.jar:/home/tuanjunior/.m2/repository/net/minidev/json-smart/2.6.1/json-smart-2.6.1.jar:/home/tuanjunior/.m2/repository/net/minidev/accessors-smart/2.6.1/accessors-smart-2.6.1.jar:/home/tuanjunior/.m2/repository/org/ow2/asm/asm/9.11.1/asm-9.11.1.jar:/home/tuanjunior/.m2/repository/org/assertj/assertj-core/3.27.7/assertj-core-3.27.7.jar:/home/tuanjunior/.m2/repository/net/bytebuddy/byte-buddy/1.18.17/byte-buddy-1.18.17.jar:/home/tuanjunior/.m2/repository/org/awaitility/awaitility/4.3.0/awaitility-4.3.0.jar:/home/tuanjunior/.m2/repository/org/hamcrest/hamcrest/3.0/hamcrest-3.0.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter/6.1.3/junit-jupiter-6.1.3.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter-api/6.1.3/junit-jupiter-api-6.1.3.jar:/home/tuanjunior/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/tuanjunior/.m2/repository/org/junit/platform/junit-platform-commons/6.1.3/junit-platform-commons-6.1.3.jar:/home/tuanjunior/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter-params/6.1.3/junit-jupiter-params-6.1.3.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter-engine/6.1.3/junit-jupiter-engine-6.1.3.jar:/home/tuanjunior/.m2/repository/org/junit/platform/junit-platform-engine/6.1.3/junit-platform-engine-6.1.3.jar:/home/tuanjunior/.m2/repository/org/mockito/mockito-core/5.24.0/mockito-core-5.24.0.jar:/home/tuanjunior/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.17/byte-buddy-agent-1.18.17.jar:/home/tuanjunior/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/tuanjunior/.m2/repository/org/mockito/mockito-junit-jupiter/5.24.0/mockito-junit-jupiter-5.24.0.jar:/home/tuanjunior/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/tuanjunior/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-core/7.1.1/spring-core-7.1.1.jar:/home/tuanjunior/.m2/repository/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-test/7.1.1/spring-test-7.1.1.jar:/home/tuanjunior/.m2/repository/org/xmlunit/xmlunit-core/2.14.0/xmlunit-core-2.14.0.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5/1.5.1/archunit-junit5-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5-api/1.5.1/archunit-junit5-api-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit/1.5.1/archunit-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5-engine/1.5.1/archunit-junit5-engine-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5-engine-api/1.5.1/archunit-junit5-engine-api-1.5.1.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-postgresql/2.0.5/testcontainers-postgresql-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-jdbc/2.0.5/testcontainers-jdbc-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-database-commons/2.0.5/testcontainers-database-commons-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-junit-jupiter/2.0.5/testcontainers-junit-jupiter-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers/2.0.5/testcontainers-2.0.5.jar:/home/tuanjunior/.m2/repository/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/home/tuanjunior/.m2/repository/commons-codec/commons-codec/1.22.1/commons-codec-1.22.1.jar:/home/tuanjunior/.m2/repository/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/home/tuanjunior/.m2/repository/org/apache/commons/commons-lang3/3.21.0/commons-lang3-3.21.0.jar:/home/tuanjunior/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/tuanjunior/.m2/repository/org/jetbrains/annotations/17.0.0/annotations-17.0.0.jar:/home/tuanjunior/.m2/repository/com/github/docker-java/docker-java-api/3.7.1/docker-java-api-3.7.1.jar:/home/tuanjunior/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/tuanjunior/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.7.1/docker-java-transport-zerodep-3.7.1.jar:/home/tuanjunior/.m2/repository/com/github/docker-java/docker-java-transport/3.7.1/docker-java-transport-3.7.1.jar:/home/tuanjunior/.m2/repository/net/java/dev/jna/jna/5.18.1/jna-5.18.1.jar"/>
+    <property name="java.vm.vendor" value="Ubuntu"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="java.vendor.url" value="https://ubuntu.com/"/>
+    <property name="user.timezone" value="Asia/Bangkok"/>
+    <property name="org.jboss.logging.provider" value="slf4j"/>
+    <property name="os.name" value="Linux"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="APPLICATION_NAME" value="evfleet-api"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="US"/>
+    <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
+    <property name="sun.java.command" value="/home/tuanjunior/Project/ev-fleet/app/back-end/target/surefire/surefirebooter-20261230122747312_3.jar /home/tuanjunior/Project/ev-fleet/app/back-end/target/surefire 2026-12-30T12-27-47_255-jvmRun1 surefire-20261230122747312_1tmp surefire_0-20261230122747312_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="/home/tuanjunior/Project/ev-fleet/app/back-end/target/test-classes:/home/tuanjunior/Project/ev-fleet/app/back-end/target/classes:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-web/4.2.1/spring-boot-starter-web-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-jackson/4.2.1/spring-boot-starter-jackson-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-jackson/4.2.1/spring-boot-jackson-4.2.1.jar:/home/tuanjunior/.m2/repository/tools/jackson/core/jackson-databind/3.1.9/jackson-databind-3.1.9.jar:/home/tuanjunior/.m2/repository/tools/jackson/core/jackson-core/3.1.9/jackson-core-3.1.9.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-tomcat/4.2.1/spring-boot-starter-tomcat-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-tomcat-runtime/4.2.1/spring-boot-starter-tomcat-runtime-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-web-server/4.2.1/spring-boot-web-server-4.2.1.jar:/home/tuanjunior/.m2/repository/org/apache/tomcat/embed/tomcat-embed-core/11.0.30/tomcat-embed-core-11.0.30.jar:/home/tuanjunior/.m2/repository/org/apache/tomcat/embed/tomcat-embed-websocket/11.0.30/tomcat-embed-websocket-11.0.30.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-tomcat/4.2.1/spring-boot-tomcat-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-http-converter/4.2.1/spring-boot-http-converter-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot/4.2.1/spring-boot-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-context/7.1.1/spring-context-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-web/7.1.1/spring-web-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-beans/7.1.1/spring-beans-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-webmvc/4.2.1/spring-boot-webmvc-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-servlet/4.2.1/spring-boot-servlet-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-webmvc/7.1.1/spring-webmvc-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-aop/7.1.1/spring-aop-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-expression/7.1.1/spring-expression-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-validation/4.2.1/spring-boot-starter-validation-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter/4.2.1/spring-boot-starter-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-logging/4.2.1/spring-boot-starter-logging-4.2.1.jar:/home/tuanjunior/.m2/repository/ch/qos/logback/logback-classic/1.6.8/logback-classic-1.6.8.jar:/home/tuanjunior/.m2/repository/ch/qos/logback/logback-core/1.6.8/logback-core-1.6.8.jar:/home/tuanjunior/.m2/repository/org/apache/logging/log4j/log4j-to-slf4j/2.26.1/log4j-to-slf4j-2.26.1.jar:/home/tuanjunior/.m2/repository/org/apache/logging/log4j/log4j-api/2.26.1/log4j-api-2.26.1.jar:/home/tuanjunior/.m2/repository/org/slf4j/jul-to-slf4j/2.0.20/jul-to-slf4j-2.0.20.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-autoconfigure/4.2.1/spring-boot-autoconfigure-4.2.1.jar:/home/tuanjunior/.m2/repository/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0.jar:/home/tuanjunior/.m2/repository/org/yaml/snakeyaml/2.7/snakeyaml-2.7.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-validation/4.2.1/spring-boot-validation-4.2.1.jar:/home/tuanjunior/.m2/repository/org/apache/tomcat/embed/tomcat-embed-el/11.0.30/tomcat-embed-el-11.0.30.jar:/home/tuanjunior/.m2/repository/org/hibernate/validator/hibernate-validator/9.1.6.Final/hibernate-validator-9.1.6.Final.jar:/home/tuanjunior/.m2/repository/jakarta/validation/jakarta.validation-api/3.1.1/jakarta.validation-api-3.1.1.jar:/home/tuanjunior/.m2/repository/org/jboss/logging/jboss-logging/3.6.3.Final/jboss-logging-3.6.3.Final.jar:/home/tuanjunior/.m2/repository/com/fasterxml/classmate/1.8.0/classmate-1.8.0.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-actuator/4.2.1/spring-boot-starter-actuator-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-micrometer-metrics/4.2.1/spring-boot-starter-micrometer-metrics-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-micrometer-metrics/4.2.1/spring-boot-micrometer-metrics-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-micrometer-observation/4.2.1/spring-boot-micrometer-observation-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-actuator-autoconfigure/4.2.1/spring-boot-actuator-autoconfigure-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-actuator/4.2.1/spring-boot-actuator-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-health/4.2.1/spring-boot-health-4.2.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-observation/1.18.1/micrometer-observation-1.18.1.jar:/home/tuanjunior/.m2/repository/org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-commons/1.18.1/micrometer-commons-1.18.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-jakarta9/1.18.1/micrometer-jakarta9-1.18.1.jar:/home/tuanjunior/.m2/repository/io/micrometer/micrometer-core/1.18.1/micrometer-core-1.18.1.jar:/home/tuanjunior/.m2/repository/org/hdrhistogram/HdrHistogram/2.2.2/HdrHistogram-2.2.2.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-jdbc/4.2.1/spring-boot-starter-jdbc-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-jdbc/4.2.1/spring-boot-jdbc-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-sql/4.2.1/spring-boot-sql-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-transaction/4.2.1/spring-boot-transaction-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-persistence/4.2.1/spring-boot-persistence-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-tx/7.1.1/spring-tx-7.1.1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-jdbc/7.1.1/spring-jdbc-7.1.1.jar:/home/tuanjunior/.m2/repository/com/zaxxer/HikariCP/7.1.0/HikariCP-7.1.0.jar:/home/tuanjunior/.m2/repository/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar:/home/tuanjunior/.m2/repository/org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar:/home/tuanjunior/.m2/repository/org/checkerframework/checker-qual/3.55.1/checker-qual-3.55.1.jar:/home/tuanjunior/.m2/repository/com/uber/h3/4.6.0/h3-4.6.0.jar:/home/tuanjunior/.m2/repository/io/lettuce/lettuce-core/7.8.0.RELEASE/lettuce-core-7.8.0.RELEASE.jar:/home/tuanjunior/.m2/repository/redis/clients/authentication/redis-authx-core/0.1.1-beta2/redis-authx-core-0.1.1-beta2.jar:/home/tuanjunior/.m2/repository/io/netty/netty-common/4.2.22.Final/netty-common-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-handler/4.2.22.Final/netty-handler-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-resolver/4.2.22.Final/netty-resolver-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-buffer/4.2.22.Final/netty-buffer-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-transport-native-unix-common/4.2.22.Final/netty-transport-native-unix-common-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-codec-base/4.2.22.Final/netty-codec-base-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-transport/4.2.22.Final/netty-transport-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/projectreactor/reactor-core/3.9.1/reactor-core-3.9.1.jar:/home/tuanjunior/.m2/repository/org/reactivestreams/reactive-streams/1.0.4/reactive-streams-1.0.4.jar:/home/tuanjunior/.m2/repository/io/netty/netty-resolver-dns/4.2.22.Final/netty-resolver-dns-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/io/netty/netty-codec-dns/4.2.22.Final/netty-codec-dns-4.2.22.Final.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-starter-test/4.2.1/spring-boot-starter-test-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-test/4.2.1/spring-boot-test-4.2.1.jar:/home/tuanjunior/.m2/repository/org/springframework/boot/spring-boot-test-autoconfigure/4.2.1/spring-boot-test-autoconfigure-4.2.1.jar:/home/tuanjunior/.m2/repository/com/jayway/jsonpath/json-path/3.0.0/json-path-3.0.0.jar:/home/tuanjunior/.m2/repository/jakarta/xml/bind/jakarta.xml.bind-api/4.0.5/jakarta.xml.bind-api-4.0.5.jar:/home/tuanjunior/.m2/repository/jakarta/activation/jakarta.activation-api/2.1.4/jakarta.activation-api-2.1.4.jar:/home/tuanjunior/.m2/repository/net/minidev/json-smart/2.6.1/json-smart-2.6.1.jar:/home/tuanjunior/.m2/repository/net/minidev/accessors-smart/2.6.1/accessors-smart-2.6.1.jar:/home/tuanjunior/.m2/repository/org/ow2/asm/asm/9.11.1/asm-9.11.1.jar:/home/tuanjunior/.m2/repository/org/assertj/assertj-core/3.27.7/assertj-core-3.27.7.jar:/home/tuanjunior/.m2/repository/net/bytebuddy/byte-buddy/1.18.17/byte-buddy-1.18.17.jar:/home/tuanjunior/.m2/repository/org/awaitility/awaitility/4.3.0/awaitility-4.3.0.jar:/home/tuanjunior/.m2/repository/org/hamcrest/hamcrest/3.0/hamcrest-3.0.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter/6.1.3/junit-jupiter-6.1.3.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter-api/6.1.3/junit-jupiter-api-6.1.3.jar:/home/tuanjunior/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/tuanjunior/.m2/repository/org/junit/platform/junit-platform-commons/6.1.3/junit-platform-commons-6.1.3.jar:/home/tuanjunior/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter-params/6.1.3/junit-jupiter-params-6.1.3.jar:/home/tuanjunior/.m2/repository/org/junit/jupiter/junit-jupiter-engine/6.1.3/junit-jupiter-engine-6.1.3.jar:/home/tuanjunior/.m2/repository/org/junit/platform/junit-platform-engine/6.1.3/junit-platform-engine-6.1.3.jar:/home/tuanjunior/.m2/repository/org/mockito/mockito-core/5.24.0/mockito-core-5.24.0.jar:/home/tuanjunior/.m2/repository/net/bytebuddy/byte-buddy-agent/1.18.17/byte-buddy-agent-1.18.17.jar:/home/tuanjunior/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/home/tuanjunior/.m2/repository/org/mockito/mockito-junit-jupiter/5.24.0/mockito-junit-jupiter-5.24.0.jar:/home/tuanjunior/.m2/repository/org/skyscreamer/jsonassert/1.5.3/jsonassert-1.5.3.jar:/home/tuanjunior/.m2/repository/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-core/7.1.1/spring-core-7.1.1.jar:/home/tuanjunior/.m2/repository/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.jar:/home/tuanjunior/.m2/repository/org/springframework/spring-test/7.1.1/spring-test-7.1.1.jar:/home/tuanjunior/.m2/repository/org/xmlunit/xmlunit-core/2.14.0/xmlunit-core-2.14.0.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5/1.5.1/archunit-junit5-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5-api/1.5.1/archunit-junit5-api-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit/1.5.1/archunit-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5-engine/1.5.1/archunit-junit5-engine-1.5.1.jar:/home/tuanjunior/.m2/repository/com/tngtech/archunit/archunit-junit5-engine-api/1.5.1/archunit-junit5-engine-api-1.5.1.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-postgresql/2.0.5/testcontainers-postgresql-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-jdbc/2.0.5/testcontainers-jdbc-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-database-commons/2.0.5/testcontainers-database-commons-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers-junit-jupiter/2.0.5/testcontainers-junit-jupiter-2.0.5.jar:/home/tuanjunior/.m2/repository/org/testcontainers/testcontainers/2.0.5/testcontainers-2.0.5.jar:/home/tuanjunior/.m2/repository/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/home/tuanjunior/.m2/repository/commons-codec/commons-codec/1.22.1/commons-codec-1.22.1.jar:/home/tuanjunior/.m2/repository/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/home/tuanjunior/.m2/repository/org/apache/commons/commons-lang3/3.21.0/commons-lang3-3.21.0.jar:/home/tuanjunior/.m2/repository/org/rnorth/duct-tape/duct-tape/1.0.8/duct-tape-1.0.8.jar:/home/tuanjunior/.m2/repository/org/jetbrains/annotations/17.0.0/annotations-17.0.0.jar:/home/tuanjunior/.m2/repository/com/github/docker-java/docker-java-api/3.7.1/docker-java-api-3.7.1.jar:/home/tuanjunior/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.21/jackson-annotations-2.21.jar:/home/tuanjunior/.m2/repository/com/github/docker-java/docker-java-transport-zerodep/3.7.1/docker-java-transport-zerodep-3.7.1.jar:/home/tuanjunior/.m2/repository/com/github/docker-java/docker-java-transport/3.7.1/docker-java-transport-3.7.1.jar:/home/tuanjunior/.m2/repository/net/java/dev/jna/jna/5.18.1/jna-5.18.1.jar"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="/home/tuanjunior"/>
+    <property name="user.language" value="en"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-11-17"/>
+    <property name="java.home" value="/usr/lib/jvm/java-21-openjdk-amd64"/>
+    <property name="file.separator" value="/"/>
+    <property name="basedir" value="/home/tuanjunior/Project/ev-fleet/app/back-end"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="FILE_LOG_CHARSET" value="UTF-8"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="surefire.real.class.path" value="/home/tuanjunior/Project/ev-fleet/app/back-end/target/surefire/surefirebooter-20261230122747312_3.jar"/>
+    <property name="LOG_LEVEL_PATTERN" value="%5p [%X{request_id:--}]"/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.13.1+2-1-26.04.1-Ubuntu"/>
+    <property name="user.name" value="tuanjunior"/>
+    <property name="stdout.encoding" value="UTF-8"/>
+    <property name="path.separator" value=":"/>
+    <property name="os.version" value="7.0.0-48-generic"/>
+    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
+    <property name="localRepository" value="/home/tuanjunior/.m2/repository"/>
+    <property name="java.vendor.url.bug" value="https://bugs.launchpad.net/ubuntu/+source/openjdk-21"/>
+    <property name="java.io.tmpdir" value="/tmp"/>
+    <property name="java.version" value="21.0.13.1"/>
+    <property name="user.dir" value="/home/tuanjunior/Project/ev-fleet/app/back-end"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="PID" value="225157"/>
+    <property name="CONSOLE_LOG_CHARSET" value="UTF-8"/>
+    <property name="native.encoding" value="UTF-8"/>
+    <property name="java.library.path" value="/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="UTF-8"/>
+    <property name="java.vendor" value="Ubuntu"/>
+    <property name="java.vm.version" value="21.0.13.1+2-1-26.04.1-Ubuntu"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+    <property name="LOGGED_APPLICATION_NAME" value="[evfleet-api] "/>
+  </properties>
+  <testcase name="vehicle_counts_doc_ra_kem_nhan_tieng_viet_sap_theo_ma" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.057">
+    <system-out><![CDATA[2026-12-30T12:28:03.899+07:00  INFO [-] 225157 --- [evfleet-api] [           main] c.e.c.i.r.scenario.ScenarioDatabaseTest  : Starting ScenarioDatabaseTest using Java 21.0.13.1 with PID 225157 (started by tuanjunior in /home/tuanjunior/Project/ev-fleet/app/back-end)
+2026-12-30T12:28:03.899+07:00  INFO [-] 225157 --- [evfleet-api] [           main] c.e.c.i.r.scenario.ScenarioDatabaseTest  : No active profile set, falling back to 1 default profile: "default"
+2026-12-30T12:28:04.049+07:00  INFO [-] 225157 --- [evfleet-api] [           main] com.zaxxer.hikari.HikariDataSource       : evfleet - Starting...
+2026-12-30T12:28:04.069+07:00  INFO [-] 225157 --- [evfleet-api] [           main] com.zaxxer.hikari.pool.HikariPool        : evfleet - Added connection org.postgresql.jdbc.PgConnection@6d548d27
+2026-12-30T12:28:04.069+07:00  INFO [-] 225157 --- [evfleet-api] [           main] com.zaxxer.hikari.HikariDataSource       : evfleet - Start completed.
+2026-12-30T12:28:04.090+07:00  INFO [-] 225157 --- [evfleet-api] [           main] com.evfleet.host.CoreConfig              : cache trong bo nho tien trinh
+2026-12-30T12:28:04.176+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-12-30T12:28:04.187+07:00  INFO [-] 225157 --- [evfleet-api] [           main] c.e.c.i.r.scenario.ScenarioDatabaseTest  : Started ScenarioDatabaseTest in 0.322 seconds (process running for 16.799)
+2026-12-30T12:28:04.191+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.192+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.192+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+]]></system-out>
+  </testcase>
+  <testcase name="danh_sach_su_kien_dem_so_phuong" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.048">
+    <system-out><![CDATA[2026-12-30T12:28:04.250+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.252+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.254+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="them_su_kien_doc_lai_duoc_ngay" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.054">
+    <system-out><![CDATA[2026-12-30T12:28:04.302+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.303+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.305+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="xoa_kich_ban_la_xoa_that" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.032">
+    <system-out><![CDATA[2026-12-30T12:28:04.358+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.359+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.361+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="loc_theo_code_khop_mot_phan_thi_khong_ra_gi" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.018">
+    <system-out><![CDATA[2026-12-30T12:28:04.391+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.392+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.393+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="sap_xep_theo_ten_va_theo_so_chuyen" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.026">
+    <system-out><![CDATA[2026-12-30T12:28:04.410+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.411+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.413+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="sua_ghi_lai_toan_bo_ke_ca_ma" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.024">
+    <system-out><![CDATA[2026-12-30T12:28:04.439+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.440+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.441+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="loc_theo_boi_canh" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.027">
+    <system-out><![CDATA[2026-12-30T12:28:04.465+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.466+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.469+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="danh_sach_su_kien_chi_lay_cua_mot_kich_ban" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.03">
+    <system-out><![CDATA[2026-12-30T12:28:04.493+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.494+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.496+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="xoa_kich_ban_keo_theo_moi_su_kien" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.025">
+    <system-out><![CDATA[2026-12-30T12:28:04.526+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.527+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.529+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="them_su_kien_lam_tang_event_count_cua_kich_ban" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.021">
+    <system-out><![CDATA[2026-12-30T12:28:04.554+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.555+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.558+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="magnitude_la_numeric_nen_truyen_bang_so_thap_phan" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.018">
+    <system-out><![CDATA[2026-12-30T12:28:04.577+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.578+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.579+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="loai_xe_la_bao_scenario_vehicle_type_invalid" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.013">
+    <system-out><![CDATA[2026-12-30T12:28:04.597+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.598+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.600+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="sua_su_kien_ghi_lai_toan_bo" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.031">
+    <system-out><![CDATA[2026-12-30T12:28:04.612+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.613+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.615+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="boi_canh_la_bao_scenario_context_invalid" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.018">
+    <system-out><![CDATA[2026-12-30T12:28:04.649+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.650+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.654+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="danh_sach_cong_tong_so_xe_va_dem_so_phuong" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.021">
+    <system-out><![CDATA[2026-12-30T12:28:04.667+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.668+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.670+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="sua_doi_updated_at" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.025">
+    <system-out><![CDATA[2026-12-30T12:28:04.690+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.690+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.692+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="qua_http_kich_ban_khong_co_tra_404" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.019">
+    <system-out><![CDATA[2026-12-30T12:28:04.717+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.718+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.720+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="tim_theo_ma_va_theo_ten" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.025">
+    <system-out><![CDATA[2026-12-30T12:28:04.738+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.739+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.741+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="qua_http_danh_sach_va_chi_tiet_khop_nhau" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.034">
+    <system-out><![CDATA[2026-12-30T12:28:04.765+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.765+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.767+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="loc_theo_bat_tat" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.025">
+    <system-out><![CDATA[2026-12-30T12:28:04.800+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.801+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.802+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="phuong_khong_ton_tai_bao_scenario_ward_invalid" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.009">
+    <system-out><![CDATA[2026-12-30T12:28:04.826+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.827+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.828+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="phuong_la_trong_su_kien_bao_scenario_ward_invalid" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.015">
+    <system-out><![CDATA[2026-12-30T12:28:04.837+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.837+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.839+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="sort_by_la_thi_routine_bao_loi" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.008">
+    <system-out><![CDATA[2026-12-30T12:28:04.853+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.854+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.856+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="loai_su_kien_la_bao_scenario_event_type_invalid" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.011">
+    <system-out><![CDATA[2026-12-30T12:28:04.861+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.862+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.862+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+]]></system-out>
+  </testcase>
+  <testcase name="ghi_vao_kich_ban_khong_co_bao_khong_tim_thay" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.019">
+    <system-out><![CDATA[2026-12-30T12:28:04.875+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.876+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.878+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="xoa_su_kien_khong_dung_toi_kich_ban" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.024">
+    <system-out><![CDATA[2026-12-30T12:28:04.896+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.897+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.899+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="phan_trang_va_trang_vuot_qua_du_lieu" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.024">
+    <system-out><![CDATA[2026-12-30T12:28:04.923+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.923+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.925+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="khong_co_phuong_nao_van_them_duoc" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.022">
+    <system-out><![CDATA[2026-12-30T12:28:04.952+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.953+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.957+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 4 ms
+]]></system-out>
+  </testcase>
+  <testcase name="bat_tat_khong_dung_toi_truong_khac" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.025">
+    <system-out><![CDATA[2026-12-30T12:28:04.974+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:04.974+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:04.976+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="ghi_vao_su_kien_khong_co_bao_khong_tim_thay" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.032">
+    <system-out><![CDATA[2026-12-30T12:28:05.004+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.005+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.008+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="ky_tu_phan_tram_trong_search_bi_escape" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.026">
+    <system-out><![CDATA[2026-12-30T12:28:05.039+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.041+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.044+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="su_kien_tram_hong_doc_ra_kem_ten_tram" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.029">
+    <system-out><![CDATA[2026-12-30T12:28:05.068+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.069+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.073+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+  <testcase name="them_kich_ban_doc_lai_duoc_ngay" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.025">
+    <system-out><![CDATA[2026-12-30T12:28:05.100+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.101+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.105+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="qua_http_su_kien_tra_gio_dang_hh_mm_ss" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.036">
+    <system-out><![CDATA[2026-12-30T12:28:05.128+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.129+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.133+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 3 ms
+]]></system-out>
+  </testcase>
+  <testcase name="loc_theo_code_khop_tuyet_doi" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.02">
+    <system-out><![CDATA[2026-12-30T12:28:05.165+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.166+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.167+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+]]></system-out>
+  </testcase>
+  <testcase name="trung_ma_bao_scenario_code_taken" classname="com.evfleet.core.infrastructure.repositories.scenario.ScenarioDatabaseTest" time="0.016">
+    <system-out><![CDATA[2026-12-30T12:28:05.187+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-30T12:28:05.188+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-30T12:28:05.190+07:00  INFO [-] 225157 --- [evfleet-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+]]></system-out>
+  </testcase>
+</testsuite>
