@@ -132,6 +132,15 @@ API có [Dockerfile](app/back-end/Dockerfile) và service `api` trong `app/docke
 (cd app && docker compose --profile api up -d --build)
 ```
 
+Simulator cũng có [Dockerfile](app/simulator/Dockerfile) và service `simulator`, nằm trong **profile `simulator`**. Lần chạy đầu container tự dựng mạng đường vào volume `evfleet-simulatorbuild` (vài phút); `sumo-gui` không dùng được trong container. Chi tiết: [app/simulator/README.md](app/simulator/README.md).
+
+```bash
+# cần app/hanoi-map/raw/hanoi.osm.pbf
+(cd app && docker compose --profile simulator up -d --build)
+(cd app && docker compose logs -f simulator)
+(cd app && docker compose stop simulator)
+```
+
 Chưa có: Dockerfile cho agent.
 
 ## 5. Ranh giới

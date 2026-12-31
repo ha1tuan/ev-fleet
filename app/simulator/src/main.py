@@ -18,7 +18,7 @@ from domain.events import SimulationRules
 from domain.simulation import Simulation
 from domain.status import status_line
 from domain.vehicle_types import load_vehicle_types
-from sumo.runner import SumoClosed, SumoRunner
+from sumo.runner import SumoClosedError, SumoRunner
 from transport.ndjson_sink import NdjsonSink
 from transport.sink import Sink
 
@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(max(0.0, settings.tick_seconds - (time.monotonic() - started)))
     except KeyboardInterrupt:
         log.info("Dừng theo yêu cầu, đã chạy %d nhịp", ticks)
-    except SumoClosed:
+    except SumoClosedError:
         log.info("Cửa sổ SUMO đã đóng, dừng mô phỏng sau %d nhịp", ticks)
     finally:
         sink.close()

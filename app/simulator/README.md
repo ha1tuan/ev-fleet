@@ -106,6 +106,49 @@ Số liệu thì xem ở terminal: cứ mỗi `status_every` nhịp (mặc đị
 kiểu `nhịp 120 | 150 xe: chạy 71, đứng 31, tới trạm 46, sạc 2 | CS-01 0/7 trụ trống, đợi 3`.
 Trạm rảnh không được nêu tên, chỉ trạm đang dồn mới hiện.
 
+## Chạy bằng Docker
+
+Một container duy nhất, chỉ chứa simulator: SUMO và Python nằm trong ảnh, còn bản đồ thì
+không. Service `simulator` nằm trong **profile `simulator`** nên `docker compose up -d`
+thường ngày không động tới nó.
+
+```bash
+# cần app/hanoi-map/raw/hanoi.osm.pbf (nặng, không nằm trong git)
+(cd app && docker compose --profile simulator up -d --build)
+(cd app && docker compose logs -f simulator)
+(cd app && docker compose stop simulator)
+
+# chạy thử một lần rồi tự xóa container, in dữ liệu ra màn hình
+(cd app && docker compose --profile simulator run --rm simulator --sink=stdout --steps=12)
+```
+
+Lần chạy **đầu tiên** container tự dựng mạng đường từ file `.pbf` rồi cất vào volume
+`evfleet-simulatorbuild`; mất vài phút và máy phải còn trống RAM. Những lần sau thấy
+`build/hanoi.net.xml` rồi thì chạy thẳng. Muốn dựng lại từ đầu thì xóa volume:
+`docker volume rm evfleet-simulatorbuild`.
+
+| Thứ | Số đo thật |
+|---|---|
+| Ảnh `evfleet/simulator:dev` | 1,37 GB |
+| RAM lúc chạy (vùng Hà Nội mở rộng, 150 xe) | ~4,6 GB |
+| CPU | ~14% một lõi |
+
+Biến môi trường đáng sửa: `DE_GRPC_ADDR` (mặc định `host.docker.internal:50051`, trỏ về
+máy chủ gRPC chạy ngoài Docker) và `SIM_STATUS_EVERY`. **Chưa có `SIM_BBOX`**, nên muốn đổi
+vùng bản đồ trong Docker thì phải gắn thêm `config.yaml` của bạn vào
+`/app/simulator/config.yaml`.
+
+Trạm thì container đọc từ `build/stations.json` trong volume, giống lúc chạy ngoài Docker.
+Chưa có file đó thì nó chạy không trạm và nói rõ trong log. Chép vào bằng
+`docker cp simulator/build/stations.json evfleet-simulator:/app/simulator/build/stations.json`,
+hoặc chạy `--snapshot-stations` khi backend đang bật.
+
+`sumo-gui` **không** dùng được trong container (ảnh không có X11). Muốn nhìn thì chạy trực
+tiếp trên máy như mục trên.
+
+Ảnh dựng từ `ubuntu:resolute` chứ không phải `ubuntu:25.10`: hai tag đó khác apt suite, và
+suite `questing` chỉ có SUMO 1.18 — thiếu `setMass`, simulator sẽ chết ngay khi khởi động.
+
 ## Hợp đồng với DE
 
 `app/contracts/telemetry.proto`, package `evfleet.telemetry.v1`. Ba loại bản tin trong một
