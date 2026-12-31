@@ -1,0 +1,7 @@
+# Giữ context build nhỏ: tầng build chỉ cần .mvn, mvnw, pom.xml và src.
+target/
+tools/
+CLAUDE.md
+Dockerfile
+.dockerignore
+.gitignore

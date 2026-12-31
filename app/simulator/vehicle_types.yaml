@@ -1,0 +1,16 @@
+# Loại xe trong đội mô phỏng. Mã loại khớp danh mục vehicle_type của backend.
+# consumption_wh_per_m chỉ dùng cho bản rút lui, khi device.battery của SUMO không cho số dùng được.
+
+car:
+  name: Ô tô điện
+  capacity_kwh: 50.0
+  mass_kg: 1800
+  consumption_wh_per_m: 0.15
+  initial_soc_range: [40, 95]
+
+motorbike:
+  name: Xe máy điện
+  capacity_kwh: 2.4
+  mass_kg: 120
+  consumption_wh_per_m: 0.02
+  initial_soc_range: [30, 95]

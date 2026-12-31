@@ -35,3 +35,6 @@ app/hanoi-map/graphhopper/graph-cache/
 .DS_Store
 Thumbs.db
 superpowers/
+
+# --- Workspace học Go (tài liệu cá nhân, không thuộc dự án) ---
+learn-go/

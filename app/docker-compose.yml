@@ -1,5 +1,9 @@
 # Các dịch vụ nền của EV Fleet. Chạy trong thư mục app: docker compose up -d
 # PostgreSQL không nằm ở đây: dùng bản cài trên máy, xem db/init-local.sh.
+#
+# API bản Java nằm trong profile "api" nên lệnh trên KHÔNG khởi động nó. Muốn chạy cả API
+# trong Docker: docker compose --profile api up -d --build
+# Lúc phát triển vẫn nên chạy ./mvnw spring-boot:run cho nhanh.
 name: ev-fleet
 
 services:
@@ -41,6 +45,65 @@ services:
     command: ["-c", "/data/config.yml", "-i", "/data/hanoi.osm.pbf", "-o", "/data/graph-cache"]
     restart: unless-stopped
 
+  # API. Chỉ chạy khi gọi kèm --profile api; lúc phát triển thì dùng ./mvnw spring-boot:run.
+  api:
+    profiles: ["api"]
+    build:
+      context: ./back-end
+    image: evfleet/api:dev
+    container_name: evfleet-api
+    ports:
+      # Chưa có đăng nhập nên chỉ mở ra máy nội bộ, giống khi chạy bằng ./mvnw.
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Trong container, 127.0.0.1 là chính container nên không dùng lại được giá trị
+      # trong .env: database nằm trên máy, Redis và GraphHopper nằm ở container khác.
+      # DATABASE_URL_DOCKER khai riêng trong app/.env, xem .env.example.
+      # Không viết ${...:?...}: compose đọc cả file kể cả khi không bật profile, nên biến
+      # thiếu sẽ chặn luôn `docker compose up -d`. Để trống thì API báo
+      # "Thiếu hoặc sai dạng: DATABASE_URL" lúc khởi động.
+      DATABASE_URL: ${DATABASE_URL_DOCKER:-}
+      CACHE_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      GRAPHHOPPER_URL: http://graphhopper:8989
+    extra_hosts:
+      # host.docker.internal: PostgreSQL cài trên máy, không chạy trong Docker.
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Simulator SUMO. Chỉ chạy khi gọi kèm --profile simulator.
+  #   docker compose --profile simulator up -d --build
+  # Lần chạy đầu container tự dựng mạng đường vào volume: vùng mặc định mất vài phút và
+  # cần chừng 5 GB RAM. Những lần sau khởi động lại dùng luôn mạng đã dựng.
+  simulator:
+    profiles: ["simulator"]
+    build:
+      # Context là app/ chứ không phải app/simulator/, vì ảnh cần cả contracts/telemetry.proto.
+      context: .
+      dockerfile: simulator/Dockerfile
+    image: evfleet/simulator:dev
+    container_name: evfleet-simulator
+    environment:
+      # DE chưa có thật. Trỏ sang máy chủ gRPC của bạn khi có; chưa có thì simulator vẫn chạy,
+      # bản tin xếp trong hàng đợi có trần và dòng tóm tắt báo connected: False.
+      DE_GRPC_ADDR: ${DE_GRPC_ADDR:-host.docker.internal:50051}
+      # In một dòng tóm tắt sau mỗi bấy nhiêu nhịp; đây là cách nhìn simulator có chạy đúng không.
+      SIM_STATUS_EVERY: "10"
+    volumes:
+      # Bản đồ gốc, chỉ-đọc. Giống cách GraphHopper dùng đúng file này.
+      - ./hanoi-map/raw/hanoi.osm.pbf:/app/hanoi-map/raw/hanoi.osm.pbf:ro
+      # Mạng đường đã dựng và ảnh chụp trạm. Giữ lại giữa các lần khởi động.
+      - simulatorbuild:/app/simulator/build
+    extra_hosts:
+      # Để DE_GRPC_ADDR trỏ về máy chủ gRPC chạy ngoài Docker được.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
 volumes:
   redisdata:
     name: evfleet-redisdata
+  simulatorbuild:
+    name: evfleet-simulatorbuild
