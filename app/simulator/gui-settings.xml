@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cách sumo-gui vẽ. Chỉ để nhìn, không ảnh hưởng dữ liệu phát ra.
+
+     Vùng mô phỏng rộng 4 km: vẽ xe đúng tỉ lệ thì ở mức nhìn toàn cảnh mỗi chiếc chỉ còn
+     chưa tới một điểm ảnh, tức là nhìn như không có xe nào. Vì vậy phóng to hình xe và đặt
+     kích thước tối thiểu. Mọi thẻ phải nằm TRONG <scheme>, để ngoài là SUMO bỏ qua cả file. -->
+<viewsettings>
+    <scheme name="evfleet">
+        <opengl dither="0" fps="0"/>
+        <background backgroundColor="255,255,255" showGrid="0"/>
+        <edges laneEdgeMode="0" scaleMode="0" laneShowBorders="1" showLinkDecals="0"
+               showRails="0" edgeName_show="0"/>
+        <vehicles vehicleMode="0" vehicleQuality="2" vehicle_minSize="14" vehicle_exaggeration="10"
+                  showBlinker="0" vehicleName_show="0"/>
+        <junctions junctionMode="1" drawShape="0" junctionName_show="0"/>
+        <pois poi_minSize="10" poi_exaggeration="4" poiName_show="1" poiName_size="90"
+              poiName_color="200,30,30"/>
+        <polys polyName_show="0"/>
+    </scheme>
+    <delay value="120"/>
+</viewsettings>

@@ -8,8 +8,12 @@ be_base_url: http://127.0.0.1:8080
 # Nhịp phát: một gói cho cả đội mỗi chừng này giây.
 tick_seconds: 1.0
 
-# Vùng bản đồ cắt ra để chạy SUMO: west, south, east, north. Mặc định quanh Hồ Hoàn Kiếm.
-bbox: [105.8300, 21.0100, 105.8700, 21.0450]
+# Vùng bản đồ cắt ra để chạy SUMO: west, south, east, north.
+# Mặc định "Hà Nội mở rộng": nội thành, Long Biên, Gia Lâm (Ocean Park), cầu Thanh Trì, Hà Đông.
+# Nhanh hơn nhiều, dùng khi phát triển: [105.8300, 21.0100, 105.8700, 21.0450] (lõi Hoàn Kiếm).
+# Trọn địa giới Hà Nội: [105.2800, 20.5300, 106.0200, 21.3900] — rất nặng, đọc README trước.
+# Đổi bbox thì phải dựng lại mạng đường: python src/build_network.py
+bbox: [105.7500, 20.9000, 106.0500, 21.1500]
 
 # Dưới ngưỡng này coi là yếu pin; sạc tới ngưỡng kia thì đi tiếp.
 soc_low_pct: 20
@@ -32,11 +36,20 @@ to_station_timeout_seconds: 600
 
 # Mở cửa sổ sumo-gui thay vì chạy ngầm.
 use_gui: false
+# Chỉ áp dụng cho cửa sổ GUI: nghỉ bấy nhiêu mili giây mỗi khung cho mắt theo kịp,
+# và phóng to hình chiếc xe lên bấy nhiêu lần vì cả vùng rộng 4 km.
+gui_delay_ms: 120
+gui_vehicle_scale: 6.0
+
+# In một dòng tóm tắt ra terminal sau mỗi bấy nhiêu nhịp. 0 là tắt.
+status_every: 10
 
 # Trần hàng đợi gửi đi; đầy thì bỏ bản tin cũ nhất.
 queue_max: 10000
 
 # Số xe mỗi loại, mã loại khớp danh mục vehicle_type của backend.
+# 150 xe là mức đã đo: mỗi nhịp 0,13 giây trên vùng mặc định. Tăng lên thì phần sinh xe
+# (tìm đường cho từng chiếc) chậm hẳn, mà ở mức nhìn toàn thành phố cũng không thấy rõ hơn.
 fleet:
-  car: 20
-  motorbike: 20
+  car: 60
+  motorbike: 90

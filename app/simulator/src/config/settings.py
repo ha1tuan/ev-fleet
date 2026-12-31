@@ -13,7 +13,10 @@ from typing import Any
 import yaml
 
 # Hộp mặc định quanh Hồ Hoàn Kiếm: west, south, east, north.
-DEFAULT_BBOX = (105.8300, 21.0100, 105.8700, 21.0450)
+# Hà Nội mở rộng: nội thành, Long Biên, Gia Lâm (Ocean Park), cầu Thanh Trì, Hà Đông.
+# Trọn địa giới Hà Nội cũng cắt được, nhưng SUMO cần hơn 20 GB RAM và hơn 9 phút để nạp;
+# xem mục "Vùng bản đồ" trong README.md trước khi đổi.
+DEFAULT_BBOX = (105.7500, 20.9000, 106.0500, 21.1500)
 
 BBOX_PARTS = 4
 TRUE_WORDS = {"1", "true", "yes", "y", "on", "co", "có"}
@@ -34,6 +37,11 @@ class Settings:
     # để trạm và tủ pin đầy vơi thật. Tắt khi hệ thống ngoài tự điều xe.
     self_dispatch: bool = True
     use_gui: bool = False
+    # Chỉ ảnh hưởng cửa sổ sumo-gui, không ảnh hưởng dữ liệu phát ra.
+    gui_delay_ms: int = 120       # nghỉ bấy nhiêu mili giây mỗi khung, 0 là chạy hết tốc lực
+    gui_vehicle_scale: float = 6.0  # phóng to hình chiếc xe cho nhìn thấy ở mức thu nhỏ
+    # In một dòng tóm tắt sau mỗi bấy nhiêu nhịp. 0 là tắt.
+    status_every: int = 10
     queue_max: int = 10_000
     swap_seconds: float = 180.0
     charge_speedup: float = 60.0
@@ -50,6 +58,9 @@ ENV_NAMES = {
     "soc_low_pct": "SIM_SOC_LOW_PCT",
     "soc_target_pct": "SIM_SOC_TARGET_PCT",
     "self_dispatch": "SIM_SELF_DISPATCH",
+    "gui_delay_ms": "SIM_GUI_DELAY_MS",
+    "gui_vehicle_scale": "SIM_GUI_VEHICLE_SCALE",
+    "status_every": "SIM_STATUS_EVERY",
     "use_gui": "SIM_USE_GUI",
     "queue_max": "SIM_QUEUE_MAX",
     "swap_seconds": "SIM_SWAP_SECONDS",
@@ -136,5 +147,8 @@ def _kind_of(name: str) -> Any:
         "queue_max": int,
         "schema_version": int,
         "self_dispatch": bool,
+        "gui_delay_ms": int,
+        "gui_vehicle_scale": float,
+        "status_every": int,
         "use_gui": bool,
     }.get(name, str)

@@ -16,6 +16,7 @@ from config.settings import Settings, load_settings
 from config.stations_snapshot import load_snapshot
 from domain.events import SimulationRules
 from domain.simulation import Simulation
+from domain.status import status_line
 from domain.vehicle_types import load_vehicle_types
 from sumo.runner import SumoRunner
 from transport.ndjson_sink import NdjsonSink
@@ -25,7 +26,6 @@ SIMULATOR_DIR = Path(__file__).resolve().parents[1]
 NET_FILE = SIMULATOR_DIR / "build" / "hanoi.net.xml"
 SNAPSHOT_FILE = SIMULATOR_DIR / "build" / "stations.json"
 VEHICLE_TYPES_FILE = SIMULATOR_DIR / "vehicle_types.yaml"
-LOG_EVERY_SECONDS = 10.0
 
 log = logging.getLogger("simulator")
 
@@ -89,20 +89,23 @@ def main(argv: list[str] | None = None) -> int:
     simulation = Simulation(runner, stations, cabinets, rules_from(settings))
 
     runner.start()
+    if settings.use_gui:
+        places: list[tuple[str, float, float]] = [(p.station_id, p.lat, p.lng) for p in stations]
+        places += [(c.station_id, c.lat, c.lng) for c in cabinets]
+        runner.draw_stations(places)
     log.info("Chạy: %d trạm sạc, %d tủ đổi pin, nhịp %.1fs, gửi tới %s",
              len(stations), len(cabinets), settings.tick_seconds, args.sink)
     ticks = 0
-    last_log = time.monotonic()
     try:
         while args.steps == 0 or ticks < args.steps:
             started = time.monotonic()
             batch = simulation.tick()
             sink.send(batch)
             ticks += 1
-            if time.monotonic() - last_log >= LOG_EVERY_SECONDS:
-                vehicles = sum(1 for sample in batch.samples if hasattr(sample, "vehicle_id"))
-                log.info("nhịp %d: %d xe, %s", ticks, vehicles, sink.stats())
-                last_log = time.monotonic()
+            if settings.use_gui:
+                runner.update_markers(batch.samples)
+            if settings.status_every and ticks % settings.status_every == 0:
+                log.info("%s | %s", status_line(ticks, batch.samples), sink.stats())
             if args.steps == 0:
                 time.sleep(max(0.0, settings.tick_seconds - (time.monotonic() - started)))
     except KeyboardInterrupt:

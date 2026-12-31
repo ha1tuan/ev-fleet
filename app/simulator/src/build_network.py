@@ -82,6 +82,15 @@ def plan_build(source_pbf: Path | None = None, build_dir: Path | None = None) ->
     )
 
 
+# Loại đường ô tô và xe máy đi được. Cắt cả Hà Nội mà ôm cả lối đi bộ, bậc thang, đường mòn
+# thì file OSM phình gấp mấy lần, netconvert chậm hẳn, rồi cũng bị loại ở bước sau.
+DRIVABLE_HIGHWAYS = frozenset({
+    "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link",
+    "secondary", "secondary_link", "tertiary", "tertiary_link",
+    "residential", "living_street", "unclassified", "service", "road", "busway",
+})
+
+
 def cut_area(plan: BuildPlan, bbox: tuple[float, float, float, float]) -> None:
     """Cắt những con đường nằm trọn trong hộp ra một file XML cho netconvert đọc.
 
@@ -106,7 +115,7 @@ def cut_area(plan: BuildPlan, bbox: tuple[float, float, float, float]) -> None:
     keep_ways: set[int] = set()
     keep_nodes: set[int] = set()
     for obj in osmium.FileProcessor(str(plan.source_pbf)).with_locations("flex_mem"):
-        if not isinstance(obj, osmium.osm.Way) or "highway" not in obj.tags:
+        if not isinstance(obj, osmium.osm.Way) or obj.tags.get("highway") not in DRIVABLE_HIGHWAYS:
             continue
         locations = [node.location for node in obj.nodes if node.location.valid()]
         if locations and all(inside(location) for location in locations):

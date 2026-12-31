@@ -124,3 +124,21 @@ def test_cut_area_does_not_follow_a_shared_node_out_of_the_box(tmp_path):
     kept = read_osm(plan.area_xml)
     assert kept["ways"] == ["trong-hop"]
     assert 3 not in kept["nodes"]
+
+
+@pytest.mark.parametrize("kind", ["footway", "steps", "path", "cycleway", "pedestrian", "track"])
+def test_cut_area_skips_ways_no_car_can_use(tmp_path, kind):
+    """Lối đi bộ, bậc thang, đường mòn: cắt cả Hà Nội mà ôm hết thì file phình gấp mấy lần vô ích."""
+    source = write_two_roads(tmp_path, tag_inside=("highway", kind))
+    plan = plan_build(source_pbf=source, build_dir=tmp_path / "build")
+    cut_area(plan, bbox=(105.84, 21.02, 105.86, 21.04))
+    assert read_osm(plan.area_xml)["ways"] == []
+
+
+@pytest.mark.parametrize("kind", ["motorway", "trunk", "primary", "secondary", "residential",
+                                  "living_street", "unclassified", "motorway_link"])
+def test_cut_area_keeps_every_road_a_car_can_use(tmp_path, kind):
+    source = write_two_roads(tmp_path, tag_inside=("highway", kind))
+    plan = plan_build(source_pbf=source, build_dir=tmp_path / "build")
+    cut_area(plan, bbox=(105.84, 21.02, 105.86, 21.04))
+    assert read_osm(plan.area_xml)["ways"] == ["trong-hop"]

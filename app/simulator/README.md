@@ -64,6 +64,48 @@ Sửa `config.yaml`, hoặc đè bằng biến môi trường:
 
 Số xe mỗi loại nằm ở khóa `fleet` trong `config.yaml`; thông số từng loại ở `vehicle_types.yaml`.
 
+## Vùng bản đồ
+
+Mạng đường cắt từ `hanoi-map/raw/hanoi.osm.pbf` theo khung `bbox` trong `config.yaml`, chỉ giữ
+loại đường ô tô và xe máy đi được. Đổi `bbox` thì phải chạy lại `src/build_network.py`.
+
+Số đo thật trên máy tám nhân, 30 GB RAM:
+
+| Vùng | bbox | Nút / cạnh | File net | SUMO nạp | RAM |
+|---|---|---|---|---|---|
+| Lõi Hoàn Kiếm 4×4 km | `[105.83, 21.01, 105.87, 21.045]` | 5.992 / 7.229 | 15 MB | ~4 giây | ~0,3 GB |
+| **Hà Nội mở rộng 31×28 km** (mặc định) | `[105.75, 20.90, 106.05, 21.15]` | 200.746 / 193.190 | 521 MB | ~3 phút | ~5 GB |
+| Trọn địa giới Hà Nội 77×95 km | `[105.28, 20.53, 106.02, 21.39]` | 894.275 / 811.280 | 2,3 GB | **3 phút 12 giây** | **20,2 GB** |
+
+Vùng mặc định có nội thành, Long Biên, Gia Lâm (Ocean Park), cầu Thanh Trì, Hà Đông. Lúc phát
+triển nên tạm chuyển về lõi Hoàn Kiếm cho nhanh.
+
+Trọn địa giới Hà Nội **dựng được** nhưng hầu như không dùng nổi: riêng việc SUMO mở file net đã
+mất 3 phút 12 giây và 20,2 GB RAM, chạy kèm simulator thì máy 30 GB không còn đủ chỗ, và
+`sumo-gui` gần như không mở nổi. Đây là giới hạn của SUMO với file net, không sửa bằng code được.
+
+**Xe không ra khỏi khung bbox được.** Ngoài khung không có đường nên không có chỗ để đi. Xe sắp
+hết tuyến sẽ được giao đích mới ngay trong vùng, nên không biến mất và toạ độ không nhảy —
+nhưng cũng không bao giờ xuất hiện ở chỗ nằm ngoài khung.
+
+## Xem bằng sumo-gui
+
+```bash
+SIM_USE_GUI=true PYTHONPATH=src ../.venv-linux/bin/python src/main.py --sink=stdout > /tmp/telemetry.ndjson
+```
+
+Cửa sổ tự chạy ngay (không phải bấm Run), tự chỉnh khung nhìn vừa trọn vùng mô phỏng, và vẽ
+xe to hơn tỉ lệ thật — vẽ đúng tỉ lệ thì ở mức nhìn toàn thành phố mỗi chiếc chỉ còn chưa tới
+một điểm ảnh. Mỗi trạm là một điểm trên bản đồ: **xanh** là còn chỗ, **đỏ** là kín trụ hoặc
+đang có xe xếp hàng, nhãn ghi số trụ trống và số xe đang đợi.
+
+Trên vùng rộng vẫn phải cuộn chuột phóng to mới thấy từng chiếc xe. Muốn nhìn cả đội xe chạy
+cùng lúc thì tạm đổi `bbox` về lõi Hoàn Kiếm rồi dựng lại mạng đường.
+
+Số liệu thì xem ở terminal: cứ mỗi `status_every` nhịp (mặc định 10) simulator in một dòng
+kiểu `nhịp 120 | 150 xe: chạy 71, đứng 31, tới trạm 46, sạc 2 | CS-01 0/7 trụ trống, đợi 3`.
+Trạm rảnh không được nêu tên, chỉ trạm đang dồn mới hiện.
+
 ## Hợp đồng với DE
 
 `app/contracts/telemetry.proto`, package `evfleet.telemetry.v1`. Ba loại bản tin trong một
@@ -92,10 +134,12 @@ cd app/simulator
 PYTHONPATH=src ../.venv-linux/bin/lint-imports
 ```
 
-Test cần SUMO và cần `build/hanoi.net.xml` sẽ tự bỏ qua khi chưa có, giống cách test
-Testcontainers của backend bỏ qua khi không có Docker.
+Test cần SUMO sẽ tự bỏ qua khi chưa cài, giống cách test Testcontainers của backend bỏ qua khi
+không có Docker. Test **không** dùng `build/hanoi.net.xml`: nó có bản đồ riêng 2×2 km ở
+`build/test-net/`, dựng một lần ở lần chạy đầu (chừng 15 giây). Nhờ vậy cả bộ test vẫn xong
+trong khoảng một phút dù vùng mô phỏng chính có to tới đâu.
 
-## Ranh giới
+## Ranh giới kiến trúc
 
 `.importlinter` giữ bốn tầng: `domain` không biết SUMO, gRPC hay HTTP; không gói nào chạm Redis,
 Kafka hay database. Nới hợp đồng ở đó là sai, sửa code mới đúng.

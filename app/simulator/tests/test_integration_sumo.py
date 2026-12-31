@@ -6,7 +6,6 @@ chưa dựng mạng đường.
 
 import shutil
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
 import pytest
 
@@ -15,8 +14,6 @@ from domain.events import Activity, ChargingSample, SimulationRules, VehicleSamp
 from domain.simulation import Simulation
 from domain.stations import ChargingStation
 from domain.vehicle_types import VehicleType
-
-HANOI_NET = Path(__file__).resolve().parents[1] / "build" / "hanoi.net.xml"
 
 pytestmark = pytest.mark.skipif(shutil.which("sumo") is None, reason="may chua cai SUMO")
 
@@ -40,15 +37,13 @@ def a_point_on_the_network(runner) -> tuple[float, float]:
 
 
 @pytest.fixture
-def runner():
-    if not HANOI_NET.exists():
-        pytest.skip("chua dung build/hanoi.net.xml, chay src/build_network.py truoc")
+def runner(geo_net):
     from sumo.runner import SumoRunner
 
     runner = SumoRunner(
         settings=Settings(fleet={"car": 12}),
         vehicle_types={"car": CAR},
-        net_file=HANOI_NET,
+        net_file=geo_net,
         seed=5,
     )
     runner.start()
@@ -56,14 +51,12 @@ def runner():
     runner.close()
 
 
-def test_network_stays_inside_the_configured_box():
-    """Hộp 4x4 km mà mạng đường trải cả tỉnh thì 40 xe không bao giờ gặp nhau, hết giao thông."""
-    if not HANOI_NET.exists():
-        pytest.skip("chua dung build/hanoi.net.xml")
-    boundary = ET.parse(HANOI_NET).getroot().find("location").get("convBoundary")
+def test_network_stays_inside_the_configured_box(geo_net):
+    """Hộp 2x2 km mà mạng đường trải cả tỉnh thì xe rải quá mỏng, không còn giao thông để mô phỏng."""
+    boundary = ET.parse(geo_net).getroot().find("location").get("convBoundary")
     west, south, east, north = (float(value) for value in boundary.split(","))
-    assert (east - west) < 10_000
-    assert (north - south) < 10_000
+    assert (east - west) < 4_000
+    assert (north - south) < 4_000
 
 
 def test_a_low_battery_vehicle_reaches_a_station_and_charges(runner):

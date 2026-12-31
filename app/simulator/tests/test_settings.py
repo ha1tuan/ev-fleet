@@ -70,3 +70,19 @@ def test_missing_file_uses_all_defaults(tmp_path):
 def test_bbox_must_have_four_numbers(tmp_path):
     with pytest.raises(ValueError, match="bbox"):
         load_settings(write_yaml(tmp_path, "bbox: [105.83, 21.01]\n"))
+
+
+def test_gui_knobs_have_defaults(tmp_path):
+    """Mở GUI là để nhìn: chạy ngay, có độ trễ khung hình, xe phóng to."""
+    settings = load_settings(tmp_path / "khong-co.yaml")
+    assert settings.gui_delay_ms == 120
+    assert settings.gui_vehicle_scale == 6.0
+    assert settings.status_every == 10
+
+
+def test_gui_knobs_from_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIM_GUI_DELAY_MS", "50")
+    monkeypatch.setenv("SIM_STATUS_EVERY", "0")
+    settings = load_settings(write_yaml(tmp_path))
+    assert settings.gui_delay_ms == 50
+    assert settings.status_every == 0

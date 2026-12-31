@@ -10,11 +10,12 @@ import logging
 import os
 import random
 import sys
+import time
 from pathlib import Path
 
 from config.settings import Settings
 from domain.battery import drain_wh, soc_pct
-from domain.events import Activity, VehicleSample
+from domain.events import Activity, ChargingSample, Sample, SwapSample, VehicleSample
 from domain.vehicle_types import VehicleType
 
 log = logging.getLogger(__name__)
@@ -26,6 +27,43 @@ IDLE_SPEED_MPS = 0.05
 MAX_LAT, MAX_LNG = 90.0, 180.0
 # Số lần bốc lại đích khi đích vừa bốc không tới được từ chỗ xe đang đứng.
 TARGET_TRIES = 12
+# Điểm đánh dấu trạm trên bản đồ GUI: xanh là rảnh, đỏ là dồn.
+MARKER_FREE = (60, 180, 75, 255)
+MARKER_BUSY = (230, 60, 40, 255)
+MARKER_SIZE_M = 25.0
+GUI_SETTINGS_FILE = Path(__file__).resolve().parents[2] / "gui-settings.xml"
+GUI_WINDOW_SIZE = "1100,1000"
+GUI_VIEW = "View #0"
+# Bán kính dò quanh một điểm để tìm đoạn đường thật, tính bằng mét.
+OFFSETS_M = (0.0, 10.0, 25.0, 50.0, 100.0)
+GUI_FIT_TRIES = 25
+GUI_FIT_WAIT_S = 0.2
+
+
+def sumo_options(binary: str, net_file: Path, settings: Settings, seed: int) -> list[str]:
+    """Dòng lệnh mở SUMO. Tách riêng để kiểm tra được mà không cần mở cửa sổ thật."""
+    options = [
+        binary,
+        "-n", str(net_file),
+        "--step-length", str(settings.tick_seconds),
+        "--no-warnings", "true",
+        "--no-step-log", "true",
+        "--seed", str(seed),
+        "--time-to-teleport", "-1",
+        "--device.battery.probability", "1",
+    ]
+    if not settings.use_gui:
+        return options
+    # Mặc định sumo-gui mở ra rồi đứng im chờ bấm Run, và vẽ xe đúng tỉ lệ thật nên
+    # ở mức thu nhỏ không nhìn thấy gì. Ba tuỳ chọn dưới đây sửa đúng hai điều đó.
+    options += [
+        "--start",
+        "--delay", str(settings.gui_delay_ms),
+        "--window-size", GUI_WINDOW_SIZE,
+    ]
+    if GUI_SETTINGS_FILE.exists():
+        options += ["--gui-settings-file", str(GUI_SETTINGS_FILE)]
+    return options
 
 
 def _import_traci():
@@ -53,6 +91,17 @@ def _import_traci():
         ) from err
 
 
+def marker_label(sample: Sample) -> tuple[str, bool] | None:
+    """Nhãn hiện cạnh điểm trạm, kèm cờ "đang dồn". Mẫu xe thì trả None."""
+    if isinstance(sample, ChargingSample):
+        busy = sample.ports_free == 0 or sample.queue_len > 0
+        return f"{sample.station_id}: {sample.ports_free} trụ trống, đợi {sample.queue_len}", busy
+    if isinstance(sample, SwapSample):
+        busy = sample.batteries_full == 0 or sample.queue_len > 0
+        return f"{sample.station_id}: {sample.batteries_full} pin đầy, đợi {sample.queue_len}", busy
+    return None
+
+
 class SumoRunner:
     """Một phiên SUMO: mở, bước, đọc trạng thái, đóng."""
 
@@ -78,6 +127,8 @@ class SumoRunner:
         self._soc_of: dict[str, float] = {}
         self._distance_of: dict[str, float] = {}
         self._route_counter = 0
+        self._markers: set[str] = set()
+        self._edges: list[str] | None = None
 
     # ---- vòng đời ----
 
@@ -90,23 +141,33 @@ class SumoRunner:
         with contextlib.redirect_stdout(sys.stderr):
             self._start_traci(binary)
         self._started = True
+        self._edges = None
         self._require_geo_projection()
+        if self._settings.use_gui:
+            self._fit_view()
         self._declare_types()
         self._spawn_fleet()
 
     def _start_traci(self, binary: str) -> None:
-        self._traci.start(
-            [
-                binary,
-                "-n", str(self._net_file),
-                "--step-length", str(self._settings.tick_seconds),
-                "--no-warnings", "true",
-                "--no-step-log", "true",
-                "--seed", str(self._rng.randint(0, 10_000)),
-                "--time-to-teleport", "-1",
-                "--device.battery.probability", "1",
-            ]
-        )
+        seed = self._rng.randint(0, 10_000)
+        self._traci.start(sumo_options(binary, self._net_file, self._settings, seed))
+
+    def _fit_view(self) -> None:
+        """Mở ra là thấy trọn vùng mô phỏng, không rơi vào một góc trống.
+
+        Cửa sổ sumo-gui mất một lúc mới dựng xong khung nhìn; gọi quá sớm thì lệnh trượt và
+        người dùng nhìn vào một góc bản đồ trống, tưởng là không có xe nào. Nên chờ và thử lại.
+        """
+        (west, south), (east, north) = self._traci.simulation.getNetBoundary()
+        for _ in range(GUI_FIT_TRIES):
+            try:
+                if GUI_VIEW in self._traci.gui.getIDList():
+                    self._traci.gui.setBoundary(GUI_VIEW, west, south, east, north)
+                    return
+            except self._traci.TraCIException:  # khung nhìn chưa sẵn sàng, thử lại
+                pass
+            time.sleep(GUI_FIT_WAIT_S)
+        log.warning("Không đặt được khung nhìn ban đầu; bấm 'Zoom to fit' trong sumo-gui.")
 
     def _require_geo_projection(self) -> None:
         """Mạng đường không có phép chiếu thì toạ độ đổi ra là số mét thô, không phải lat/lng.
@@ -133,8 +194,70 @@ class SumoRunner:
         self._started = False
 
     def step(self) -> None:
+        # Nối tuyến TRƯỚC khi bước: nối sau thì xe đã tới đích và bị gỡ khỏi mô phỏng rồi.
+        self._keep_them_moving()
         self._traci.simulationStep()
         self._respawn_arrived()
+
+    # Xe đã có đích của riêng nó: đang cắm sạc, đang đổi pin, đang xếp hàng, hay đang trên
+    # đường tới trạm. Giao đích mới cho những xe này là cướp mất chuyến đi của chúng — xe đi
+    # tới trạm sẽ bị đẩy đi lang thang và không bao giờ tới nơi.
+    HAS_ITS_OWN_DESTINATION = (
+        Activity.CHARGING, Activity.SWAPPING, Activity.QUEUEING, Activity.TO_STATION,
+    )
+
+    def _keep_them_moving(self) -> None:
+        """Xe sắp hết tuyến thì nối thêm đích mới, thay vì để nó tới nơi rồi bị thả lại.
+
+        Thả lại giữ đúng mã xe nhưng vị trí nhảy sang chỗ khác trong một nhịp. Phía DE không
+        phân biệt được cú nhảy đó với thiết bị GPS hỏng, nên phải tránh ngay từ đây.
+        """
+        for vehicle_id in self._traci.vehicle.getIDList():
+            if self._activity.get(vehicle_id) in self.HAS_ITS_OWN_DESTINATION:
+                continue
+            route = self._traci.vehicle.getRoute(vehicle_id)
+            # Nối từ khi còn cách cuối tuyến một đoạn: đoạn cuối có khi chỉ dài vài chục mét,
+            # đợi tới lúc đặt chân lên nó thì một nhịp sau xe đã ra khỏi mạng.
+            if self._traci.vehicle.getRouteIndex(vehicle_id) < len(route) - 2:
+                continue
+            self._extend_route(vehicle_id)
+
+    def _extend_route(self, vehicle_id: str) -> None:
+        """Bốc một đích mới tới được. Không tới được cái nào thì để nguyên, nhịp sau thử lại."""
+        edges = self._drivable_edges()
+        for _ in range(TARGET_TRIES):
+            target = self._rng.choice(edges)
+            with contextlib.suppress(self._traci.TraCIException):
+                self._traci.vehicle.changeTarget(vehicle_id, target)
+                return
+
+    # ---- đánh dấu trạm trên bản đồ ----
+
+    def draw_stations(self, places: list[tuple[str, float, float]]) -> None:
+        """Vẽ mỗi trạm thành một điểm trên bản đồ, để nhìn là biết trạm nằm đâu."""
+        for station_id, lat, lng in places:
+            x, y = self._traci.simulation.convertGeo(lng, lat, fromGeo=True)
+            try:
+                self._traci.poi.add(station_id, x, y, MARKER_FREE, layer=10, width=MARKER_SIZE_M,
+                                    height=MARKER_SIZE_M)
+            except self._traci.TraCIException:
+                log.debug("Điểm %s đã có sẵn", station_id)
+            self._markers.add(station_id)
+
+    def update_markers(self, samples: list[Sample]) -> None:
+        """Đổi màu và nhãn theo mức dồn. Trạm chưa vẽ thì bỏ qua."""
+        for sample in samples:
+            label = marker_label(sample)
+            if label is None or sample.station_id not in self._markers:  # type: ignore[union-attr]
+                continue
+            text, busy = label
+            self._traci.poi.setColor(sample.station_id, MARKER_BUSY if busy else MARKER_FREE)  # type: ignore[union-attr]
+            self._traci.poi.setParameter(sample.station_id, "name", text)  # type: ignore[union-attr]
+
+    def marker_colour(self, station_id: str) -> tuple[int, ...] | None:
+        if station_id not in self._markers:
+            return None
+        return tuple(self._traci.poi.getColor(station_id))
 
     # ---- khai báo và sinh xe ----
 
@@ -150,11 +273,16 @@ class SumoRunner:
                 self._traci.vehicletype.setVehicleClass(type_id, "motorcycle")
 
     def _drivable_edges(self) -> list[str]:
-        return [
-            edge
-            for edge in self._traci.edge.getIDList()
-            if not edge.startswith(":") and self._traci.edge.getLaneNumber(edge) > 0
-        ]
+        """Danh sách cạnh, đọc một lần rồi nhớ.
+
+        Mạng đường không đổi trong suốt phiên, nên quét lại mỗi lần thả xe là phí. Trước đây
+        còn hỏi `getLaneNumber` cho từng cạnh: trên bản đồ cả Hà Nội (811 nghìn cạnh) riêng
+        việc đó đã là vài phút đứng hình. Cạnh không thả xe được thì `_add_vehicle` bốc cạnh
+        khác, rẻ hơn nhiều so với hỏi trước tất cả.
+        """
+        if self._edges is None:
+            self._edges = [edge for edge in self._traci.edge.getIDList() if not edge.startswith(":")]
+        return self._edges
 
     def _spawn_fleet(self) -> None:
         edges = self._drivable_edges()
@@ -304,14 +432,33 @@ class SumoRunner:
         self._traci.vehicle.setParameter(vehicle_id, BATTERY_PARAM, str(min(capacity, current + wh)))
 
     def reroute_to(self, vehicle_id: str, lat: float, lng: float) -> bool:
-        """Đổi đích của xe sang điểm gần toạ độ này. Xe không còn thì trả False."""
+        """Đổi đích của xe sang đoạn đường gần toạ độ này. Xe không còn thì trả False."""
         try:
             x, y = self._traci.simulation.convertGeo(lng, lat, fromGeo=True)
-            edge, _pos, _lane = self._traci.simulation.convertRoad(x, y)
+            edge = self._road_near(x, y)
+            if edge is None:
+                return False
             self._traci.vehicle.changeTarget(vehicle_id, edge)
         except (self._traci.TraCIException, KeyError):
             return False
         return True
+
+    def _road_near(self, x: float, y: float) -> str | None:
+        """Đoạn đường thật gần điểm này, không phải cạnh nội bộ trong nút giao.
+
+        Trạm nằm ngay giữa ngã tư thì `convertRoad` trả về cạnh nội bộ (mã bắt đầu bằng `:`).
+        SUMO không nhận cạnh đó làm đích, nên cứ thế giao đích là xe không bao giờ được gửi
+        đi và trạm vĩnh viễn vắng khách. Dịch ra vài mét quanh điểm để tìm đoạn đường thật.
+        """
+        for radius in OFFSETS_M:
+            for dx, dy in ((0.0, 0.0), (radius, 0.0), (-radius, 0.0), (0.0, radius), (0.0, -radius)):
+                try:
+                    edge, _pos, _lane = self._traci.simulation.convertRoad(x + dx, y + dy)
+                except self._traci.TraCIException:
+                    continue
+                if edge and not edge.startswith(":"):
+                    return edge
+        return None
 
     def park(self, vehicle_id: str) -> None:
         try:
