@@ -325,7 +325,7 @@ def test_closing_the_gui_window_is_a_clean_stop_not_a_crash(runner, monkeypatch)
     TraCI ném FatalTraCIError khi SUMO tắt. Để nguyên thì người dùng nhận một traceback dài
     và tưởng simulator hỏng.
     """
-    from sumo.runner import SumoClosed
+    from sumo.runner import SumoClosedError
 
     runner.start()
 
@@ -333,5 +333,5 @@ def test_closing_the_gui_window_is_a_clean_stop_not_a_crash(runner, monkeypatch)
         raise runner._traci.exceptions.FatalTraCIError("Connection closed by SUMO.")
 
     monkeypatch.setattr(runner._traci, "simulationStep", sumo_is_gone)
-    with pytest.raises(SumoClosed):
+    with pytest.raises(SumoClosedError):
         runner.step()
