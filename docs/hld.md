@@ -59,9 +59,9 @@ cho tới khi bản Java khớp hết 21 endpoint và được duyệt, FastAPI 
 ### 2.1 Khối sắp thêm (chưa có dòng code nào trong repo)
 
 ```
-   ┌────────────────────┐  GPS qua gRPC stream   ┌──────────┐      ┌──────────┐
-   │  Mô phỏng GPS      │───────────────────────▶│   DE     │─────▶│  Kafka   │
-   │  Java + SUMO       │                        │ cổng gRPC│      └────┬─────┘
+   ┌────────────────────┐  gRPC stream, 1 chiều  ┌──────────┐      ┌──────────┐
+   │  app/simulator/    │───────────────────────▶│   DE     │─────▶│  Kafka   │
+   │  Python + SUMO     │  xe, trạm sạc, tủ pin  │ cổng gRPC│      └────┬─────┘
    └────────────────────┘                        └──────────┘           │
                                                                         ▼
                                          Backend CHỈ ĐỌC        ┌──────────────┐
@@ -70,9 +70,11 @@ cho tới khi bản Java khớp hết 21 endpoint và được duyệt, FastAPI 
                                       GPS thô)
 ```
 
-Ba khối `Mô phỏng GPS`, `DE`, `Kafka` **chưa tồn tại**: không có trong `app/docker-compose.yml`, không có
-thư mục, không có contract. Phần mô phỏng GPS do nhóm khác làm riêng, không nằm trong đợt chuyển backend này.
+`app/simulator/` **đã có**: chạy SUMO trên một vùng lõi Hà Nội, phát ba loại bản tin (xe, trạm sạc, tủ đổi
+pin) theo hợp đồng `app/contracts/telemetry.proto`. Nó cũng in được NDJSON ra màn hình để xem khi chưa có DE.
+`DE` và `Kafka` **chưa tồn tại**: không có trong `app/docker-compose.yml`, không có thư mục.
 Tên key Redis và dạng dữ liệu mà backend đọc **chưa chốt** — phải có trước khi làm giai đoạn nối agent.
+Backend hiện **chưa đọc** gì từ chuỗi này; xe trên web vẫn là dữ liệu mẫu.
 
 ## 3. Các khối chính
 

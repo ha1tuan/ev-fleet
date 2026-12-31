@@ -23,3 +23,7 @@ osmium==4.4.0
 
 # Số liệu giám sát
 prometheus-client==0.27.0
+
+# gRPC cho simulator: gửi dữ liệu mô phỏng sang DE, và sinh mã từ telemetry.proto
+grpcio==1.86.1
+grpcio-tools==1.86.1

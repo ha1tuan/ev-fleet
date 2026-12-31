@@ -1,0 +1,42 @@
+# Ranh giới import của simulator. Nới hợp đồng ở đây là sai; sửa code mới đúng.
+[importlinter]
+root_packages =
+    domain
+    sumo
+    transport
+    config
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = tang duoi khong biet tang tren
+type = layers
+layers =
+    transport
+    sumo
+    config
+    domain
+
+[importlinter:contract:domain-thuan]
+name = domain khong biet SUMO, gRPC hay HTTP
+type = forbidden
+source_modules =
+    domain
+forbidden_modules =
+    traci
+    grpc
+    httpx
+    proto
+
+[importlinter:contract:khong-ha-tang-khac]
+name = simulator khong cham Redis, Kafka hay database
+type = forbidden
+source_modules =
+    domain
+    sumo
+    transport
+    config
+forbidden_modules =
+    redis
+    kafka
+    psycopg
+    sqlalchemy

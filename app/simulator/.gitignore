@@ -1,0 +1,9 @@
+# File sinh ra, không vào git
+build/
+src/proto/*_pb2.py
+src/proto/*_pb2.pyi
+src/proto/*_pb2_grpc.py
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.import_linter_cache/

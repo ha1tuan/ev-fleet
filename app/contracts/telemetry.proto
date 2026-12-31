@@ -1,0 +1,79 @@
+// Hợp đồng simulator gửi sang DE. Một chiều: simulator đẩy, DE nhận.
+// Simulator chịu trách nhiệm tới lúc dữ liệu rời cổng gRPC; DE xử lý thế nào là việc của DE.
+// Quy ước như phần còn lại của repo: snake_case, thời gian RFC 3339 UTC, mét, giây, phần trăm 0-100.
+syntax = "proto3";
+
+package evfleet.telemetry.v1;
+
+option go_package = "github.com/ha1tuan/ev-fleet/telemetry/v1";
+option java_package = "com.evfleet.telemetry.v1";
+
+service TelemetryIngest {
+  // Một chiều: simulator đẩy liên tục, DE nhận. Simulator không quan tâm DE làm gì tiếp.
+  rpc Stream(stream TelemetryBatch) returns (StreamSummary);
+}
+
+// DE trả khi stream đóng; simulator chỉ ghi log.
+message StreamSummary {
+  uint64 events_received = 1;
+}
+
+// Một nhịp một gói cho cả đội, đỡ số vòng gửi.
+message TelemetryBatch {
+  uint32 schema_version = 1;   // = 1
+  string batch_id = 2;         // UUID của gói
+  string sent_at = 3;          // RFC 3339 UTC
+  repeated TelemetryEvent events = 4;
+}
+
+message TelemetryEvent {
+  string event_id = 1;         // UUID
+  string event_time = 2;       // RFC 3339 UTC, giờ trong mô phỏng
+  oneof payload {
+    VehicleState vehicle = 10;
+    ChargingStationState charging_station = 11;
+    SwapCabinetState swap_cabinet = 12;
+  }
+}
+
+message VehicleState {
+  string vehicle_id = 1;       // "EV-0001", KHÔNG phải UUID
+  string vehicle_type = 2;     // mã loại xe, khớp danh mục của BE
+  double lat = 3;
+  double lng = 4;
+  double heading_deg = 5;
+  double speed_mps = 6;
+  double soc_pct = 7;          // 0-100
+  Activity activity = 8;
+  string station_id = 9;       // UUID trạm khi đang tới, xếp hàng, sạc; rỗng nếu không
+  string source = 10;          // "simulator"
+}
+
+enum Activity {
+  ACTIVITY_UNSPECIFIED = 0;
+  ACTIVITY_DRIVING = 1;
+  ACTIVITY_IDLE = 2;
+  ACTIVITY_TO_STATION = 3;
+  ACTIVITY_QUEUEING = 4;
+  ACTIVITY_CHARGING = 5;
+  ACTIVITY_SWAPPING = 6;
+}
+
+message ChargingStationState {
+  string station_id = 1;       // UUID của BE
+  uint32 ports_total = 2;
+  uint32 ports_free = 3;
+  uint32 ports_charging = 4;
+  uint32 ports_out_of_service = 5;
+  uint32 queue_len = 6;
+  double power_kw = 7;         // tổng công suất đang rút
+}
+
+message SwapCabinetState {
+  string station_id = 1;
+  uint32 slots_total = 2;
+  uint32 batteries_full = 3;   // pin sẵn sàng đưa cho xe
+  uint32 batteries_charging = 4;
+  uint32 slots_empty = 5;
+  uint32 queue_len = 6;
+}
